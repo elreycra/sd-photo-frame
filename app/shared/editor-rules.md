@@ -41,7 +41,7 @@ A `fill` box is the largest one with the frame's shape. It is centred from side 
 
 ## Where the frame puts it
 
-From section 3 of the [interfaces](../../docs/interfaces.md): same shape fills the screen, anything else is shown whole, centred, with black around it. In whole pixels:
+From section 3 of the [interfaces](../../docs/interfaces.md): same shape fills the screen, anything else is shown whole, centred, with black around it. A picture smaller than the screen is enlarged until it fits. In whole pixels:
 
 `s = min(SW/w, SH/h)`, size `round(w*s) x round(h*s)`, left and top are `floor` of half the space left over.
 

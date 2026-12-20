@@ -16,7 +16,7 @@ Text is at least 17 points, buttons at least 48 points high, and every tool has 
 
 ## Screens
 
-**Join.** Says in one sentence why the app needs the home network, with a button, *before* the phone shows its own question. Then it lists frames found on the Wi-Fi. If none is found, an address can be typed. Then the 6 digits shown on the frame.
+**Join.** Says in one sentence why the app needs the home network, with a button, *before* the phone shows its own question. Then it lists frames found on the Wi-Fi. If none is found, an address can be typed. Then the 6 digits shown on the frame. *Scan the code on the frame* does both steps at once. See [Scanning](#scanning).
 
 **Pick.** Opens the phone's own photo picker, for one or many. No permission to see all photos is needed. The app works on a copy.
 
@@ -55,6 +55,18 @@ If the preview hangs another way than the real frame, say so: "Your frame hangs 
 - **Ways to send** sit behind one small interface, for example `SendRoute` with "can you reach the frame now" and "send this picture". Version 1 has one, `HomeRoute`. The mailbox is **not agreed and not built**. It will become a second one, without changing the waiting list or the screens.
 - Tokens are kept in the system's safe place, the Keychain or a key from the Android Keystore. Never in logs.
 - Plain HTTP is allowed for local addresses only, on both phones.
+- The app sends the phone's time zone by name, such as `Europe/Madrid`, when the on and off hours are saved. If the frame answers `bad_request` because it does not know the name, say so and leave the old one.
+
+## Scanning
+
+The frame shows a code that holds `http://<the frame's host>/#c=123456`. See [home-api.md](../../docs/home-api.md).
+
+- Before the phone asks for the camera, one sentence says why: "The camera is used only to scan the code on your frame." No picture is kept or sent.
+- **Typing the digits always works too.** If the camera is refused or missing, go straight back to typing, without nagging.
+- The host must be local: a name ending in `.local`, or an IPv4 address in 10.x, 172.16 to 172.31, 192.168.x, 169.254.x or 127.x. Anything else is refused, so a strange code cannot make the app talk to the internet. [links.json](links.json) has examples to test against.
+- If the host is the one a found frame announced, use the address mDNS gave. Not every phone can look up `.local` names by itself.
+- A good code joins at once and says the frame's name. A code that is not ours: "That is not the code on the frame." Keep scanning.
+- If the digits are refused, the frame has new ones: "The frame shows a new code now. Scan it again."
 
 ## Limits for this version
 

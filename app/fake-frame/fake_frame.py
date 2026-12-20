@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A stand-in for the photo frame, so the apps can be tried without hardware.
 
-It follows sections 1 to 3 of docs/interfaces.md and app/shared/home-api.md. It is
+It follows sections 1 to 3 of docs/interfaces.md and docs/home-api.md. It is
 stricter than the real frame on purpose: a picture that breaks section 2 is refused,
 so mistakes in an app show up here. Only Python 3.9 or later is needed.
 
@@ -33,6 +33,16 @@ import time
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlsplit
+
+import qr
+
+try:
+    import zoneinfo
+    TIME_ZONES = zoneinfo.available_timezones()
+except ImportError:
+    TIME_ZONES = set()
+if not TIME_ZONES:  # some computers have no list, so only look at the form
+    TIME_ZONES = type("AnyName", (), {"__contains__": lambda _, v: bool(re.fullmatch(r"[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+){0,2}", v))})()
 
 MAX_BYTES = 30_000_000      # section 2, "keep full size"
 NORMAL_BYTES = 4_000_000    # section 2
@@ -172,6 +182,7 @@ class Frame:
         self.wrong = 0
         self.card_state = "ok"
         self.button_until = 0
+        self.address = "photoframe.local"
         self.thumbs = {}
         self.log = []
         self.trouble = {"offline": False, "bytesPerSecond": 0, "dropNext": 0, "loseAnswer": 0, "freeBytes": None}
@@ -183,6 +194,10 @@ class Frame:
     @staticmethod
     def new_code():
         return f"{secrets.randbelow(1_000_000):06d}"
+
+    def link(self):
+        """What the code on the frame's screen holds."""
+        return f"http://{self.address}/#c={self.code}"
 
     @staticmethod
     def hash_token(token):
@@ -325,7 +340,8 @@ class Frame:
         whole = lambda a, b: lambda v: type(v) is int and a <= v <= b
         text = lambda n: lambda v: isinstance(v, str) and 0 < len(v.encode()) <= n
         rules = {
-            "name": text(64), "hangs": lambda v: v in ("landscape", "portrait"), "brightness": whole(1, 100), "timeZone": text(64),
+            "name": text(64), "hangs": lambda v: v in ("landscape", "portrait"), "brightness": whole(1, 100), 
+            "timeZone": lambda v: isinstance(v, str) and v in TIME_ZONES,
             "slideshow": {"seconds": whole(5, 86400), "order": lambda v: v in ("shuffled", "in_order")},
             "schedule": {"enabled": lambda v: type(v) is bool, "on": clock, "off": clock},
         }
@@ -561,7 +577,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, "text/html; charset=utf-8", fake_page(f).encode())
         if (method, path) == ("GET", "/fake/state"):
             with f.lock:
-                return self.send_json(200, {"code": f.code, "trouble": f.trouble, "cardState": f.card_state, "log": f.log,
+                return self.send_json(200, {"code": f.code, "link": f.link(), "trouble": f.trouble, "cardState": f.card_state, "log": f.log,
                                             "photos": [p["id"] for p in f.ordered()]})
         if (method, path) == ("GET", "/fake/photo"):
             return self.send_photo(query.get("id", [""])[0], False)
@@ -646,7 +662,7 @@ def fake_page(f):
 <style>body{{font:16px system-ui;margin:24px;max-width:900px;background:#e9e4db;color:#222}}
 .screen{{width:{w}px;height:{h}px;background:#000;max-width:100%}}img{{width:100%;height:100%;object-fit:contain;display:block}}
 figure{{margin:0 0 24px}}button{{font:inherit;padding:8px 12px;margin:0 6px 8px 0}}b.code{{font-size:40px;letter-spacing:.15em}}pre{{white-space:pre-wrap}}</style>
-<h1>{html.escape(f.settings["name"])}</h1><p>Code to join: <b class=code>{f.code}</b></p>
+<h1>{html.escape(f.settings["name"])}</h1><p>Code to join: <b class=code>{f.code}</b></p><p>{qr.svg(f.link())}<br>{html.escape(f.link())}</p>
 <p>Card: {f.card_state}, {len(f.photos)} photos. Now: {html.escape(json.dumps(f.trouble))}</p>
 <h2>Cause trouble</h2><p>
 {button("Frame off", {"offline": True})}{button("Frame on", {"offline": False})}{button("Slow Wi-Fi", {"bytesPerSecond": 300000})}{button("Normal Wi-Fi", {"bytesPerSecond": 0})}
@@ -709,11 +725,13 @@ def main():
     server = Server(("0.0.0.0" if o.lan else "127.0.0.1", o.port), frame)
     port = server.server_address[1]
     address = (lan_address() if o.lan else None) or "127.0.0.1"
+    helper = None if o.no_announce else announce(frame, port, address, not o.lan)
+    # The name only works if it was announced.
+    frame.address = ("photoframe.local" if helper else address) + (f":{port}" if port != 80 else "")
     print(f"Fake frame ready at http://{address}:{port}", flush=True)
     print(f"Code to join: {frame.code}. See the screen at http://127.0.0.1:{port}/fake", flush=True)
     if not o.lan:
         print(f"Android emulator: type 10.0.2.2:{port}. For real phones start it with --lan", flush=True)
-    helper = None if o.no_announce else announce(frame, port, address, not o.lan)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     try:
         server.serve_forever()
