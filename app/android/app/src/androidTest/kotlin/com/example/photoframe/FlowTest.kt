@@ -21,6 +21,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -108,9 +109,22 @@ class FlowTest {
     private fun join() {
         typeAddress(FakeFrame.address)
         ui.onNodeWithTag("digits").performTextInput(FakeFrame.code)
-        waitFor("You're connected to ")
+        connected()
         pressBack()
         waitFor("Your frame is ready")
+    }
+
+    /** The two pages after the digits. */
+    private fun connected() {
+        waitFor("Which way is your frame turned?")
+        waitForPicture("Landscape, chosen")
+        tap("Continue")
+        waitFor("You're connected to Fake frame")
+        ui.onNodeWithText("Choose photos").assertIsDisplayed()
+    }
+
+    private fun waitForPicture(about: String) = ui.waitUntil("a picture \"$about\"", 15_000) {
+        ui.onAllNodesWithContentDescription(about).fetchSemanticsNodes().isNotEmpty()
     }
 
     /** Presses a button in Android's own question about the camera. */
@@ -157,8 +171,7 @@ class FlowTest {
         waitFor("The frame does not answer")
         FakeFrame.set("""{"offline":false}""")
         tap("Try again")
-        waitFor("You're connected to Fake frame")
-        ui.onNodeWithText("Choose photos").assertIsDisplayed()
+        connected()
     }
 
     /** One frame needs no choice. With two, the person chooses by name. */
@@ -206,7 +219,7 @@ class FlowTest {
         waitFor("The frame does not answer") // the same code is not tried over and over
         tap("Try again")
         see("http://${FakeFrame.address}/#c=$right")
-        waitFor("You're connected to Fake frame")
+        connected()
     }
 
     /** ED8 and AP6: several photos at once, without opening the editor. */
@@ -288,7 +301,7 @@ class FlowTest {
         val start = editor.recipe
         tap("Portrait")
         assertEquals(FrameWay.Portrait, editor.recipe.way)
-        ui.onNodeWithText("Your frame hangs in landscape. This picture will have black at the sides there.").assertIsDisplayed()
+        ui.onNodeWithText("Your frame is turned to landscape. This picture will have black at the sides there.").assertIsDisplayed()
         tap("My own crop")
         ui.onNodeWithTag("crop box").performTouchInput { swipe(Offset(width - 20f, height / 2f), center, 300) }
         ui.waitForIdle()
@@ -352,6 +365,40 @@ class FlowTest {
         waitFor("On the frame")
     }
 
+    /** SH7: landscape or portrait, chosen in the app. */
+    @Test fun turningTheFrame() {
+        join()
+        pick(photo(PixelSize(3000, 2000)), photo(PixelSize(3000, 2000)))
+        val (plain, edited) = app.list.photos.value
+        app.list.edit(edited.id, edited.recipe.copy(tilt = 3.0))
+        ui.runOnUiThread { model.only(Place.Frame) }
+        waitForPicture("Landscape, chosen")
+        val before = FakeFrame.changes
+        try {
+            ui.onNodeWithContentDescription("Landscape, chosen").performClick() // nothing to do
+            ui.onNodeWithContentDescription("Portrait").performClick()
+            waitFor("Now turn your frame upright, with the cable at the bottom.")
+            ui.onNodeWithContentDescription("Portrait, chosen").assertIsDisplayed()
+            assertEquals("portrait", FakeFrame.hangs)
+            assertEquals("only one change was sent", before + 1, FakeFrame.changes)
+            ui.waitUntil("a new suggestion", 5_000) { app.list[plain.id]!!.recipe.way == FrameWay.Portrait }
+            assertEquals("an edited photo stays as it is", FrameWay.Landscape, app.list[edited.id]!!.recipe.way)
+
+            FakeFrame.set("""{"offline":true}""")
+            ui.onNodeWithContentDescription("Landscape").performClick()
+            waitFor("did not answer") // and soon after that the frame is out of reach
+            assertEquals(FrameWay.Portrait, app.link.state.value.hangs)
+            FakeFrame.set("""{"offline":false}""")
+            waitForPicture("Portrait, chosen")
+            ui.onNodeWithContentDescription("Landscape").performClick()
+            waitFor("Now turn your frame onto its long side.")
+            assertEquals("landscape", FakeFrame.hangs)
+        } finally {
+            FakeFrame.fine()
+            runBlocking { app.link.turn(FrameWay.Landscape) }
+        }
+    }
+
     /** AP5: look, delete, and change settings. */
     @Test fun photosAndSettingsOfTheFrame() {
         join()
@@ -374,10 +421,6 @@ class FlowTest {
 
         tap("Settings")
         waitFor("Name of the frame")
-        ui.onNode(hasText("Portrait") and hasClickAction()).performClick()
-        ui.waitUntil("the app knows", 10_000) { app.link.state.value.hangs == FrameWay.Portrait }
-        ui.onNode(hasText("Landscape") and hasClickAction()).performClick()
-        ui.waitUntil(10_000) { app.link.state.value.hangs == FrameWay.Landscape }
         ui.onNode(hasSetTextAction()).performTextReplacement("Kitchen")
         ui.waitUntil("the new name", 10_000) { app.link.state.value.joined?.name == "Kitchen" }
         ui.onNode(hasSetTextAction()).performTextReplacement("Fake frame")
@@ -394,7 +437,7 @@ class FlowTest {
 
         // A time zone the frame has never heard of: the hours are saved, and the person is told.
         val zone = TimeZone.getDefault()
-        val known = runBlocking { app.link.api!!.settings() }.timeZone
+        val old = runBlocking { app.link.api!!.settings() }
         try {
             TimeZone.setDefault(SimpleTimeZone(0, "Nowhere/Land"))
             ui.onNode(isToggleable()).performScrollTo().performClick()
@@ -403,8 +446,8 @@ class FlowTest {
             TimeZone.setDefault(zone)
         }
         val kept = runBlocking { app.link.api!!.settings() }
-        assertEquals(true, kept.schedule?.enabled)
-        assertEquals(known, kept.timeZone)
+        assertEquals(old.schedule?.enabled != true, kept.schedule?.enabled)
+        assertEquals(old.timeZone, kept.timeZone)
 
         ui.onNodeWithText("Disconnect this phone").performScrollTo().performClick()
         tap("Disconnect")

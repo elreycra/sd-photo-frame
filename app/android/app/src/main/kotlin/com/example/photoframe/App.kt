@@ -29,6 +29,7 @@ import com.example.photoframe.screens.SendingScreen
 import com.example.photoframe.screens.SettingsScreen
 import com.example.photoframe.screens.StartScreen
 import com.example.photoframe.screens.ToSendScreen
+import com.example.photoframe.screens.TurnScreen
 import com.example.photoframe.ui.Body
 import com.example.photoframe.ui.ScreenFrame
 import com.example.photoframe.ui.Scrolling
@@ -68,6 +69,7 @@ fun App(app: AppModel) {
     screens.SaveableStateProvider(here) {
         when (place) {
             null -> if (link.joined == null) JoinScreen(app, again = false) else StartScreen(app, link, photos, sending, pick)
+            Place.Turn -> TurnScreen(app, link)
             Place.Connected -> ConnectedScreen(link, pick)
             Place.ToSend -> ToSendScreen(app, link, photos, pick)
             Place.Editor -> Editor(app)

@@ -38,6 +38,10 @@ object FakeFrame {
 
     private val state get() = JSONObject(call("state").decodeToString())
     val code: String get() = state.getString("code")
+    val hangs: String get() = state.getString("hangs")
+
+    /** How often someone has changed a setting. */
+    val changes: Int get() = state.getJSONArray("log").let { a -> (0 until a.length()).count { "Settings changed" in a.getString(it) } }
 
     /** Newest first. */
     val photos: List<String> get() = state.getJSONArray("photos").let { a -> List(a.length(), a::getString) }

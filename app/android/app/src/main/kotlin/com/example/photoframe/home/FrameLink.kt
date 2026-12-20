@@ -5,6 +5,7 @@ import android.os.Build
 import android.provider.Settings
 import com.example.photoframe.kit.FrameAddress
 import com.example.photoframe.kit.FrameRefused
+import com.example.photoframe.kit.FrameSettings
 import com.example.photoframe.kit.FrameStatus
 import com.example.photoframe.kit.FrameWay
 import com.example.photoframe.kit.HomeApi
@@ -111,6 +112,23 @@ class FrameLink(private val context: Context, private val scope: CoroutineScope,
             token = null
             change { LinkState(loaded = true) }
         }
+    }
+
+    /**
+     * Asks the frame to turn its picture. True when its answer says that it did. Nothing can be
+     * said when there is no answer: it may have turned all the same, and the next status will tell.
+     */
+    suspend fun turn(way: FrameWay): Boolean = checking.withLock { // so that an older status cannot come in between
+        val api = api ?: return@withLock false
+        val answer = try {
+            api.change(FrameSettings(hangs = way))
+        } catch (_: IOException) {
+            return@withLock false
+        }
+        if (answer.hangs != way) return@withLock false
+        change { it.copy(joined = it.joined?.copy(hangs = way)) }
+        now.value.joined?.let(told)
+        true
     }
 
     // Being at home

@@ -36,6 +36,7 @@ It takes about a minute, finds Java and the Android SDK by itself, and starts th
 
 - `PictureMaker.paint` draws both the preview and the finished picture. Do not add a second way to draw.
 - The drawing of the frame is in `FrameLook.kt` and nowhere else. A test compares it with [`frame-look.json`](../shared/frame-look.json).
+- Landscape or portrait is the field `hangs`, but no text says "hangs". It is sent alone, and the app says that it worked only after the frame's answer.
 - The waiting list is in the app's own storage under `waiting`: a list, a copy of each photo, and the finished JPEG until the frame has confirmed it. Backups are switched off, so neither photos nor the token go to Google.
 - A photo that closes the app twice while it is being drawn is given up, so the app cannot get stuck on it.
 - Plain HTTP is allowed for one name, `photoframe.local`. `HomeDns` turns that name into the address that was found or typed, and refuses addresses outside the home.

@@ -22,6 +22,7 @@ import com.example.photoframe.photo.PhotoSource
 import com.example.photoframe.screens.FrameLibrary
 import com.example.photoframe.screens.JoinModel
 import com.example.photoframe.screens.SettingsModel
+import com.example.photoframe.screens.TurnModel
 import com.example.photoframe.ui.SmallPhoto
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +31,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
 /** Where the person is. The start screen is below all of them and not in the list. */
-enum class Place { Connected, ToSend, Editor, Sending, Frame, Settings, JoinAgain }
+enum class Place { Turn, Connected, ToSend, Editor, Sending, Frame, Settings, JoinAgain }
 
 /** Photos being copied from the phone's library. */
 data class Copying(val done: Int, val total: Int)
@@ -42,6 +43,7 @@ class AppModel(app: Application, private val saved: SavedStateHandle) : AndroidV
     val smallPhotos = home.smallPhotos
     val library = FrameLibrary(viewModelScope)
     val settings = SettingsModel(link, viewModelScope)
+    val turning = TurnModel(link, viewModelScope)
     val joining = JoinModel(viewModelScope, ::join)
     val onWifi get() = home.network.onWifi
 
@@ -97,7 +99,7 @@ class AppModel(app: Application, private val saved: SavedStateHandle) : AndroidV
 
     private suspend fun join(address: FrameAddress, digits: String) {
         val again = link.state.value.joined != null
-        if (!again) only(Place.Connected) // shows as soon as there is a frame
+        if (!again) only(Place.Turn) // shows as soon as there is a frame
         link.join(address, digits)
         library.forget()
         settings.forget()

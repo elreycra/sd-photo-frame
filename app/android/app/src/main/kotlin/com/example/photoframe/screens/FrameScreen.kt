@@ -45,7 +45,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -100,7 +102,7 @@ fun FrameScreen(app: AppModel, link: LinkState) {
             }
             else -> {
                 LaunchedEffect(status.card) { app.library.reload(api) }
-                Photos(app.library, api, status) { open = it }
+                Photos(app, link, api, status) { open = it }
             }
         }
         val photo = open
@@ -109,7 +111,8 @@ fun FrameScreen(app: AppModel, link: LinkState) {
 }
 
 @Composable
-private fun Photos(library: FrameLibrary, api: HomeApi, status: FrameStatus, open: (FramePhoto) -> Unit) {
+private fun Photos(app: AppModel, link: LinkState, api: HomeApi, status: FrameStatus, open: (FramePhoto) -> Unit) {
+    val library = app.library
     val photos = library.photos
     LazyVerticalGrid(
         GridCells.Adaptive(108.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 40.dp),
@@ -117,6 +120,11 @@ private fun Photos(library: FrameLibrary, api: HomeApi, status: FrameStatus, ope
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(Modifier.fillMaxWidth().padding(bottom = 10.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
+                Text(
+                    stringResource(R.string.turn_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center,
+                )
+                TwoWays(app.turning, link)
                 CardPlate(status)
                 if (photos.isEmpty() && status.card.state == "ok") {
                     if (library.loaded) Body(stringResource(R.string.no_photos), Modifier.padding(top = 30.dp)) else CircularProgressIndicator()

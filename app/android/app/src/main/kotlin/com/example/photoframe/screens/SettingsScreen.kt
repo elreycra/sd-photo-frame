@@ -53,7 +53,6 @@ import com.example.photoframe.AppModel
 import com.example.photoframe.R
 import com.example.photoframe.home.LinkState
 import com.example.photoframe.kit.FrameSettings
-import com.example.photoframe.kit.FrameWay
 import com.example.photoframe.kit.Order
 import com.example.photoframe.kit.Schedule
 import com.example.photoframe.kit.Slideshow
@@ -122,10 +121,6 @@ private fun Fields(s: FrameSettings, enabled: Boolean, change: (FrameSettings) -
             textStyle = MaterialTheme.typography.bodyLarge, label = { Text(stringResource(R.string.set_name)) },
             keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences),
         )
-        Label(stringResource(R.string.set_hangs))
-        Options(
-            listOf(FrameWay.Landscape to stringResource(R.string.landscape), FrameWay.Portrait to stringResource(R.string.portrait)), s.hangs, enabled,
-        ) { change(s.copy(hangs = it)) }
         val name = stringResource(R.string.brightness)
         var bright by remember(s.brightness) { mutableFloatStateOf((s.brightness ?: 100).toFloat()) }
         Label(name)

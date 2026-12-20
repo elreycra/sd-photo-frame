@@ -23,8 +23,8 @@
     <string name="colour">Colour</string>
     <string name="to_middle">Put %1$s back to the middle</string>
     <string name="degrees">%1$s degrees</string>
-    <string name="hangs_landscape">Your frame hangs in landscape.</string>
-    <string name="hangs_portrait">Your frame hangs in portrait.</string>
+    <string name="hangs_landscape">Your frame is turned to landscape.</string>
+    <string name="hangs_portrait">Your frame is turned to portrait.</string>
     <string name="black_sides">This picture will have black at the sides there.</string>
     <string name="black_above">This picture will have black above and below there.</string>
     <string name="leave_title">Leave the editor?</string>
@@ -80,6 +80,12 @@
     <string name="without_camera">It also works without the camera. Type the 6 digits on your frame instead.</string>
     <string name="connecting">Connecting to your frame</string>
     <string name="connected">You\'re connected to %1$s</string>
+    <string name="turn_title">Which way is your frame turned?</string>
+    <string name="way_chosen">%1$s, chosen</string>
+    <string name="turned_portrait">The picture has turned. Now turn your frame upright, with the cable at the bottom.</string>
+    <string name="turned_landscape">The picture has turned. Now turn your frame onto its long side.</string>
+    <string name="turned_photos">Photos already on your frame stay whole. Some may now have black around them.</string>
+    <string name="turn_no_answer">Your frame did not answer. Try again in a moment.</string>
     <string name="type_address">Type an address</string>
     <string name="address_title">Type the address of your frame</string>
     <string name="address_where">Your Wi-Fi router shows it in its list of devices.</string>
@@ -164,7 +170,6 @@
     <string name="not_saved">That was not saved. Please try again.</string>
     <string name="set_frame">Frame</string>
     <string name="set_name">Name of the frame</string>
-    <string name="set_hangs">Hangs in</string>
     <string name="set_slideshow">Slideshow</string>
     <string name="set_seconds">Show each photo for</string>
     <string name="set_order">Order</string>
