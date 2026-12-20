@@ -87,12 +87,16 @@
 #define PF_LCD_BACKLIGHT_PWM 23    /* [S][M][H][T][W] */
 #define PF_LCD_NATIVE_WIDTH 800    /* [M][H][T] */
 #define PF_LCD_NATIVE_HEIGHT 1280
-/* Clockwise degrees from what the viewer sees to what the panel needs. Landscape
- * is 90 or 270, portrait 0 or 180. NOT KNOWN YET: they follow from how the unit
- * lies in the printed frame, which is decided on the first unit (section 6 of
- * docs/interfaces.md), and to which side the frame is turned for portrait. */
+/* Clockwise degrees from what the viewer sees to what the panel needs.
+ *
+ * Landscape is 90 or 270. NOT KNOWN YET, check on the first unit (section 6 of
+ * docs/interfaces.md).
+ *
+ * Portrait follows from it. In the printed frame the USB-C side is on the right
+ * in landscape and down in portrait, says the enclosure session. So the frame is
+ * turned a quarter to the right, the other way than the backup parts. */
 #define PF_LCD_ROTATION_LANDSCAPE 90
-#define PF_LCD_ROTATION_PORTRAIT 180
+#define PF_LCD_ROTATION_PORTRAIT ((PF_LCD_ROTATION_LANDSCAPE + 270) % 360)
 /* Timing, and the start-up commands that go with it. A wrong set gives a pale
  * picture with a coloured line across it [T].
  *

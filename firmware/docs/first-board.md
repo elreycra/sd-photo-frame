@@ -65,7 +65,7 @@ The card's power is off for 0.2 seconds before every try. If a card only comes b
 Our program does not use the screen yet. Until M1 there is only the film of the maker's program. After M1:
 
 - Colours right, no pale picture, no coloured line, no flicker.
-- Which way up. Nothing is decided yet, so choose what suits the printed frame and the cable. If landscape is upside down, change `PF_LCD_ROTATION_LANDSCAPE` in the board file from 90 to 270. Set `PF_LCD_ROTATION_PORTRAIT` to 0 or 180 in the same way.
+- Which way up. Seen from the front, the side with the USB-C plugs is on the right in landscape and down in portrait. If landscape is upside down, change `PF_LCD_ROTATION_LANDSCAPE` in the board file from 90 to 270. Portrait follows by itself. Check that one too.
 - Brightness in ten steps. No flicker or whistling at the low end.
 - Touch. A finger in each corner reports that same corner, in landscape and in portrait. See [touch](guition-touch.md).
 
@@ -74,6 +74,8 @@ Our program does not use the screen yet. Until M1 there is only the film of the 
 For the printed frame. Measure where the card slot and the plug are, with the cover on and off, and whether a finger can get the card out. Which screws fit the six holes in the back, and how deep they go.
 
 The maker's [drawing](https://github.com/guitionofficial/P4-series/blob/master/JC8012P4A1C_I_W_Y/JC8012P4A1C_I_W_Y/3-Structure_Diagram/JC8012P4A1.pdf) has the holes and the outside, but not the slot and the plugs. Check it against the real unit.
+
+Also look whether the Wi-Fi antenna is stuck to the back cover, because the printed back may replace that cover. And check that the unit starts by itself when the plug goes in: it has a power button, and the printed back hides it.
 
 ### 7. Heat
 
