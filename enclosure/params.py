@@ -88,7 +88,7 @@ CABLE_R = 18.0          # CHOICE the USB-C cable is never bent tighter than this
 
 # --- Screws: M2.5 x 12 with a pan head, all the same ------------------------------------
 SCREW_L = 12.0        # CHOICE
-SCREW_HOLE = 2.9        # CHOICE
+SCREW_HOLE = 3.2        # CHOICE 0.35 of play on each side, so a print that is a little off still lines up with the posts
 SCREW_HEAD_D = 5.0      # SOURCE ISO 7045
 SCREW_HEAD_T = 2.1      # SOURCE ISO 7045
 
@@ -131,6 +131,7 @@ TONGUE_Z2 = 2.2         # CHOICE
 TONGUE_END = 31.0       # CHOICE how far it reaches, from the outside edge of the side rail
 TONGUE_PLAY = 0.15      # CHOICE on each side
 POCKET_WALL = 2.0       # CHOICE plastic around the pocket
+ROOF = 45.0             # CHOICE the pocket ends in a roof this steep on the printer, in degrees. A flat end would hang in the air
 
 # What holds screen and back
 GLASS_GAP = 0.4         # CHOICE play around the glass
@@ -160,9 +161,14 @@ TRAY_Z = 0.7            # CHOICE
 TRAY_FLOOR = 1.2        # CHOICE
 TRAY_END = 1.6          # CHOICE thickness of the end walls
 TRAY_LEDGE = 1.3        # CHOICE how far the board rests on the walls. Less than BOARD_FREE_EDGE
+TRAY_LEDGE_UP = 1.0     # CHOICE the same beside the screen. Narrower, so a board pushed up by BOARD_PLAY keeps its parts off the wall
 TRAY_SIDE_Y = -94.35    # CHOICE outside of its lower wall
 TRAY_GLASS_Y = -73.9    # CHOICE stays clear of the glass
 TRAY_METAL_Y = -72.75   # CHOICE stays clear of the metal back
+TRAY_WALL = 2.0         # CHOICE thickness of the wall beside the screen, in its lower part
+TRAY_WALL_Z = 5.9       # CHOICE there it slopes back to the ledge, so it stays below the tallest part of the board and never gets thin
+TRAY_OVER = 1.25        # CHOICE higher up the same wall reaches this far over the metal back instead
+TRAY_OVER_Z = 6.8       # CHOICE from here, 0.2 above the metal back
 TRAY_HOOK = 0.95        # CHOICE lip on the lower wall. The board hooks under it
 TRAY_HOOK_Z = 13.8      # CHOICE
 TRAY_TOP_Z = 17.3       # CHOICE end wall that the back presses on
@@ -190,7 +196,7 @@ SLOT_STEP = 8.0         # CHOICE
 KEY_HEAD = 9.0          # CHOICE keyhole, fits a screw head up to 8.5
 KEY_SLOT = 4.5          # CHOICE fits a screw up to 4
 KEY_L = 10.0            # CHOICE
-SLOTS_BOARD = (4.0, -83.3, 14.0, 6)     # CHOICE x of the first slot, y of the middle, length, how many
+SLOTS_BOARD = (4.0, -82.6, 12.5, 6)     # CHOICE x of the first slot, y of the middle, length, how many. They end 2.2 before the edge
 SLOTS_LOW = (3.0, -50.0, 32.0, 13)      # CHOICE
 SLOTS_SIDE = (74.0, 31.0, 52.0, 7)      # CHOICE
 SLOTS_TOP = (14.0, 71.0, 22.0, 8)       # CHOICE
@@ -206,6 +212,7 @@ DISC_GAP = 0.25         # CHOICE around the disc
 DISC_OUT_Z = 21.7       # CHOICE outside of the disc, still inside the rim
 DISC_IN_Z = 13.6        # CHOICE
 DISC_FLOOR = 1.0        # CHOICE
+DISC_EDGE = 0.4         # CHOICE slanted edge on the side that lies on the printer. A squeezed first layer still passes the hole
 RING_W = 3.0            # CHOICE wall of the ring that holds the disc
 RING_Z = 12.9           # CHOICE
 NUB_D = 4.0             # CHOICE three nubs keep the disc from falling inwards
@@ -275,6 +282,9 @@ LINKED = {
     "RING_R": "DISC_RIM + DISC_GAP + RING_W",
     "LEG_END_Z": "BACK_Z + REACH",
     "FLOOR_V": "0 mm - OUT_H / 2 - HUB_Y",          # the table, below the middle of the disc, at FOOT_Z
+    # Ridge of the roof over each pocket. Its two sides rise at ROOF on the printer, where the rail lies tilted by LEAN.
+    "ROOF_Z": "TONGUE_Z1 - TONGUE_PLAY + (TONGUE_Z2 - TONGUE_Z1 + 2 * TONGUE_PLAY) / (tan(ROOF + LEAN) * tan(ROOF + LEAN) + 1)",
+    "ROOF_T": "TONGUE_T2 + TONGUE_PLAY + (ROOF_Z - TONGUE_Z1 + TONGUE_PLAY) * tan(ROOF + LEAN)",
 }
 
 

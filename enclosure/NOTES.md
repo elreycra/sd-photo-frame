@@ -16,6 +16,9 @@ Checked on a computer only. Sizes are in [params.py](params.py).
 | No separate name plate | A text pressed into the left back needs no extra part |
 | 29.5 mm deep, not 27 mm | The ribbon cable needs the room for two loose loops, see [below](#the-way-of-the-ribbon) |
 | Click is a springy arm on the leg | It also presses out the play |
+| Screw holes of 3.2 mm for screws of 2.5 mm | No print is exact. With 0.35 mm of play all around, the holes still meet the posts when a part comes out a little long, or a corner does not close all the way |
+| Pockets end in a roof | The long rails lie tilted on the printer. A flat end would be printed into the air and sag, right where the tongue has 0.15 mm of room |
+| Tray wall beside the screen is thick below and wide above | Between the board's parts and the metal back there is room for 0.65 mm of plastic, too little to print. Below those parts the wall is 2 mm thick, and above the metal back it reaches 1.25 mm over it |
 
 ## Cables
 
@@ -66,6 +69,25 @@ All seven are M2.5 x 12 mm and go through the same thickness of plastic, 9.2 mm.
 | Back and tab both print 0.2 mm too thin, and 0.1 mm of play closes | 3.3 mm | 0.9 mm |
 | The same, and the screw is 0.35 mm too long, a guess | 3.65 mm | 0.55 mm |
 
+## How exact the print has to be
+
+The play of every fit is a size in [params.py](params.py). `scripts/gaps.py` cuts the built frame into flat slices and measures every gap again. It found no gap smaller than planned, and no two parts close to each other that are not in this table.
+
+| Fit | Play | If the print comes out too thick | In the fit test |
+|---|---|---|---|
+| Slanted ends of the rails, at the four corners | 0.06 mm on each | The corner stays open by a hair, and the side rail sits further out. The screw holes take that up | Yes |
+| Tongue in its pocket | 0.15 mm on each side | It is hard to push in. Sand the flat sides of the tongue | Yes |
+| Screw in its holes | 0.35 mm all around | A 3 mm drill bit, turned by hand | Yes, one hole |
+| Hooks of the leg in the disc | 0.15 mm, and 0.3 mm at the sides | The leg is hard to slide | Yes |
+| Disc in its ring | 0.25 mm around, 0.2 mm under three nubs that reach 0.3 mm over it | The disc is stiff, or hard to press in | No. Print the disc and the right back first |
+| Two halves of the back, where they meet | 0.12 mm on each | They move apart by the play of their screws | No |
+| Back in the frame | 0.4 mm at the rim, more than 1 mm further in | Nothing | No |
+| Tray in the bottom rail | 0.4 mm at each end, 0.1 mm below | Nothing | No |
+| Board in the tray | 0.25 mm around, 0.1 mm under the lip | A bought part | No |
+| Glass in the frame | 0.4 mm around, 0.2 mm in front | A bought part | No |
+
+A common printer is off by about 0.1 mm on each surface. So the first two fits are the ones that can be tight, and they are in the fit test for that reason.
+
 ## Standing
 
 Worked out with `python3 scripts/stand.py`. The screen counts as 400 g, a guess.
@@ -79,7 +101,7 @@ A swipe is about 0.8 to 1.2 N ([13 people](https://pubmed.ncbi.nlm.nih.gov/28314
 
 ## What was checked
 
-On a computer only. `scripts/check.py` runs inside Fusion, the others need only Python.
+On a computer only. `scripts/check.py` runs inside Fusion, the others need only Python. `walls.py` and `gaps.py` also need Pillow.
 
 | Check | Result |
 |---|---|
@@ -90,8 +112,11 @@ On a computer only. `scripts/check.py` runs inside Fusion, the others need only 
 | Waveshare's own 3D models of screen and board | Free. A part put in the wrong place on purpose was found |
 | Ribbon cable on its way, against all our parts and Waveshare's models | Free, as drawn and with the whole cable used up. A back placed 5 mm too close on purpose was found |
 | Plastic around each screw | Complete for all seven |
+| Screw holes against Waveshare's 3D model | All seven are in line with its posts, to 0.01 mm. Its threads are 4.2 mm deep, as in the drawing |
 | Room below each screw | At least 0.9 mm when the plastic prints 0.2 mm too thin |
 | Print files | Closed, flat on the bed, within 220 x 220 mm. The longest bridge is 12 mm, held on all sides. Nothing hangs free by more than 0.7 mm |
+| Walls of the print files, layer by layer, with `scripts/walls.py` | None is thinner than 0.85 mm, which is two lines of a 0.4 mm nozzle |
+| Gaps between all parts of the built frame, with `scripts/gaps.py` | See [above](#how-exact-the-print-has-to-be) |
 
 **Guessed and not measured:** the size of the USB-C plug, how far a card sticks out, how stiff the ribbon is and how tightly it may bend, and the weight of the screen.
 

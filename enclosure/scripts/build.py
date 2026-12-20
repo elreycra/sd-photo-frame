@@ -36,7 +36,7 @@ def add_parameters(d):
     up, every = d.userParameters, P.names()
     for k, v in every.items():
         if k not in P.LINKED:
-            unit = "deg" if k == "LEAN" else "mm"
+            unit = "deg" if k in ("LEAN", "ROOF") else "mm"
             up.add(k, VI(f"{v} {unit}"), unit, MARK)
     for k, e in P.LINKED.items():
         q = up.add(k, VI(e), "mm", MARK + ", linked")
@@ -330,7 +330,7 @@ def long_rail(d, side):
     ends = lambda t: (f"-OUT_W / 2 + ({t})", f"OUT_W / 2 - ({t})")          # noqa: E731
     reach = "TONGUE_END + 0.5 mm"
     (a1, b1), (a2, b2) = ends("0 mm"), ends(f"{reach} + POCKET_WALL")
-    t1, t2 = "TONGUE_T1 - POCKET_WALL", "TONGUE_T2 + POCKET_WALL"
+    t1, t2 = "TONGUE_T1 - POCKET_WALL", "ROOF_T + POCKET_WALL / 2"
     p.flat("Corner blocks", [[(a1, t1), (a2, t1), (a2, t2), (a1, t2)], [(b2, t1), (b1, t1), (b1, t2), (b2, t2)]],
            "GUIDE_Z - 0.5 mm", "TONGUE_Z2 + TONGUE_PLAY + POCKET_WALL", JOIN)
     if side == "top":
@@ -348,6 +348,8 @@ def long_rail(d, side):
     t1, t2 = "TONGUE_T1 - TONGUE_PLAY", "TONGUE_T2 + TONGUE_PLAY"
     p.flat("Pockets", [[(a1, t1), (a2, t1), (a2, t2), (a1, t2)], [(b2, t1), (b1, t1), (b1, t2), (b2, t2)]],
            "TONGUE_Z1 - TONGUE_PLAY", "TONGUE_Z2 + TONGUE_PLAY", CUT)
+    # The rail lies tilted on the printer, with this end of the pocket up. A flat end would be printed into the air.
+    p.along("Roofs of the pockets", [(t2, "TONGUE_Z1 - TONGUE_PLAY"), ("ROOF_T", "ROOF_Z"), (t2, "TONGUE_Z2 + TONGUE_PLAY")], [(a1, a2), (b2, b1)], CUT)
     p.vents()
     if side == "bottom":
         p.gaps("Cable gap", [("CABLE_DOWN_X_1", "CABLE_DOWN_X_2")], "CABLE_DOWN_Z")
@@ -386,15 +388,18 @@ def tray(d):
     upper = [("TRAY_GLASS_Y", low), ("TRAY_GLASS_Y", "SCREEN_GLASS_T + 0.2 mm"), ("TRAY_METAL_Y", "SCREEN_GLASS_T + 0.2 mm + TRAY_METAL_Y - TRAY_GLASS_Y")]
     top = "TRAY_HOOK_Z + TRAY_HOOK + 0.6 mm"
     outer = [(f"TRAY_SIDE_Y + ({top} - PCB_BACK_Z) * tan(LEAN)", top), ("TRAY_SIDE_Y", edge)]
-    p.poly("Tray", [[("TRAY_SIDE_Y", low), *upper, ("TRAY_METAL_Y", pcb), ("BOARD_Y + BOARD_W - TRAY_LEDGE", pcb),
-                     ("BOARD_Y + BOARD_W - TRAY_LEDGE", floor), ("BOARD_Y + TRAY_LEDGE", floor), ("BOARD_Y + TRAY_LEDGE", pcb), (y1, pcb), (y1, "TRAY_HOOK_Z"),
+    # The wall beside the screen has only 0.65 mm between the board's parts and the metal back. So it is thick
+    # below those parts, and higher up it reaches over the metal back.
+    ledge, over, thick = "BOARD_Y + BOARD_W - TRAY_LEDGE_UP", "TRAY_METAL_Y + TRAY_OVER", "TRAY_METAL_Y - TRAY_WALL"
+    p.poly("Tray", [[("TRAY_SIDE_Y", low), *upper, ("TRAY_METAL_Y", "TRAY_OVER_Z"), (over, "TRAY_OVER_Z + TRAY_OVER"), (over, pcb), (ledge, pcb),
+                     (ledge, f"TRAY_WALL_Z + {ledge} - ({thick})"), (thick, "TRAY_WALL_Z"), (thick, floor), ("BOARD_Y + TRAY_LEDGE", floor), ("BOARD_Y + TRAY_LEDGE", pcb), (y1, pcb), (y1, "TRAY_HOOK_Z"),
                      (f"{y1} + TRAY_HOOK", "TRAY_HOOK_Z + TRAY_HOOK"), (f"{y1} + TRAY_HOOK", top), *outer]], "TRAY_X1", "TRAY_X2", NEW, "yz")
     p.poly("Wall at the antenna", [[("TRAY_SIDE_Y", low), *upper, ("TRAY_METAL_Y", "TRAY_TOP_Z"), ("TRAY_SIDE_Y + (TRAY_TOP_Z - PCB_BACK_Z) * tan(LEAN)", "TRAY_TOP_Z"), ("TRAY_SIDE_Y", edge)]],
            "TRAY_X1", "TRAY_X1 + TRAY_END", JOIN, "yz")
     p.poly("Wall at the plug", [[("TRAY_SIDE_Y", low), *upper, ("TRAY_METAL_Y", edge), ("TRAY_SIDE_Y", edge)]], "TRAY_X2 - TRAY_END", "TRAY_X2", JOIN, "yz")
     p.box("Opening for the plug", "TRAY_X2 - TRAY_END - 1 mm", "TRAY_X2 + 1 mm", "BOARD_MID_Y - TRAY_USB", "BOARD_MID_Y + TRAY_USB",
           "PLUG_Z - PLUG_T / 2 - 0.6 mm", f"{edge} + 1 mm", CUT)
-    p.box("Opening for the cables", "TRAY_GAP_1", "TRAY_GAP_2", "BOARD_Y + BOARD_W - TRAY_LEDGE - 1 mm", "TRAY_METAL_Y + 1 mm", floor, f"{edge} + 1 mm", CUT)
+    p.box("Opening for the cables", "TRAY_GAP_1", "TRAY_GAP_2", f"{thick} - 1 mm", f"{over} + 1 mm", floor, f"{edge} + 1 mm", CUT)
     return p
 
 
@@ -455,7 +460,8 @@ def back_right(d):
 def disc(d):
     p = Part(d, "Disc")
     hub = ("HUB_X", "HUB_Y")
-    p.rods("Disc", [hub], "2 * DISC_R", "BACK_IN_Z", "DISC_OUT_Z")
+    p.rods("Disc", [hub], "2 * DISC_R", "BACK_IN_Z", "DISC_OUT_Z - DISC_EDGE")
+    p.rods("Slanted edge on the printer", [hub], "2 * DISC_R", "DISC_OUT_Z - DISC_EDGE", "DISC_OUT_Z", JOIN, "-45 deg")
     p.rods("Cone", [hub], "2 * DISC_R", "BACK_IN_Z", "DISC_IN_Z", JOIN, "45 deg")
     x1, x2 = "HUB_X - LEG_W / 2 - LEG_PLAY", "HUB_X + LEG_W / 2 + LEG_PLAY"
     at = lambda i, v="0 mm": f"HUB_Y + HOOK_V_{i} + {v}"                                # noqa: E731

@@ -5,6 +5,7 @@ Run inside Fusion, with the model from build.py open:
   fit_test() ../classic/stl/fit-test.stl, with the design from build.fit_test() open
   whole()    ../classic/classic.step and ../classic/classic.f3d, the whole frame
   for_pictures(folder)   loose parts for pictures.py. They are not part of the repo
+  in_place(folder)       every part as one STL in its place in the frame, for gaps.py. Not part of the repo either
 Afterwards run  python3 stl.py  for the print checks. That one needs no Fusion.
 """
 import importlib.util
@@ -81,6 +82,26 @@ def for_pictures(folder):
             o.meshRefinement = fusion.MeshRefinementSettings.MeshRefinementHigh
             o.unitType = fusion.DistanceUnits.MillimeterDistanceUnits
             _save(d.exportManager, o, path)
+
+
+def in_place(folder):
+    """Every part, and every stand-in for a bought one, as one STL in its place in the frame."""
+    d, stl = fusion.Design.cast(core.Application.get().activeProduct), _module("stl")
+    pathlib.Path(folder).mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        for c in d.allComponents:
+            if c == d.rootComponent:
+                continue
+            together, raw = [], os.path.join(tmp, "raw.stl")
+            for b in c.bRepBodies:
+                o = d.exportManager.createSTLExportOptions(b, raw)
+                o.isBinaryFormat, o.sendToPrintUtility = True, False
+                o.meshRefinement = fusion.MeshRefinementSettings.MeshRefinementHigh
+                o.unitType = fusion.DistanceUnits.MillimeterDistanceUnits
+                _save(d.exportManager, o, raw)
+                together += stl.read(raw)
+            stl.write(together, pathlib.Path(folder) / f"{stl.file_name(c.name)}.stl")
+    print("saved every part in its place")
 
 
 def whole():

@@ -27,7 +27,7 @@ PETG copes better with warmth than PLA. How warm the frame gets is not tested ye
 
 | Try this | Good | If not |
 |---|---|---|
-| Push the two corner pieces together | They slide in by hand and close without a gap | Too tight: turn down the flow a little, or sand the tongue |
+| Push the two corner pieces together | They slide in by hand and close without a gap | Too tight: turn down the flow a little, or sand the tongue. Open only at the outer tip: the first layer is squeezed too wide |
 | Put the hooks of the leg piece into the two windows and push | It clicks and stays in | Check that the first layer is not squeezed too wide |
 | Put a screw through the hole | It drops through | Turn a 3 mm drill bit in it by hand |
 
@@ -43,16 +43,17 @@ Print each file once. They already lie the right way round, so do not let the sl
 | [rail-right](classic/stl/rail-right.stl) | Its sloping outside | 3 | 46 g | 0.9 h | 2.2 h |
 | [back-left](classic/stl/back-left.stl) | The outside of the back | 2 | 51 g | 1.0 h | 2.5 h |
 | [back-right](classic/stl/back-right.stl) | The outside of the back | 2 | 60 g | 1.2 h | 2.9 h |
-| [board-tray](classic/stl/board-tray.stl) | Its floor | 2 | 6 g | 0.1 h | 0.3 h |
+| [board-tray](classic/stl/board-tray.stl) | Its floor | 2 | 7 g | 0.1 h | 0.3 h |
 | [disc](classic/stl/disc.stl) | The side with the two windows | 3 | 14 g | 0.3 h | 0.7 h |
 | [leg](classic/stl/leg.stl) | One of its flat sides | 3 | 63 g | 1.2 h | 3.0 h |
-| **Together** | | | **376 g** | **7.5 h** | **18 h** |
+| **Together** | | | **377 g** | **7.5 h** | **18 h** |
 
 These are estimates from the shapes, not from a slicer. They may be off by a third.
 
 - **Settings:** layers of 0.2 mm, 15 percent filling
 - **Supports off.** The longest bridge is 12 mm, inside the disc, and it rests on all four sides
-- **Brim off.** If a corner lifts off the bed, add a thin brim. Next to the long rails there is only room for 2 mm
+- **Skirt and brim off.** If a corner lifts off the bed, add a thin brim. Next to the long rails there is only room for 2 mm, so check that the line your printer draws before it starts does not cross them
+- **Start with the disc and the right back.** Press the disc in as in step 1 of the build. The fit test cannot show this snap, and you find out before the long prints
 
 **The long rails on your printer**
 
@@ -108,7 +109,7 @@ Plan about an hour. Install the software on the board before you start, because 
 
    ![Board goes into the tray at a slant](classic/pictures/step-5.jpg)
 
-6. Put on both halves of the back. Start all seven screws by hand, then tighten them gently.
+6. Put on both halves of the back. Start all seven screws by hand, then tighten them gently. If one does not find its thread, loosen the others and move that half a little: each hole has 0.35 mm of play all around.
 
    ![Both halves of the back and seven screws](classic/pictures/step-6.jpg)
 
