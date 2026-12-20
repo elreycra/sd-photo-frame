@@ -1,0 +1,13 @@
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+__pycache__/
+/fake-frame/card/

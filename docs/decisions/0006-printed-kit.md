@@ -25,13 +25,13 @@
 
 ## Why a ready-made unit
 
-Someone who builds one frame buys one unit. The ready-made one costs $60.99 with the screen included. One copy of our own board would have to be made and assembled to order, which costs more and takes weeks. With the screen we priced, our own board costs more even at 1,000 pieces.
+Someone who builds one frame buys one unit. The ready-made one costs $60.99 with the screen included. One copy of our own board would have to be made and assembled to order, which costs more and takes weeks. With the screen we priced, our own board costs more even at 1,000 pieces, as long as the unit stays at that offer price. See [the cost paper](../../hardware/parts-and-cost.md).
 
 The circuit diagram is kept. Layout waits until there is a reason for it, such as a group order or the ready-made units going out of sale.
 
 ## What this costs us
 
-- The unit alone is $60.99. The card, power supply, screws and plastic are not priced yet, so we do not know whether the earlier goal of $70 can be reached. The shopping list has to show the honest total.
+- The earlier $70 goal is out of reach for someone who buys everything. The first [shopping list](../../hardware/shopping-list.md) comes to $113.71, plus one shop's shipping and tax. The unit, card and supply alone are $83.74.
 - The front of the frame is larger than most printers, so it is printed in pieces. Hiding or celebrating the joints is the main design task.
 - Printed plastic can soften near warm electronics. The choice of material has to be tested.
 - We depend on one maker for the board and the screen.

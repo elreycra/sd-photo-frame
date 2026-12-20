@@ -1,13 +1,19 @@
 # Screen choice
 
+**What the kit uses, since [decision 7](../docs/decisions/0007-all-in-one-screen.md):**
+
+- **Guition JC8012P4A1.** Screen, touch, main chip, Wi-Fi and card slot in one piece. It needs no separate screen, so it is not in the table below.
+- **Backup: Waveshare 10.1-DSI-TOUCH-A** with the ESP32-P4-WIFI6 board.
+- **The bare panels below are only for our own circuit board**, which is on hold.
+
 Prices read on 2026-12-20, in US dollars, without shipping or tax. **No screen has been bought or tested.**
 
-## Recommendation
+## Recommendation for our own board
 
-1. **Prototype and first custom board: Waveshare 10.1-DSI-TOUCH-A.** It is in stock, its cable pinout is published, and Waveshare publishes ESP32-P4 code for it. This matches [decision 4](../docs/decisions/0004-screen-and-frame.md).
+1. **First version: Waveshare 10.1-DSI-TOUCH-A.** It is in stock, its cable pinout is published, and Waveshare publishes ESP32-P4 code for it.
 2. **Before building in numbers: get a quote for a bare panel** with a JD9365DA driver chip and the 40 pin order of the FX panel below. The Waveshare screen costs about $52. Bare panels are listed at about $10 to $20 in quantity. No other part saves this much.
 
-**What is not solved:** the brief asks for a screen with two sellers. We do not have that yet. The Waveshare screen comes from one maker. For the 40 pin bare panel we found one datasheet without a price, and the bare panels with a price either use another connector or do not say which one they use.
+**What is not solved:** the brief for our own board asks for a screen with two sellers. We do not have that yet. The Waveshare screen comes from one maker. For the 40 pin bare panel we found one datasheet without a price, and the bare panels with a price either use another connector or do not say which one they use.
 
 The schematic covers both. The 22 pin socket for the Waveshare screen is fitted. The bare panel circuit is drawn but not fitted.
 

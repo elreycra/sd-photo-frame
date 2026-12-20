@@ -24,7 +24,7 @@ The Waveshare 10.1-DSI-TOUCH-A screen with the ESP32-P4-WIFI6 board stays as the
 | Flash | 16 MB | 32 MB |
 | Card | microSD, under a back cover that comes off by hand | microSD, we choose where it goes |
 
-Import tax is not included in this comparison, because we could not see whether the price covers it. Another shop asks $51.99 plus $27.32 for shipping to the US, so always compare the total.
+The $60.99 is a special offer. The page shows $69.31 as the normal price. Import tax is not included in this comparison, because we could not see whether the price covers it. Another shop asks $51.99 plus $27.32 for shipping to the US, so always compare the total.
 
 ## Why not a screen without touch
 
@@ -36,7 +36,7 @@ The plug-in screens without touch that we found with a price start at $121. Bare
 - **There are three versions, with different screens.** Two community guides say the wrong software gives a washed-out picture or a black screen. Our installer has to support each version or tell the builder which one they have.
 - **The card sits under the unit's own back cover.** Our printed back has to make it reachable without opening the frame (ST2). No picture we found shows the slot with the cover on.
 - **We depend on one maker for everything.** The backup above softens that.
-- **There is little official documentation**, and no drawing with the position of the slot, the plugs or the screw holes has been found yet.
+- **There is little official documentation**, and the drawing we found gives the spacing of the six screw posts but not their thread.
 
 ## The card slot
 
@@ -44,11 +44,12 @@ Some people report trouble with the card on this unit:
 
 - One owner's card never worked, and the cause was not found. The same software ran with a card on another unit of the same version.
 - Other crashes come from the card and the Wi-Fi chip sharing one controller. Our backup board is wired the same way, so this is not a reason to prefer it. The firmware session is working on it.
-- One project says this board has no pull-up resistors on the card lines, so the firmware has to switch on the chip's own. Espressif says those are weak. This needs a test.
+- One project says this board has no pull-up resistors on the card lines. The circuit board session found them in Guition's circuit diagram: they only work once the firmware has switched on the supply they hang on.
+- The same diagram shows the card getting its power from a pin of the main chip. Espressif allows 50 mA there, and a card can need more while writing. That may explain some of the reports, but it is a guess. The diagram seems to be for an older version of the unit. See the [shopping list](../../hardware/shopping-list.md) for the sources.
 
 ## Must be tested on the first unit
 
-1. Card and Wi-Fi working at the same time, for days.
+1. Card and Wi-Fi working at the same time, for days, with a lot of writing to the card.
 2. Pulling the card out while the frame reads from it.
 3. Where the slot, the plugs and the screw holes are, and which screws fit.
 4. Which version it is, and whether the picture is right.

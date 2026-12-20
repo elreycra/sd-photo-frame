@@ -1,0 +1,143 @@
+import CoreGraphics
+import Foundation
+import ImageIO
+import UniformTypeIdentifiers
+@testable import FrameKit
+
+struct Vectors: Decodable {
+    struct Point: Decodable { var picture: [Double]; var photo: [Double] }
+    struct Recipe: Decodable { var turns: Int; var tilt: Double; var shape: CropShape; var way: FrameWay; var box: [Double] }
+    struct Crop: Decodable {
+        var name: String, photo: [Int], recipe: Recipe, box: [Double], points: [Point]
+        var size: [Int], fullSize: [Int], placed: [Double]
+    }
+    struct Suggestion: Decodable { var photo: [Int]; var way: FrameWay; var shape: CropShape; var box: [Double] }
+    struct Sample: Decodable { var `in`: [Int]; var out: [Int] }
+    struct Colour: Decodable { var light: Light; var matrix: [[Double]]; var samples: [Sample] }
+    struct Placing: Decodable { var size: [Int]; var screen: [Int]; var placed: [Double] }
+    var screen: [Int], limit: Int, look: [String: [Double]]
+    var geometry: [Crop], suggestions: [Suggestion], colours: [Colour], placing: [Placing]
+
+    static let shared: Vectors = {
+        var url = URL(fileURLWithPath: #filePath)
+        for _ in 0..<5 { url.deleteLastPathComponent() } // up to app/
+        return try! JSONDecoder().decode(Vectors.self, from: Data(contentsOf: url.appending(path: "shared/vectors.json")))
+    }()
+}
+
+extension Box {
+    init(_ b: [Double]) { self.init(cx: b[0], cy: b[1], w: b[2], h: b[3]) }
+    func near(_ o: Box, _ slack: Double) -> Bool {
+        abs(cx - o.cx) < slack && abs(cy - o.cy) < slack && abs(w - o.w) < slack && abs(h - o.h) < slack
+    }
+}
+
+extension Recipe {
+    init(_ r: Vectors.Recipe, light: Light = Light()) {
+        self.init(turns: r.turns, tilt: r.tilt, shape: r.shape, way: r.way, box: Box(r.box), light: light)
+    }
+}
+
+/// Plain pixels, so two pictures can be compared.
+struct Pixels {
+    let width: Int, height: Int
+    var data: [UInt8]
+
+    init(_ image: CGImage) {
+        width = image.width
+        height = image.height
+        data = [UInt8](repeating: 0, count: width * height * 4)
+        data.withUnsafeMutableBytes { p in
+            let c = CGContext(data: p.baseAddress, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
+                              space: PictureMaker.sRGB, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+            c.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        }
+    }
+
+    func at(_ x: Int, _ y: Int) -> [Int] { (0..<3).map { Int(data[(y * width + x) * 4 + $0]) } }
+}
+
+func decode(_ jpeg: Data) -> CGImage {
+    CGImageSourceCreateImageAtIndex(CGImageSourceCreateWithData(jpeg as CFData, nil)!, 0, nil)!
+}
+
+/// What the frame does with a file: the placing rule, on a black screen.
+func showOnFrame(_ image: CGImage, _ screen: PixelSize) -> Pixels {
+    let c = try! PictureMaker.canvas(screen)
+    c.interpolationQuality = .high
+    let r = Geometry.place(PixelSize(image.width, image.height), on: screen)
+    c.draw(image, in: CGRect(x: r.minX, y: CGFloat(screen.height) - r.maxY, width: r.width, height: r.height))
+    return Pixels(c.makeImage()!)
+}
+
+enum TestPhoto {
+    /// Strong colours that stay apart after JPEG, at known places.
+    static let dots: [(colour: [Int], x: Double, y: Double)] = [
+        ([230, 30, 30], 0.2, 0.25), ([30, 160, 40], 0.5, 0.3), ([40, 60, 230], 0.8, 0.25),
+        ([230, 200, 20], 0.25, 0.7), ([200, 40, 200], 0.55, 0.6), ([20, 190, 200], 0.8, 0.7),
+    ]
+
+    static func image(_ size: PixelSize) -> CGImage {
+        let c = try! PictureMaker.canvas(size)
+        c.setFillColor(CGColor(srgbRed: 0.93, green: 0.93, blue: 0.93, alpha: 1))
+        c.fill(CGRect(x: 0, y: 0, width: size.width, height: size.height))
+        let r = Double(min(size.width, size.height)) * 0.06
+        for d in dots {
+            c.setFillColor(CGColor(srgbRed: Double(d.colour[0]) / 255, green: Double(d.colour[1]) / 255, blue: Double(d.colour[2]) / 255, alpha: 1))
+            c.fillEllipse(in: CGRect(x: d.x * size.w - r, y: (1 - d.y) * size.h - r, width: 2 * r, height: 2 * r))
+        }
+        return c.makeImage()!
+    }
+
+    /// Writes a file like a phone does: stored sideways if asked, with a place and a camera in it.
+    static func file(_ size: PixelSize, rotation: Int = 1, type: UTType = .jpeg) -> URL {
+        var stored = image(size)
+        if rotation == 6 { // must be turned clockwise to look right, so store it turned the other way
+            let c = try! PictureMaker.canvas(PixelSize(size.height, size.width))
+            c.translateBy(x: CGFloat(size.height), y: 0)
+            c.rotate(by: .pi / 2)
+            c.draw(stored, in: CGRect(x: 0, y: 0, width: size.width, height: size.height))
+            stored = c.makeImage()!
+        }
+        let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).\(type.preferredFilenameExtension!)")
+        let out = CGImageDestinationCreateWithURL(url as CFURL, type.identifier as CFString, 1, nil)!
+        CGImageDestinationAddImage(out, stored, [
+            kCGImagePropertyOrientation: rotation,
+            kCGImageDestinationLossyCompressionQuality: 0.95,
+            kCGImagePropertyGPSDictionary: [kCGImagePropertyGPSLatitude: 10.5, kCGImagePropertyGPSLatitudeRef: "N",
+                                            kCGImagePropertyGPSLongitude: 60.1, kCGImagePropertyGPSLongitudeRef: "W"],
+            kCGImagePropertyExifDictionary: [kCGImagePropertyExifDateTimeOriginal: "2026:07:04 18:05:09"],
+        ] as CFDictionary)
+        precondition(CGImageDestinationFinalize(out))
+        return url
+    }
+}
+
+extension Pixels {
+    /// The middle of every dot that can be seen completely, found by its colour.
+    func dots(_ colours: [[Int]]) -> [Int: CGPoint] {
+        var sums = [Int: (x: Double, y: Double, n: Double)]()
+        for y in 0..<height {
+            for x in 0..<width {
+                let i = (y * width + x) * 4
+                let p = [Int(data[i]), Int(data[i + 1]), Int(data[i + 2])]
+                for (k, c) in colours.enumerated() where abs(p[0] - c[0]) + abs(p[1] - c[1]) + abs(p[2] - c[2]) < 60 {
+                    let s = sums[k] ?? (0, 0, 0)
+                    sums[k] = (s.x + Double(x) + 0.5, s.y + Double(y) + 0.5, s.n + 1)
+                }
+            }
+        }
+        return sums.filter { $0.value.n > 200 }.mapValues { CGPoint(x: $0.x / $0.n, y: $0.y / $0.n) }
+    }
+
+    /// The smallest rectangle that holds everything that is not black.
+    func content() -> CGRect {
+        var left = width, top = height, right = -1, bottom = -1
+        for y in 0..<height {
+            for x in 0..<width where at(x, y).reduce(0, +) > 150 {
+                left = min(left, x); right = max(right, x); top = min(top, y); bottom = max(bottom, y)
+            }
+        }
+        return CGRect(x: left, y: top, width: right - left + 1, height: bottom - top + 1)
+    }
+}

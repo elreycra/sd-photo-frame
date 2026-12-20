@@ -1,27 +1,17 @@
 # App
 
-**Goal:** one app for iPhone and Android that sends photos to the frame, with a simple editor that shows how they will look. Built with Flutter. See [decision 5](../docs/decisions/0005-phone-apps.md).
+**Goal:** an iPhone app and an Android app that send photos to the frame, with a simple editor that shows how they will look. The owner chose two separate apps on 2026-12-20, so one is written in Swift and one in Kotlin.
 
-## Screens
+## Folders
 
-1. **Join:** scan the code on the frame, or open an invite link
-2. **Pick:** choose one or many photos
-3. **Edit:** the preview and tools, optional for each photo
-4. **Send:** progress, with a clear result for each photo
-5. **Frame:** photos on it, free space and settings, at home only
+| Folder | What | Session |
+|---|---|---|
+| [`shared/`](shared/) | Rules both apps follow: [editor](shared/editor-rules.md), [look, words and behaviour](shared/app-design.md), test data. The exact fields for talking to the frame are in [docs/home-api.md](../docs/home-api.md) | App logic |
+| `fake-frame/` | A stand-in for the frame that runs on a computer | App logic |
+| `ios/` | The iPhone app, Swift and SwiftUI | iPhone app |
+| `android/` | The Android app, Kotlin and Compose | Android app |
 
-## The editor
-
-The preview is a drawing of the frame with its mat and the photo in it. The tools sit below:
-
-- Landscape or portrait frame
-- Crop to the frame's shape, or freely
-- Quarter turns and straighten
-- Fill the screen, or show the whole photo
-- Brightness, contrast and colour
-- Undo and start again
-
-The preview must follow the placing rule in section 3 of the [interfaces](../docs/interfaces.md). What people see there is a promise.
+Each session stays in its own folders. If an app needs a shared rule changed, it asks the app logic session, so the other app hears about it too.
 
 ## Things to get right
 
