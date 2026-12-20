@@ -18,7 +18,7 @@ The mailbox is optional. Without one, everything else works as before, and the a
 
 ## Joining with an invite
 
-On the first screen, under the button that looks for the frame: **"I have an invite"**. It leads to *Scan the code* and *Paste the link*. Opening the link on the phone works as well: the mailbox page has a button that opens the app.
+On the first screen, under the button that looks for the frame: **"I have an invite"**. It leads to *Scan the code* and *Paste the link*. Opening the link on the phone works as well: the mailbox page has a button that opens the app. Scanning and pasting are the safer ways, because they do not use that page. Whoever controls the mailbox could change it and read the key there. So the app always offers both.
 
 1. **Always ask first**, also when the invite came from a link: "Send photos to this frame?" with the mailbox's name in small text under it, then *Yes, connect* and *No*. Any web page or message can open such a link, so it must never connect by itself.
 2. Then: "You're connected. Photos you send go to the frame by themselves." and the large button *Choose photos*. The invite does not hold the frame's name, so call it "the frame".
@@ -32,7 +32,7 @@ If this phone already has a frame:
 | Another one, nothing is waiting | "This phone sends to Living room. Send to the other frame instead?" *Use the other frame*, *Keep this one* |
 | Another one, photos are waiting | "3 photos are still waiting for Living room. Send them or take them off the list first." It must never send a photo to another frame than the one it was chosen for |
 
-**Reading an invite.** It is `https://<mailbox>/#b=…&t=…&k=…&d=…` or `photoframe://join#u=<mailbox>&b=…`. `b` and `t` are 22 to 128 characters of base64url, `k` is exactly 43. `d` is two numbers. If it is missing or odd, use landscape. A field that appears twice makes the invite bad. The scanner on the Join screen takes this code and the one on the frame, so nobody has to know which is which.
+**Reading an invite.** It is `https://<mailbox>/#b=…&t=…&k=…&d=…` or `photoframe://join#u=<mailbox>&b=…`. `b` is 22 to 100 characters of base64url, `t` is 22 to 128, `k` is exactly 43. `d` is two numbers. If it is missing or odd, use landscape. A field that appears twice makes the invite bad. The scanner on the Join screen takes this code and the one on the frame, so nobody has to know which is which.
 
 **The invite is a key.** It goes into the Keychain or behind a key from the Android Keystore, never into logs, a crash report, a file or a backup. Once the app has read a link, it forgets the link. The part after the `#` is never sent to anyone.
 
@@ -54,7 +54,7 @@ A part called **Sending from away**, at home only, like the other settings.
 |---|---|
 | Worked | "Sending from away is on." with *Share the invite* |
 | `bad_request`, or the address makes no sense | "That does not look like a mailbox address. It looks like https://photo-mailbox.ana.workers.dev" |
-| `mailbox_unreachable` | "Nothing answered at this address. Check the address, and that your home has internet." |
+| `mailbox_unreachable` | "The mailbox did not answer. Check the address, and that your home has internet. After several wrong passwords, wait a minute." |
 | `mailbox_password` | "The mailbox says that this is not its password." |
 | Password too short | "The password has at least 16 characters." |
 | Other characters in it | "Use only letters without accents, digits and normal signs." |
@@ -82,15 +82,16 @@ There is one *Send* button (AP2). For every photo the app looks for a way in thi
 
 1. Build the content of section 5: the length, the JSON, the finished JPEG. The JSON has the same fields as at home, and leaves out empty ones.
 2. Seal it with AES-256-GCM and a **new random IV every time something is sealed**. Sending the very same sealed bytes once more is fine. Use the system's own functions: CryptoKit on iPhone, `javax.crypto` on Android. Never write your own.
-3. `POST https://<mailbox>/v1/box/<b>/items` with `Authorization: Bearer <t>`, `Content-Type: application/octet-stream` and `Content-Length`.
+3. `POST https://<mailbox>/v1/box/<b>/items` with `Authorization: Bearer <t>`, `Content-Type: application/octet-stream`, `Content-Length` and `User-Agent: SD-Photo-Frame/<version> (iPhone)` or `(Android)`. Cloudflare turns away some programs that send a usual one. Nothing about the phone or the person goes in there.
 4. **Only `201` with an `id` means that it worked.** A hotel or train Wi-Fi often answers `200` with a web page of its own. Do not follow redirects.
 
 | Answer | The app |
 |---|---|
 | `201` with `id` | Done. The finished JPEG can go |
-| `401` or `404` | The invite is no good any more. Keep the photos, stop trying this way, and say so |
+| `401` or `404` | The invite is no good any more. The mailbox answers `401` for a box that is gone, too. Keep the photos, stop trying this way, and say so |
 | `413` | Stop this photo |
-| `507` | Keep the photo and try again every 10 minutes. The box empties when the frame collects |
+| `507` `box_full` | Keep the photo, say so, and try again every 10 minutes. The box empties by itself when the frame collects, so nobody should have to press anything |
+| `429` `slow_down`, `503` `try_later` or `not_ready` | Wait and try again, like no answer |
 | `400` | Our mistake. Stop this photo |
 | Anything else, or no answer | Wait and try again |
 
@@ -114,7 +115,7 @@ The Frame screen on a phone with only an invite says: "This phone can send photo
 
 ## Trying it without a mailbox on the internet
 
-The [fake frame](../fake-frame/) brings a fake mailbox. It speaks plain HTTP, so **debug builds only** also accept `http://` for exactly `127.0.0.1` and `10.0.2.2`. These examples are marked `"debugOnly": true`. A normal build refuses them.
+The [fake frame](../fake-frame/) brings a fake mailbox, and it also works with the [real one](../../mailbox/README.md#run-the-tests) running on the same computer. It speaks plain HTTP, so **debug builds only** also accept `http://` for exactly `127.0.0.1` and `10.0.2.2`. These examples are marked `"debugOnly": true`. A normal build refuses them.
 
 ## Why it works this way
 

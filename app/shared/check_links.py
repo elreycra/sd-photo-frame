@@ -57,7 +57,7 @@ def invite(text, debug=False):
         where = front[:-1] if front.endswith("/") else front
     url = mailbox(where, debug)
     box, token, key = (fields.get(k, "") for k in "btk")
-    if not mark or url is None or not all(re.fullmatch(r"[A-Za-z0-9_-]{22,128}", v) for v in (box, token)):
+    if not mark or url is None or not re.fullmatch(r"[A-Za-z0-9_-]{22,100}", box) or not re.fullmatch(r"[A-Za-z0-9_-]{22,128}", token):
         return None
     if not re.fullmatch(r"[A-Za-z0-9_-]{43}", key) or len(base64.urlsafe_b64decode(key + "=")) != 32:
         return None

@@ -82,7 +82,7 @@ class Away(test_fake_frame.FakeFrameTest):
     def ask(self, method, path, token, body=None, url=None):
         c = http.client.HTTPConnection(urlsplit(url or self.url).netloc, timeout=5)
         try:
-            c.request(method, path, body, {"Authorization": "Bearer " + token} if token else {})
+            c.request(method, path, body, {"User-Agent": "SD-Photo-Frame/0.1 (test)", **({"Authorization": "Bearer " + token} if token else {})})
             r = c.getresponse()
             data = r.read()
             return r.status, json.loads(data) if "json" in (r.getheader("Content-Type") or "") else data
@@ -138,13 +138,13 @@ class MailboxTest(Away):
     def test_who_may_do_what(self):
         i, sender = self.invite(), self.invite()["t"]
         frame, items = self.frame.away.box["frame"], f"/v1/box/{self.invite()['b']}/items"
-        hashes = json.dumps({"sender": "0" * 64, "frame": "0" * 64}).encode()
+        hashes = json.dumps({"sender": "0" * 64, "frame": "1" * 64}).encode()
         for method, path, token, body in [
                 ("GET", items, sender, None), ("DELETE", items + "/x", sender, None), ("POST", items, frame, b"\x01" * 40),
                 ("POST", items, None, b"\x01" * 40), ("GET", items, None, None), ("PUT", f"/v1/box/{i['b']}/tokens", sender, hashes),
                 ("PUT", f"/v1/box/{i['b']}/tokens", frame, hashes), ("DELETE", f"/v1/box/{i['b']}", frame, None)]:
             self.assertEqual(self.code(self.ask(method, path, token, body)), (401, "bad_token"), (method, path))
-        self.assertEqual(self.code(self.ask("POST", "/v1/box/" + "x" * 24 + "/items", sender, b"\x01" * 40)), (404, "not_found"))
+        self.assertEqual(self.code(self.ask("POST", "/v1/box/" + "x" * 24 + "/items", sender, b"\x01" * 40)), (401, "bad_token"))
         self.assertEqual(self.ask("GET", items, frame), (200, {"items": []}))
 
     def test_list_load_and_remove(self):
@@ -216,7 +216,7 @@ class MailboxTest(Away):
     def test_same_address_again_keeps_the_invites(self):
         before = self.invite()
         self.mailbox.boxes.clear()      # the mailbox was emptied or installed again
-        self.assertEqual(self.post(before)[0], 404)
+        self.assertEqual(self.post(before)[0], 401)
         self.frame.away.check()
         self.assertEqual(self.call("GET", "/api/v1/status")[1]["mailbox"], {"state": "wrong_password"})
         self.mailbox.password = "another password 2"
@@ -257,7 +257,7 @@ class MailboxTest(Away):
         old = self.invite()
         self.assertEqual(self.call("DELETE", "/api/v1/mailbox")[0], 204)
         self.assertEqual(self.call("GET", "/api/v1/mailbox"), (200, {"state": "off"}))
-        self.assertEqual(self.post(old)[0], 404)
+        self.assertEqual(self.post(old)[0], 401)
         self.assertNotIn(PASSWORD, self.frame.memory.read_text())
         self.set_up()
         self.mailbox.trouble["offline"] = True
@@ -294,6 +294,8 @@ class MailboxTest(Away):
         with self.assertRaises((http.client.HTTPException, OSError)):
             self.post(i, GOOD + bytes(400_000))
         self.assertEqual((self.waiting(), self.frame.away.check(), len(self.photos())), (2, 2, 1))
+        self.mailbox.trouble["busy"] = 1
+        self.assertEqual(self.code(self.post(i)), (503, "try_later"))
         self.mailbox.trouble["wifiLogin"] = True
         status, answer = self.post(i)
         self.assertEqual((status, type(answer)), (200, bytes))      # 200 and a page, so not sent

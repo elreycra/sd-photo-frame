@@ -44,7 +44,7 @@ class Mailbox:
         self.seen = {}          # IV: hash of the item, to notice one that is used twice
         self.log = []
         self.trouble = {"offline": False, "bytesPerSecond": 0, "dropNext": 0, "loseAnswer": 0,
-                        "full": False, "wifiLogin": False, "days": 0}
+                        "full": False, "busy": 0, "wifiLogin": False, "days": 0}
 
     def note(self, text):
         self.log = (self.log + [f"{datetime.now():%H:%M:%S}  {text}"])[-200:]
@@ -60,9 +60,8 @@ class Mailbox:
     def box(self, name, role, token):
         with self.lock:
             box = self.boxes.get(name)
-            if box is None:
-                raise ApiError(404, "not_found", "no such box")
-            if not hmac.compare_digest(hashlib.sha256(token.encode()).hexdigest(), box[role]):
+            # Like the real one: a box that does not exist answers like a wrong token.
+            if box is None or not hmac.compare_digest(hashlib.sha256(token.encode()).hexdigest(), box[role]):
                 raise ApiError(401, "bad_token", f"not the {role} of this box")
             for key in [k for k, (_, when) in box["items"].items() if self.now() - when > timedelta(days=DAYS)]:
                 del box["items"][key]
@@ -71,8 +70,8 @@ class Mailbox:
 
     def set_tokens(self, name, body):
         hashes = {k: body.get(k) for k in ("sender", "frame")} if isinstance(body, dict) else {}
-        if not all(isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v) for v in hashes.values()) or len(hashes) < 2:
-            raise ApiError(400, "bad_request", "needs the hashes of both tokens, 64 hex digits each")
+        if not all(isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v) for v in hashes.values()) or len(set(hashes.values())) < 2:
+            raise ApiError(400, "bad_request", "needs the hashes of both tokens, 64 hex digits each and not the same")
         with self.lock:
             new = name not in self.boxes
             self.boxes[name] = {**hashes, "items": {} if new else self.boxes[name]["items"]}
@@ -122,7 +121,7 @@ class Handler(web.Handler):
             raise ApiError(400, "bad_request", "a key or token must never be in the address")
         if (method, path) == ("GET", "/"):
             return self.send_page(PAGE)
-        found = re.fullmatch(r"/v1/box/([A-Za-z0-9_-]{22,128})(?:/(tokens|items)(?:/([A-Za-z0-9_-]{1,64}))?)?", path)
+        found = re.fullmatch(r"/v1/box/([A-Za-z0-9_-]{22,100})(?:/(tokens|items)(?:/([A-Za-z0-9_-]{1,64}))?)?", path)
         if not found:
             raise ApiError(404, "not_found", "no such address")
         name, part, item = found.groups()
@@ -138,6 +137,12 @@ class Handler(web.Handler):
                     m.note("Removed a box with everything in it")
             return self.send(204, None, b"")
         if call == ("POST", "items", False):
+            if not self.headers.get("User-Agent", "").startswith("SD-Photo-Frame/"):
+                m.note("PROBLEM: no User-Agent of our own. Cloudflare turns away some of the usual ones")
+                raise ApiError(400, "bad_request", "User-Agent has to start with SD-Photo-Frame/")
+            if m.trouble["busy"] > 0:
+                m.trouble["busy"] -= 1
+                raise ApiError(503, "try_later", "busy on purpose")
             return self.receive(m.box(name, "sender", self.bearer()))
         if part == "items" and method in ("GET", "DELETE"):
             box = m.box(name, "frame", self.bearer())
@@ -222,7 +227,7 @@ def fake_page(m):
 <style>body{{font:16px system-ui;margin:24px;max-width:900px;background:#e9e4db;color:#222}}button{{font:inherit;padding:8px 12px;margin:0 6px 8px 0}}pre{{white-space:pre-wrap}}</style>
 <h1>Fake mailbox</h1><p>{sum(len(b["items"]) for b in m.boxes.values())} items waiting in {len(m.boxes)} boxes. Now: {html.escape(json.dumps(m.trouble))}</p>
 <p>{button("No internet", {"offline": True})}{button("Internet is back", {"offline": False})}{button("Slow", {"bytesPerSecond": 300000})}{button("Not slow", {"bytesPerSecond": 0})}
-{button("Drop the next item", {"dropNext": 1})}{button("Lose the next answer", {"loseAnswer": 1})}{button("Full", {"full": True})}{button("Not full", {"full": False})}
+{button("Drop the next item", {"dropNext": 1})}{button("Lose the next answer", {"loseAnswer": 1})}{button("Too busy once", {"busy": 1})}{button("Full", {"full": True})}{button("Not full", {"full": False})}
 {button("Hotel Wi-Fi that wants a login", {"wifiLogin": True})}{button("Logged in", {"wifiLogin": False})}{button("31 days later", {"days": 31})}{button("Forget all boxes", {"forgetBoxes": True})}</p>
 <h2>Log</h2><pre>{html.escape(chr(10).join(reversed(m.log)))}</pre>
 <script>async function go(b){{await fetch("/fake/set",{{method:"POST",headers:{{"Content-Type":"application/json"}},body:JSON.stringify(b)}});location.reload()}}
