@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A placeholder. The name is not chosen yet. -->
+    <string name="app_name">Photo frame</string>
+    <string name="cancel">Cancel</string>
+    <string name="done">Done</string>
+    <!-- Editor -->
+    <string name="edit_title">Edit photo</string>
+    <string name="landscape">Landscape</string>
+    <string name="portrait">Portrait</string>
+    <string name="undo">Undo</string>
+    <string name="start_again">Start again</string>
+    <string name="tool_crop">Crop</string>
+    <string name="tool_turn">Turn</string>
+    <string name="tool_light">Light</string>
+    <string name="crop_fill">Fill the screen</string>
+    <string name="crop_whole">Whole photo</string>
+    <string name="crop_free">My own crop</string>
+    <string name="zoom">Zoom</string>
+    <string name="straighten">Straighten</string>
+    <string name="brightness">Brightness</string>
+    <string name="contrast">Contrast</string>
+    <string name="colour">Colour</string>
+    <string name="to_middle">Put %1$s back to the middle</string>
+    <string name="degrees">%1$s degrees</string>
+    <string name="hangs_landscape">Your frame hangs in landscape.</string>
+    <string name="hangs_portrait">Your frame hangs in portrait.</string>
+    <string name="black_sides">This picture will have black at the sides there.</string>
+    <string name="black_above">This picture will have black above and below there.</string>
+    <string name="leave_title">Leave the editor?</string>
+    <string name="leave_text">Your changes to this photo will be lost.</string>
+    <string name="leave_yes">Leave</string>
+    <string name="leave_no">Keep editing</string>
+    <string name="seen_preview">The photo as it will look on the frame</string>
+    <string name="seen_crop">The photo with a crop box</string>
+    <string name="move_left">Move the photo left</string>
+    <string name="move_right">Move the photo right</string>
+    <string name="move_up">Move the photo up</string>
+    <string name="move_down">Move the photo down</string>
+</resources>
