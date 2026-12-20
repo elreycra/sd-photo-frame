@@ -47,8 +47,9 @@ The versions and the small parts that come along are in the [app's README](app/a
 | [AndroidX, Jetpack Compose, Material 3 and CameraX](https://developer.android.com/jetpack/androidx), by Google | Screens, and the camera of the phone for scanning a code | Apache-2.0, one part also BSD-3-Clause |
 | [Kotlin and kotlinx](https://github.com/Kotlin) (coroutines, serialization, atomicfu), by JetBrains | Language and tools | Apache-2.0 |
 | [OkHttp and Okio](https://github.com/square/okhttp), by Square | Talks to the frame and the mailbox | Apache-2.0 |
+| [Public Suffix List](https://publicsuffix.org), by Mozilla, inside OkHttp | Tells web addresses apart | MPL-2.0 |
 | [ZXing core](https://github.com/zxing/zxing) | Reads a scanned code | Apache-2.0 |
-| [Guava](https://github.com/google/guava), by Google, and the [Checker Framework](https://checkerframework.org) annotations it brings | Comes with CameraX | Apache-2.0 and MIT |
+| [Guava](https://github.com/google/guava) and [Dagger](https://github.com/google/dagger), by Google, the [Checker Framework](https://checkerframework.org) annotations and other small sets of annotations | Come with the ones above | Apache-2.0. Checker Framework: MIT |
 | [Gradle wrapper](https://github.com/gradle/gradle) (`gradlew`, `gradle-wrapper.jar`) | Builds the app | Apache-2.0 |
 | [JUnit 4](https://github.com/junit-team/junit4) and Hamcrest | Tests only, not in the app | EPL-1.0 and BSD-3-Clause |
 

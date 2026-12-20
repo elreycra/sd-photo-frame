@@ -42,7 +42,7 @@ While you wait for the parcel, print.
 ![The small test pieces](../enclosure/classic/pictures/fit-test.jpg)
 
 1. **Print the fit test first.** It takes 20 to 45 minutes and shows if your printer is exact enough. [What to check](../enclosure/README.md#1-print-the-fit-test)
-2. **Print the nine parts.** No supports. The [print table](../enclosure/README.md#2-print-the-parts) has the settings and a hint for every common printer size.
+2. **Print the nine parts.** All files are in one [download](https://github.com/elreycra/sd-photo-frame/releases/latest). No supports. The [print table](../enclosure/README.md#2-print-the-parts) has the settings and a hint for every common printer size.
 
 **Make it yours:**
 
@@ -110,7 +110,7 @@ Later, tap the screen at any time to add another phone, change the Wi-Fi or turn
 
 | Your phone | How to get the app |
 |---|---|
-| Android | [Install the file or build it yourself](../app/android/README.md) |
+| Android | [Download the file that ends in `.apk`](https://github.com/elreycra/sd-photo-frame/releases/latest) on your phone, open it and allow the installation. Android warns you, because the app is not from its shop. Or [build it yourself](../app/android/README.md) |
 | iPhone | [Build it yourself](../app/ios/README.md) with a Mac. Apple allows no simple download outside its shop, and a place in the shop costs $99 a year |
 
 Open the app on the same Wi-Fi as the frame, and type the number or scan the code. Then pick a photo, move and zoom it until it looks right, and send it. The app shows your photo in the frame before you send it.

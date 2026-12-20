@@ -8,7 +8,7 @@ Print the frame, plug two cables together, turn seven screws. Then send photos f
 
 It is a fun project for a weekend, and a present people keep on the shelf.
 
-**[Build one](docs/build-guide.md)** · [Shopping list](hardware/shopping-list.md) · [Install the software](https://elreycra.github.io/sd-photo-frame/installer/) · [Ask or show yours](https://github.com/elreycra/sd-photo-frame/issues)
+**[Build one](docs/build-guide.md)** · [Shopping list](hardware/shopping-list.md) · [Print files and Android app](https://github.com/elreycra/sd-photo-frame/releases/latest) · [Install the software](https://elreycra.github.io/sd-photo-frame/installer/) · [Ask or show yours](https://github.com/elreycra/sd-photo-frame/issues)
 
 > **Status: complete on paper, waiting for its first builder.** The software, the 3D parts and both phone apps pass their tests on a computer. Nobody has built a frame with real parts yet, so expect a surprise or two. The pictures of the frame are computer drawings. If you build the first one, [tell us](https://github.com/elreycra/sd-photo-frame/issues)!
 
