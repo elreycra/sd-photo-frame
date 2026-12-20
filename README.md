@@ -11,10 +11,12 @@ Frames without a subscription already exist, and some play photos from a card. T
 ## Three ways to add photos
 
 1. **Card:** copy photos onto the SD card with a computer.
-2. **Home Wi-Fi:** open the frame's own web page on your phone and pick photos.
-3. **Away from home:** open the same app on the internet and send photos. They wait, encrypted, in a small mailbox that you own, until your frame picks them up.
+2. **Home Wi-Fi:** send them from the iPhone or Android app.
+3. **Away from home:** use the same app. Photos wait, encrypted, in a small mailbox that you own, until your frame picks them up.
 
 The first two work without any account. The third is optional.
+
+The app has a simple editor that shows how each photo will look on the frame before you send it.
 
 ## Where things are
 
@@ -27,7 +29,7 @@ The first two work without any account. The third is optional.
 | [hardware](hardware) | KiCad circuit board |
 | [firmware](firmware) | Code that runs on the frame |
 | [enclosure](enclosure) | 3D printed parts and the mat |
-| [app](app) | Web app for phones and computers |
+| [app](app) | iPhone and Android app with the photo editor |
 | [mailbox](mailbox) | Small relay each owner runs for free |
 
 ## Licence

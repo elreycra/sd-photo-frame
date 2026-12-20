@@ -1,6 +1,6 @@
 # Circuit board
 
-**Goal:** a KiCad 10 project for our own board that replaces the ready-made prototype board.
+**Goal:** a KiCad 10 project for our own small board that replaces the ready-made ESP32-P4-WIFI6 board of the prototype. The first choice is to keep the same screen and connect to it the same way. See [decision 4](../docs/decisions/0004-screen-and-frame.md).
 
 ## What it has
 

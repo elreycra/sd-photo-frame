@@ -36,7 +36,7 @@ Security is a second real argument. In 2025 researchers found that several popul
 
 ## Prototype board
 
-Waveshare ESP32-P4-WIFI6-Touch-LCD-10.1: ESP32-P4, 32 MB memory, 32 MB flash, ESP32-C6 for Wi-Fi 6, microSD slot, two USB-C ports. Schematic and ESP-IDF examples are published. The store page showed $74.99 to $88.99 for the 7, 8 and 10.1 inch family. Older reports put the 10.1 inch on Amazon at $110 to $117.
+See [decision 4](decisions/0004-screen-and-frame.md) for the choice and why it changed. Another all-in-one, the Guition JC8012P4A1 (242.80 x 158.70 mm, seen between about $52 and $62), has a card slot, but we found nothing that says whether it can be reached from outside.
 
 ## Sources
 
@@ -49,4 +49,5 @@ Waveshare ESP32-P4-WIFI6-Touch-LCD-10.1: ESP32-P4, 32 MB memory, 32 MB flash, ES
 - [Waveshare board](https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-7-8-10.1.htm), [its files](https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-X), [size and price report](https://www.cnx-software.com/2026/01/17/tablet-like-esp32-p4-based-7-8-and-10-1-inch-hmi-displays-integrate-wi-fi-6-connectivity-5mp-camera/)
 - [ESP32-P4 JPEG decoder](https://docs.espressif.com/projects/esp-idf/en/latest/esp32p4/api-reference/peripherals/jpeg.html), [SD card host](https://docs.espressif.com/projects/esp-idf/en/latest/esp32p4/api-reference/peripherals/sdmmc_host.html), [FAT and exFAT](https://docs.espressif.com/projects/esp-idf/en/latest/esp32p4/api-reference/storage/fatfs.html)
 - [Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/), [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/), [deploy button](https://developers.cloudflare.com/workers/platform/deploy-buttons/)
+- [Guition manual, copy](https://manuals.plus/m/b30101f19070b0518d86669052b85e2d0358768656950a7018f5d01716429e70)
 - [Apple Developer Program](https://developer.apple.com/programs/)
