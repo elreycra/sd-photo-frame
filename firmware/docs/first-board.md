@@ -1,6 +1,6 @@
 # What to try first when the board arrives
 
-Nothing in this folder has run on a real board yet. Everything builds with ESP-IDF v6.0.3, but three files have never run anywhere, because they only work on the chip: `main/main.c`, `main/card.c` and `components/photo_core/port_esp/pf_crypto_psa.c`.
+Nothing in this folder has run on a real board yet. Everything builds with ESP-IDF v6.0.3, but two files have never run anywhere, because they only work on the chip: `main/main.c` and `components/photo_core/port_esp/pf_crypto_psa.c`. `main/card.c` has only run on a pretend controller.
 
 The prototype is the Waveshare ESP32-P4-WIFI6 board with the separate 10.1-DSI-TOUCH-A screen ([decision 4](../../docs/decisions/0004-screen-and-frame.md)).
 
@@ -26,7 +26,7 @@ In this order, because each step needs the one before it. Do all of it before th
 
 1. **Chip revision.** Programs for 3.x do not start on 1.3, and the other way round. Ask the board before building:
    `esptool --chip esp32p4 chip-id`
-2. **Build and start.** See [README.md](../README.md). Expect the first surprises in the three files above. The log should show about 32 MB of PSRAM.
+2. **Build and start.** See [README.md](../README.md). Expect the first surprises in these three files. The log should show about 32 MB of PSRAM.
 3. **Card.** Use a FAT32 microSD card with:
    - everything in `test/build/large/`, made by `make -C firmware/test large`
    - real photos from at least two phones and one camera
@@ -49,4 +49,10 @@ In this order, because each step needs the one before it. Do all of it before th
 8. **Encryption on the chip.** Run `docs/test-vectors/envelope.json` on the board. The chip uses other code than the computer tests (`pf_crypto_psa.c`), so a pass on the computer says nothing about it. Time a 5 MB item.
 9. **Pull the plug** 100 times while photos are being saved. After each group of 10, check the card on a computer with `fsck_msdos -n` and compare every photo with its original.
 10. **A very full card.** 20,000 photos, and a card of 256 GB or more. Time the first scan, the second scan, and the first question for free space, which FAT can answer slowly.
-11. **Wi-Fi and card together.** Both use the same SD controller, on slots 1 and 0. Send photos while the slideshow runs.
+11. **Wi-Fi and card together**, once M2 is built. Both use the same SD controller, see [Wi-Fi and the card](wifi-and-card.md). Keep a `ping` to the frame running and watch the log. Wi-Fi has to survive all four, without a restart:
+    - Start without a card, wait ten minutes, then put one in.
+    - Start with a card that does not mount: exFAT, blank, and one that is not pushed in all the way.
+    - Take the card out and put it back while Wi-Fi is sending, 20 times, also in the middle of a large photo. **The most likely one to fail:** ESP-IDF v6.0.3 may leave the controller stuck, and no computer test shows that.
+    - Read photos while Wi-Fi is receiving. Send 30 MB photos during the slideshow, and compare every photo with its original.
+
+    Write down the Wi-Fi speed with and without the slideshow.

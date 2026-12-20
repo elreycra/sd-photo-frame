@@ -20,6 +20,7 @@ Takes about half a minute. It needs a Mac with a C compiler, libjpeg-turbo and O
 | Decoder | Size, place, colours and direction for all 8 EXIF values, 4 panel directions and both ways to hang the frame. The place is checked with the app's own examples |
 | Turning the frame | Landscape and portrait are swapped at every possible moment of a slideshow, also in the middle of decoding. Touch turns with the picture |
 | Settings | The power goes at every write while a setting is saved, with the storage code of ESP-IDF |
+| Card and Wi-Fi together | Wi-Fi survives an empty slot, a card that does not mount, a card pulled out at any moment, and reading at the same time. With ESP-IDF's own card driver, on a pretend controller |
 | Damaged input | 78,000 broken photos and texts, with memory checks on |
 | Large photos | Memory for photos up to 48 megapixels, and a library of 20,000 photos |
 
@@ -32,7 +33,7 @@ Takes about half a minute. It needs a Mac with a C compiler, libjpeg-turbo and O
 | `components/photo_core/` | Library, encryption, decoder, slideshow and settings. Plain C, the same on frame and computer |
 | `components/photo_core/port_esp/`, `port_host/` | The few parts that differ: files, cryptography and storage on the chip |
 | `test/` | The tests |
-| `docs/` | [Large photos](docs/large-photos.md), [library and `library.json`](docs/library.md), [slideshow and turning](docs/slideshow.md), [first board](docs/first-board.md) |
+| `docs/` | [Large photos](docs/large-photos.md), [library and `library.json`](docs/library.md), [slideshow and turning](docs/slideshow.md), [Wi-Fi and the card](docs/wifi-and-card.md), [first board](docs/first-board.md) |
 
 ## Build for the frame
 
@@ -83,6 +84,7 @@ To remove it, delete `~/esp/esp-idf-v6.0.3`, `~/.espressif` and `~/Library/Cache
 1. ~~Project structure, photo library and card logic, encryption, tests that run on a computer.~~ Done, see above.
 2. **M1, needs a board:** screen on, card read, slideshow.
 3. **M2:** Wi-Fi setup, the API in section 3 of the [interfaces](../docs/interfaces.md), and the small page at `/` that says which app to get. The frame does not serve an app. `GET /api/v1/status` needs `display`, with the screen size and whether the frame hangs landscape or portrait. Every field is in [home-api.md](../docs/home-api.md). For `hangs` call `pf_slideshow_hang()` and wake up the slideshow. Check every field of a `PUT` before saving the first one, because a wrong value must change nothing.
+   - **Wi-Fi and the card share one controller**, and ESP-IDF v6.0.3 crashes when the card is missing. The card code works around it, but M2 has to follow the [rules](docs/wifi-and-card.md#rules-for-m2). Wi-Fi must survive all four: starting without a card, starting with a card that does not mount, taking the card out and putting it back while Wi-Fi is sending, and reading photos while Wi-Fi is receiving.
    - **Time zones:** the app sends a name such as `Europe/Madrid`. The chip's clock needs the rule behind it, so the firmware carries a table from names to rules. An unknown name gives `bad_request`. Countries change their rules, so refresh the table with each release.
 4. **M3:** collecting photos from the mailbox.
 5. Updates with automatic return to the old version if the new one fails.
