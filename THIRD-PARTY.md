@@ -40,14 +40,17 @@ Nothing in the program itself. [Wrangler](https://github.com/cloudflare/workers-
 
 ## In the Android app
 
+The versions and the small parts that come along are in the [app's README](app/android/README.md#code-from-others).
+
 | What | Used for | Licence |
 |---|---|---|
-| [AndroidX, Jetpack Compose, Material 3 and CameraX](https://developer.android.com/jetpack/androidx), by Google | Screens, and the camera of the phone for scanning a code | Apache-2.0 |
-| [Kotlin and kotlinx](https://github.com/Kotlin) (coroutines, serialization), by JetBrains | Language and tools | Apache-2.0 |
-| [OkHttp](https://github.com/square/okhttp), by Square | Talks to the frame | Apache-2.0 |
+| [AndroidX, Jetpack Compose, Material 3 and CameraX](https://developer.android.com/jetpack/androidx), by Google | Screens, and the camera of the phone for scanning a code | Apache-2.0, one part also BSD-3-Clause |
+| [Kotlin and kotlinx](https://github.com/Kotlin) (coroutines, serialization, atomicfu), by JetBrains | Language and tools | Apache-2.0 |
+| [OkHttp and Okio](https://github.com/square/okhttp), by Square | Talks to the frame and the mailbox | Apache-2.0 |
 | [ZXing core](https://github.com/zxing/zxing) | Reads a scanned code | Apache-2.0 |
+| [Guava](https://github.com/google/guava), by Google, and the [Checker Framework](https://checkerframework.org) annotations it brings | Comes with CameraX | Apache-2.0 and MIT |
 | [Gradle wrapper](https://github.com/gradle/gradle) (`gradlew`, `gradle-wrapper.jar`) | Builds the app | Apache-2.0 |
-| [JUnit 4](https://github.com/junit-team/junit4) | Tests only, not in the app | EPL-1.0 |
+| [JUnit 4](https://github.com/junit-team/junit4) and Hamcrest | Tests only, not in the app | EPL-1.0 and BSD-3-Clause |
 
 ## In the iPhone app
 
