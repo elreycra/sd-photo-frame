@@ -340,6 +340,14 @@ private struct CodeSheet: View {
 /// The phone's own window for sharing.
 private struct ShareSheet: UIViewControllerRepresentable {
     let text: String
-    func makeUIViewController(context: Context) -> UIActivityViewController { UIActivityViewController(activityItems: [text], applicationActivities: nil) }
+    @Environment(\.dismiss) private var dismiss
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        let window = UIActivityViewController(activityItems: [text], applicationActivities: nil)
+        // It cannot close the window it sits in, so its cross would do nothing.
+        window.completionWithItemsHandler = { _, _, _, _ in dismiss() }
+        return window
+    }
+
     func updateUIViewController(_ c: UIActivityViewController, context: Context) {}
 }

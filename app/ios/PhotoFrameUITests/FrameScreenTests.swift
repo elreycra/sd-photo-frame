@@ -71,8 +71,13 @@ final class FrameScreenTests: PhoneTest {
 
     /// Everything can still be reached with the largest text there is.
     func testVeryLargeText() async throws {
+        _ = try await ownerConnectsTheMailbox()
         start(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         picture("large join")
+        press("I have an invite")
+        see(app.buttons["Scan the code"])
+        picture("large invite ways")
+        press("Back")
         join()
         picture("large connected")
         pick([1])
@@ -96,7 +101,14 @@ final class FrameScreenTests: PhoneTest {
         press("Photos on the frame")
         see(app.buttons["Landscape, chosen"])
         picture("large frame")
-        bring(app.buttons["Photo 1"])
+        bring(text("Sending from away"))
+        text("Sending from away").tap()
+        see(text("Sending from away is on"), 20)
+        picture("large mailbox on")
+        bring(app.buttons["Turn off"])
+        press("Share the invite")
+        see(app.buttons["Continue"])
+        picture("large question")
     }
 
     private func start(_ more: [String]) { start(fresh: true, more) }

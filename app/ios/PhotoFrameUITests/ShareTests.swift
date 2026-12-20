@@ -23,10 +23,11 @@ final class ShareTests: PhoneTest {
         let pictures = photos.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Photo,'"))
         see(pictures.firstMatch, 20)
         let share = photos.buttons["Share"].firstMatch
-        pictures.element(boundBy: 0).tap()
-        // An old system needs a moment before a tap chooses a photo.
-        if !share.wait(for: \.isEnabled, toEqual: true, timeout: 4) { pictures.element(boundBy: 0).tap() }
-        pictures.element(boundBy: 1).tap()
+        // An old system only listens to a tap on a point, and not while the screen is changing.
+        func choose(_ n: Int) { pictures.element(boundBy: n).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+        choose(0)
+        if !share.wait(for: \.isEnabled, toEqual: true, timeout: 4) { choose(0) }
+        choose(1)
         picture("photos app", of: photos)
         share.tap()
         let ours = photos.descendants(matching: .any).matching(NSPredicate(format: "label == 'Photo Frame'")).firstMatch
