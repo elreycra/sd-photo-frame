@@ -89,16 +89,41 @@ enum TestPhoto {
         return c.makeImage()!
     }
 
+    /// The EXIF standard says which side of the picture the first stored row and the first
+    /// stored column are. Written out from there, so it does not lean on `Geometry.upright`.
+    private static let firstRowAndColumn: [Int: (row: String, column: String)] = [
+        1: ("top", "left"), 2: ("top", "right"), 3: ("bottom", "right"), 4: ("bottom", "left"),
+        5: ("left", "top"), 6: ("right", "top"), 7: ("right", "bottom"), 8: ("left", "bottom"),
+    ]
+
+    /// The pixels as a file with this tag has to hold them, so that the photo looks right.
+    static func sideways(_ image: CGImage, tag: Int) -> CGImage {
+        let side = firstRowAndColumn[tag]!, w = image.width, h = image.height
+        let from = Pixels(image), size = tag >= 5 ? PixelSize(h, w) : PixelSize(w, h)
+        var out = [UInt8](repeating: 255, count: w * h * 4)
+        for row in 0..<size.height {
+            for column in 0..<size.width {
+                var x = 0, y = 0
+                for (side, steps) in [(side.row, row), (side.column, column)] {
+                    switch side {
+                    case "left": x = steps
+                    case "right": x = w - 1 - steps
+                    case "top": y = steps
+                    default: y = h - 1 - steps
+                    }
+                }
+                for k in 0..<3 { out[(row * size.width + column) * 4 + k] = from.data[(y * w + x) * 4 + k] }
+            }
+        }
+        return out.withUnsafeMutableBytes { p in
+            CGContext(data: p.baseAddress, width: size.width, height: size.height, bitsPerComponent: 8, bytesPerRow: size.width * 4,
+                      space: PictureMaker.sRGB, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!.makeImage()!
+        }
+    }
+
     /// Writes a file like a phone does: stored sideways if asked, with a place and a camera in it.
     static func file(_ size: PixelSize, rotation: Int = 1, type: UTType = .jpeg) -> URL {
-        var stored = image(size)
-        if rotation == 6 { // must be turned clockwise to look right, so store it turned the other way
-            let c = try! PictureMaker.canvas(PixelSize(size.height, size.width))
-            c.translateBy(x: CGFloat(size.height), y: 0)
-            c.rotate(by: .pi / 2)
-            c.draw(stored, in: CGRect(x: 0, y: 0, width: size.width, height: size.height))
-            stored = c.makeImage()!
-        }
+        let stored = rotation == 1 ? image(size) : sideways(image(size), tag: rotation)
         let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).\(type.preferredFilenameExtension!)")
         let out = CGImageDestinationCreateWithURL(url as CFURL, type.identifier as CFString, 1, nil)!
         CGImageDestinationAddImage(out, stored, [

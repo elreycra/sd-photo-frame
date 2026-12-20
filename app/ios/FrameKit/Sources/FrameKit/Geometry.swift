@@ -163,6 +163,21 @@ public enum Geometry {
 
     // MARK: Pixels
 
+    /// From pixels as a file stores them to pixels of the upright photo, whose size is given.
+    static func upright(_ photo: PixelSize, tag: Int) -> CGAffineTransform {
+        let w = photo.w, h = photo.h
+        switch tag {
+        case 2: return CGAffineTransform(a: -1, b: 0, c: 0, d: 1, tx: w, ty: 0)
+        case 3: return CGAffineTransform(a: -1, b: 0, c: 0, d: -1, tx: w, ty: h)
+        case 4: return CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: h)
+        case 5: return CGAffineTransform(a: 0, b: 1, c: 1, d: 0, tx: 0, ty: 0)
+        case 6: return CGAffineTransform(a: 0, b: 1, c: -1, d: 0, tx: w, ty: 0)
+        case 7: return CGAffineTransform(a: 0, b: -1, c: -1, d: 0, tx: w, ty: h)
+        case 8: return CGAffineTransform(a: 0, b: -1, c: 1, d: 0, tx: 0, ty: h)
+        default: return .identity
+        }
+    }
+
     /// From pixels of the upright photo to pixels of a picture of the given size.
     public static func transform(_ photo: PixelSize, _ r: Recipe, picture: CGSize) -> CGAffineTransform {
         let b = fitBox(photo, r)
