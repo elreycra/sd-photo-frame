@@ -62,13 +62,11 @@ class MailboxRoute(
         }
     }
 
-    private fun hasId(answer: String): Boolean {
-        @Serializable class Taken(val id: String = "")
-        return try {
-            format.decodeFromString<Taken>(answer).id.isNotEmpty()
-        } catch (_: SerializationException) {
-            false
-        }
+    /** The frame answers a photo in the same way. */
+    private fun hasId(answer: String) = try {
+        format.decodeFromString<Added>(answer).id.isNotEmpty()
+    } catch (_: SerializationException) {
+        false
     }
 
     companion object {

@@ -4,6 +4,7 @@
 #
 #   ./test.sh              everything
 #   ./test.sh --computer   only what runs without an emulator
+#   ./test.sh --release    only the file that people install, in the emulator
 #   ./test.sh AwayTest     only these tests in the emulator. Several with a comma: AwayTest,ShareTest
 #
 # It uses an emulator of its own, called photoframe_test, and makes it from a system image
@@ -58,7 +59,11 @@ if [ "${1:-}" = "--computer" ]; then
 fi
 
 echo "== On this computer"
-./gradlew -q :app:assembleDebug :app:assembleDebugAndroidTest
+case "${1:-}" in
+  "") ./gradlew -q :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease ;;
+  --release) ./gradlew -q :app:assembleRelease ;;
+  *) ./gradlew -q :app:assembleDebug :app:assembleDebugAndroidTest ;;
+esac
 if [ -z "${1:-}" ]; then
   ./gradlew -q :framekit:test :app:lintDebug >"$WORK/computer.log" 2>&1 &
   COMPUTER=$!
@@ -116,6 +121,15 @@ done
 port_of() { sed -n "s/.*$1 ready at http:\/\/127\.0\.0\.1:\([0-9]*\).*/\1/p" "$WORK/frame.log" | head -1; }
 frame_port="$(port_of 'Fake frame')"
 mailbox_port="$(port_of 'Fake mailbox')"
+
+# --- The file that people install ---
+
+# The app is called the same as the debug version, so this comes first and leaves nothing behind.
+if [ -z "${1:-}" ] || [ "$1" = "--release" ]; then
+  echo "== The file to install, in the emulator $serial"
+  python3 release_test.py "$ADB" "$serial" "$frame_port" "$mailbox_port" app/build/outputs/apk/release/app-release.apk
+  if [ -n "${1:-}" ]; then exit 0; fi
+fi
 
 # --- The tests ---
 
