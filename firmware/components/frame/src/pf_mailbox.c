@@ -218,17 +218,21 @@ void pf_mailbox_remove(pf_frame *f)
 }
 
 /* Photos that wait in the mailbox were closed with the key until now. To fetch
- * all of them first could take minutes, so the frame remembers that key too. */
+ * all of them first could take minutes, so the frame remembers that key too,
+ * until the mailbox was empty once. With a second reset before that, only the
+ * tokens are new: they are what stops an old invite, and no photo may be lost. */
 pf_err pf_mailbox_reset(pf_frame *f)
 {
     lock_mailbox(f);
     pf_mailbox_login m = f->login;
     pf_err err = PF_OK;
     if (m.url[0]) {
-        strcpy(m.old_key, m.key);
         pf_new_token(f, m.sender);
         pf_new_token(f, m.frame);
-        pf_new_token(f, m.key);
+        if (!m.old_key[0]) {
+            strcpy(m.old_key, m.key);
+            pf_new_token(f, m.key);
+        }
         err = register_tokens(f, &m);
         if (!err) err = pf_mailbox_save(f->port->store, "mailbox", &m);
         if (!err) f->login = m;
@@ -236,6 +240,7 @@ pf_err pf_mailbox_reset(pf_frame *f)
     pthread_mutex_unlock(&f->mailbox_lock);
     pf_wipe(&m, sizeof m);
     publish(f);
+    pf_sign_give(&f->mail_sign);
     return err;
 }
 
@@ -488,6 +493,11 @@ bool pf_mailbox_collect(pf_frame *f)
             break;
         }
         err = collect_round(f, &f->login, &left, &more);
+        if (!err && !left && f->login.old_key[0]) {
+            /* Nothing from before the reset is left, and nothing more can come. */
+            pf_wipe(f->login.old_key, sizeof f->login.old_key);
+            pf_mailbox_save(f->port->store, "mailbox", &f->login);
+        }
         interrupted = atomic_load(&f->mailbox_waiting) > 0;
         pthread_mutex_unlock(&f->mailbox_lock);
         if (interrupted) return true;  /* someone changes the mailbox right now */

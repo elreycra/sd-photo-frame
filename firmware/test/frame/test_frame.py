@@ -95,7 +95,10 @@ class Sim:
     def type(self, text):
         time.sleep(0.4)
         for c in text:
-            if not self.ask("tap", text="Space" if c == " " else c):
+            key = "Space" if c == " " else c
+            # The letters change after a capital, but only once the frame has drawn them.
+            self.wait(lambda s: key in s["texts"], f"the key {c!r}", 3)
+            if not self.ask("tap", text=key):
                 raise AssertionError(f"no key {c!r}: {self.state()}")
 
     def kill(self):

@@ -127,6 +127,7 @@ Each can be changed, and here is why it is like this:
 - **A new Wi-Fi password is kept only after it worked.** A typing mistake cannot lock the frame out of the Wi-Fi it had.
 - **Updates on the card are not signed.** Whoever can put a card in can also plug in a cable. The frame checks that the file is whole and made for its chip, and asks.
 - **An item in the mailbox that cannot be opened is removed**, after a second try. Nobody could ever open it.
+- **After a reset of the invite the frame keeps the old key until the mailbox was empty once.** Photos that were already waiting still arrive. The new tokens are what stops an old invite. If someone resets twice before that, the second time only changes the tokens.
 - **No question is answered by waiting.** If nobody touches "Erase this card?" for 30 seconds, nothing happens.
 - **Photos are never made smaller or deleted to make room.** The frame says that the card is full.
 - **If the screen stands still for a minute the frame starts again.** After an update that also brings the old version back.

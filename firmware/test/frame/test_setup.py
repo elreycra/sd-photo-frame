@@ -102,7 +102,7 @@ class Setup(FrameTest):
         sim.wait_screen("wifi-password")
         self.assertFalse(sim.ask("tap", text="Join"), "not before 8 characters")
         sim.type("wrong pass")
-        self.assertEqual(sim.state()["typed"], "wrong pass")
+        sim.wait(lambda s: s["typed"] == "wrong pass", "the typed password", 3)
         sim.tap("Join")
         sim.wait_screen("wifi-wrong-password")
         self.assertNotIn("wifi", self.memory.read_text(), "a wrong password is not kept")
@@ -141,7 +141,7 @@ class Setup(FrameTest):
         sim.wait_screen("wifi-name")
         sim.tap("ABC")
         sim.type("Secret")
-        self.assertEqual(sim.state()["typed"], "Secret", "one capital letter, then small ones")
+        sim.wait(lambda s: s["typed"] == "Secret", "one capital letter, then small ones", 3)
         sim.tap("Next")
         s = sim.wait_screen("wifi-password")
         self.assertIn("Type the password of Secret", s["texts"])
@@ -149,7 +149,7 @@ class Setup(FrameTest):
         sim.type("$_\"`~\\|")
         sim.tap("abc")
         sim.type("a1")
-        self.assertEqual(sim.state()["typed"], "$_\"`~\\|a1")
+        sim.wait(lambda s: s["typed"] == "$_\"`~\\|a1", "every sign in its order", 3)
         sim.tap("Join")
         sim.wait_screen("wifi-no-answer")
         sim.tap("Other Wi-Fi")
@@ -742,6 +742,28 @@ class Mail(FrameTest):
         self.assertEqual(self.call("DELETE", "mailbox")[0], 204, "forgotten, also when the mailbox is silent")
         self.box.trick = None
         self.assertEqual({self.connect()["b"]}, names)
+
+    def test_two_resets(self):
+        """Photos from before both resets are waiting, because there is no card. None may be lost."""
+        self.sim.ask("set", card="missing")
+        invites = [self.connect()]
+        for i in range(3):
+            self.assertEqual(self.post(invites[-1], self.seal(invites[-1], different(i))), 201)
+            if i < 2:
+                status, answer = self.call("POST", "invite/reset", {})
+                self.assertEqual(status, 200)
+                self.token = answer["token"]
+                link = self.call("GET", "mailbox")[1]["invite"]
+                invites.append(dict(part.split("=", 1) for part in link.partition("/#")[2].split("&")))
+        for old in invites[:2]:
+            self.assertEqual(self.post(old, self.seal(old, GOOD)), 401, "an old invite is blocked")
+        self.sim.ask("set", card="ok")
+        self.until(lambda: self.call("GET", "status")[1]["card"]["state"] == "ok", "the card")
+        self.until(lambda: self.sim.ask("collect") and not self.items(invites[-1]), "an empty mailbox")
+        self.assertEqual(len(self.photos()), 3)
+        self.assertNotIn(invites[0]["k"], self.memory.read_text(), "the old key is forgotten afterwards")
+        self.token = self.call("POST", "invite/reset", {})[1]["token"]
+        self.assertNotIn("k=" + invites[-1]["k"], self.call("GET", "mailbox")[1]["invite"], "now a new key")
 
     def test_another_address(self):
         first = self.connect()
