@@ -1,6 +1,6 @@
 # Decision 7: one all-in-one screen instead of a screen and a board
 
-**Status:** accepted by the project owner, 2026-12-20. It replaces the choice of parts in [decision 4](0004-screen-and-frame.md). The size of the frame in decision 4 stays.
+**Status:** under review, 2026-12-20. The owner said yes before being told that the unit has a camera and a microphone, and then asked for "a screen ONLY". Work on this unit is paused until they choose again. If it stays, it replaces the choice of parts in [decision 4](0004-screen-and-frame.md). The size of the frame in decision 4 stays.
 
 ## Context
 
@@ -29,6 +29,21 @@ The $60.99 is a special offer. The page shows $69.31 as the normal price. Import
 ## Why not a screen without touch
 
 The plug-in screens without touch that we found with a price start at $121. Bare panels without touch cost about $10, but they are sold in bulk and need our own circuit board. Dropping touch would save a single builder nothing.
+
+## Camera and microphone
+
+This was missing when the owner first agreed. It belongs in the comparison:
+
+| | Camera | Microphone | Screen and board, read on 2026-12-20 |
+|---|---|---|---|
+| Guition all-in-one | Yes, in the version with a C in its name, the only one we found for sale | Yes | $60.99, listed with free shipping |
+| Waveshare screen and [ESP32-P4-NANO](https://www.waveshare.com/esp32-p4-nano.htm) | No, only a socket | Yes, on the board | $74.98, if the plain board is the lowest price in the shop's range, before shipping |
+| Waveshare screen and ESP32-P4-WIFI6, the backup | No, only a socket | [Yes, on the board](https://www.waveshare.com/wiki/ESP32-P4-WIFI6) | $83.98 before shipping |
+| Waveshare screen and [Adafruit Metro ESP32-P4 Hydra](https://www.adafruit.com/product/6536) | No, only a socket | None listed | $89.94 before shipping. The board was out of stock |
+
+- Every board with Wi-Fi and a card slot that we checked has a microphone, except the Adafruit one, whose page does not mention any.
+- Our software never starts the camera or the microphone. The printed frame can cover the lens, so it sees nothing.
+- The authors of [one open source project](https://github.com/MaxGramser/homeassistant_espscreen/pull/296) say there is a version without the camera. We found no shop that sells it. [One shop](https://www.laskakit.cz/en/guition-jc8012p4a1c-esp32-p4-c6-m5-vyvojovy-modul-s-displejem-10-1--800x1280/) lists the camera as a module on a ribbon connector, so it may unplug. Not confirmed.
 
 ## What this costs us
 
