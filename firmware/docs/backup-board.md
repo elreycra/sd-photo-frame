@@ -1,8 +1,8 @@
-# The backup parts
+# The Waveshare parts
 
-The Waveshare ESP32-P4-WIFI6 board with the separate 10.1-DSI-TOUCH-A screen. Only for when the [Guition unit](first-board.md) cannot be had or fails its tests, see [decision 7](../../docs/decisions/0007-all-in-one-screen.md). **Not tested on hardware.**
+The Waveshare ESP32-P4-WIFI6 board with the separate 10.1-DSI-TOUCH-A screen. The default in the firmware while the choice of parts is open. **Not tested on hardware.**
 
-Choose "Waveshare ESP32-P4-WIFI6 with 10.1-DSI-TOUCH-A screen" in `idf.py menuconfig`, under Photo frame.
+The board has **a microphone** soldered on, printed MIC, and a socket for a camera, without a camera ([schematic](https://files.waveshare.com/wiki/ESP32-P4-WIFI6/ESP32-P4-WIFI6.pdf), pages 1 and 2). The firmware uses neither.
 
 ## Connecting the parts
 

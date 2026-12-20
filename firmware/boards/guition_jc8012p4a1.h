@@ -1,5 +1,6 @@
 /* Guition JC8012P4A1, the all-in-one unit: screen, touch, main chip, Wi-Fi chip
- * and card slot in one piece. The default, see docs/decisions/0007.
+ * and card slot in one piece, see docs/decisions/0007. ON HOLD since 2026-12-20:
+ * it has a camera and a microphone built in, and the owner wants only a screen.
  *
  * There are three versions. They have the same pins, but two different screens
  * and two different chips. docs/guition-versions.md says how to tell them apart.

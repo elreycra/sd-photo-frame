@@ -1,6 +1,8 @@
 # What to try first when the unit arrives
 
-This is for the [Guition JC8012P4A1](../../docs/decisions/0007-all-in-one-screen.md), one unit with screen, touch, chip, Wi-Fi and card slot. The backup parts have [their own page](backup-board.md).
+**The choice of parts is open again.** The Guition unit is on hold since 2026-12-20, because it has a camera and a microphone built in. For the Waveshare parts, read [their page](backup-board.md) for connecting and for what differs. The tests below count for any board.
+
+This is for the [Guition JC8012P4A1](../../docs/decisions/0007-all-in-one-screen.md), one unit with screen, touch, chip, Wi-Fi and card slot.
 
 Nothing in this folder has run on a real unit yet. Everything builds with ESP-IDF v6.0.3, but two files have never run anywhere, because they only work on the chip: `main/main.c` and `components/photo_core/port_esp/pf_crypto_psa.c`. `main/card.c` has only run on a pretend controller.
 

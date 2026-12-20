@@ -2,6 +2,8 @@
 
 Guition sells three versions of the JC8012P4A1 under one name. The pins are the same. The screen and the main chip are not, and each version needs its own program.
 
+**On hold since 2026-12-20**, because the unit has a camera and a microphone built in.
+
 **Nothing here was tested by us.** It comes from the maker's files and from owners' reports, read on 2026-12-20.
 
 ## Which one is it?
@@ -31,11 +33,11 @@ A new unit is probably a V3. One owner writes that Guition only [ships those now
 
 | Version | Settings to build with |
 |---|---|
-| V3 | `sdkconfig.defaults`, the normal build |
+| V3 | `sdkconfig.defaults` |
 | V2 | and `sdkconfig.rev1` |
 | First | and `sdkconfig.rev1` and `sdkconfig.first` |
 
-The commands are in the [README](../README.md#build-for-the-frame). The program names its version in the first line of the log.
+The commands are in the [README](../README.md#build-for-the-frame). For V3 and V2, choose the Guition unit in `idf.py menuconfig` under Photo frame first. It is not the default. The program names its version in the first line of the log.
 
 ## Can the frame find out by itself?
 

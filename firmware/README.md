@@ -28,12 +28,12 @@ Takes about half a minute. It needs a Mac with a C compiler, libjpeg-turbo and O
 
 | Folder | What |
 |---|---|
-| `boards/` | One file per board with its pins and screen settings. The Guition JC8012P4A1 is the default, `idf.py menuconfig` has the choice |
+| `boards/` | One file per board with its pins and screen settings. The Waveshare ESP32-P4-WIFI6 with the 10.1-DSI-TOUCH-A screen is the default, `idf.py menuconfig` has the choice |
 | `main/` | Start-up program. For now it reports on card, time and memory, and runs the slideshow without a screen |
 | `components/photo_core/` | Library, encryption, decoder, slideshow and settings. Plain C, the same on frame and computer |
 | `components/photo_core/port_esp/`, `port_host/` | The few parts that differ: files, cryptography and storage on the chip |
 | `test/` | The tests |
-| `docs/` | [Large photos](docs/large-photos.md), [library and `library.json`](docs/library.md), [slideshow and turning](docs/slideshow.md), [Wi-Fi and the card](docs/wifi-and-card.md), [first board](docs/first-board.md), the Guition unit's [three versions](docs/guition-versions.md) and [touch](docs/guition-touch.md), [backup parts](docs/backup-board.md) |
+| `docs/` | [Large photos](docs/large-photos.md), [library and `library.json`](docs/library.md), [slideshow and turning](docs/slideshow.md), [Wi-Fi and the card](docs/wifi-and-card.md), [first board](docs/first-board.md), [the Waveshare parts](docs/backup-board.md). On hold: the Guition unit's [three versions](docs/guition-versions.md) and [touch](docs/guition-touch.md) |
 
 ## Build for the frame
 
@@ -47,23 +47,19 @@ Load ESP-IDF once in every new terminal:
 . ~/esp/esp-idf-v6.0.3/export.sh
 ```
 
-The Guition unit comes in three versions, and each needs its own program. [Find out which one you have](docs/guition-versions.md) first.
-
-For V3, with a chip of revision 3.0 or newer:
+For a chip of revision 3.0 or newer:
 
 ```
 idf.py set-target esp32p4
 idf.py build flash monitor
 ```
 
-For V2, with an older chip such as 1.3:
+For an older chip, such as 1.3:
 
 ```
 idf.py -B build-rev1 -DSDKCONFIG=build-rev1/sdkconfig -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.rev1" set-target esp32p4
 idf.py -B build-rev1 -DSDKCONFIG=build-rev1/sdkconfig -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.rev1" build flash monitor
 ```
-
-For the first version, do the same with `build-first` instead of `build-rev1`, and with `sdkconfig.first` added: `"sdkconfig.defaults;sdkconfig.rev1;sdkconfig.first"`.
 
 A second version of the program needs its own `-B` folder and `-DSDKCONFIG`, as above. Otherwise it keeps the settings of the first.
 
@@ -71,7 +67,7 @@ A second version of the program needs its own `-B` folder and `-DSDKCONFIG`, as 
 |---|---|---|
 | Bootloader | 24 KB | 56 KB |
 | Program so far | 0.5 MB | 6 MB, two slots |
-| All of it | 12.1 MB | 16 MB on the Guition unit |
+| All of it | 12.1 MB | 32 MB on the Waveshare board, 16 MB on the others |
 
 ### Install ESP-IDF
 

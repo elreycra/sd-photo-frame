@@ -1,6 +1,9 @@
 /* Waveshare ESP32-P4-WIFI6 (the plain board) with the Waveshare
- * 10.1-DSI-TOUCH-A screen. These are the backup parts, for when the Guition unit
- * cannot be had or fails our tests, see docs/decisions/0007.
+ * 10.1-DSI-TOUCH-A screen. The default while the choice of parts is open, see
+ * docs/decisions/0004.
+ *
+ * The board has a microphone soldered on (MIC1, through the ES8311 sound chip)
+ * and a socket for a camera, without a camera [S]. The firmware uses neither.
  *
  * NOT TESTED ON HARDWARE. Read from documents on 2026-12-20.
  *

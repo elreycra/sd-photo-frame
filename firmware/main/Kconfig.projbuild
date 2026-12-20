@@ -2,15 +2,15 @@ menu "Photo frame"
 
     choice PF_BOARD
         prompt "Board"
-        default PF_BOARD_GUITION_JC8012P4A1
+        default PF_BOARD_WAVESHARE_P4_WIFI6_DSI_TOUCH_A_10_1
         help
             Each board has one file in the boards folder with its pins and
             screen settings.
 
         config PF_BOARD_GUITION_JC8012P4A1
-            bool "Guition JC8012P4A1, all in one"
+            bool "Guition JC8012P4A1, all in one (on hold)"
         config PF_BOARD_WAVESHARE_P4_WIFI6_DSI_TOUCH_A_10_1
-            bool "Waveshare ESP32-P4-WIFI6 with 10.1-DSI-TOUCH-A screen (the backup)"
+            bool "Waveshare ESP32-P4-WIFI6 with 10.1-DSI-TOUCH-A screen"
         config PF_BOARD_WAVESHARE_P4_WIFI6_TOUCH_LCD_10_1
             bool "Waveshare ESP32-P4-WIFI6-Touch-LCD-10.1"
     endchoice

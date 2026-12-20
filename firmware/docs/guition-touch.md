@@ -2,7 +2,7 @@
 
 The touch chip is a GSL3680 from Silead. It is empty at every start. The program has to send it 16.5 KB of data first, or it never reports a finger. The data is made for this exact glass.
 
-**Not tested by us**, read on 2026-12-20.
+**On hold since 2026-12-20**, like the unit itself. **Not tested by us**, read on 2026-12-20.
 
 ## May we ship that data?
 
