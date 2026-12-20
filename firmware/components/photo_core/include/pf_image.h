@@ -40,6 +40,7 @@ typedef struct {
     /* The picture comes in several passes, so the whole of it has to be held
      * in memory. Always true for progressive, and possible for baseline too. */
     bool multi_pass;
+    uint32_t data_at;        /* where the picture itself begins, behind all headers */
     char taken[20];          /* "2026-12-20T15:30:12" from EXIF, local time, or "" */
 } pf_image_info;
 

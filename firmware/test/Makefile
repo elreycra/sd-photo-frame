@@ -53,7 +53,13 @@ vpath %.cpp $(NVS)/src
 # Drops what is never called, such as the encrypted storage.
 DROP_UNUSED := $(if $(filter Darwin,$(shell uname -s)),-Wl$(comma)-dead_strip,-Wl$(comma)--gc-sections)
 
-.PHONY: all quick vectors large fat fat-all nvs sdmmc clean
+# The whole frame, with only the hardware pretended. Also needs Python 3 with the
+# package "cryptography", for the part of the phones that send from far away.
+FRAME := ../components/frame
+FRAME_SRC := $(wildcard $(FRAME)/src/*.c) $(CORE_SRC) frame/png.c
+FRAME_HEADERS := $(HEADERS) $(wildcard $(FRAME)/include/*.h $(FRAME)/src/*.h frame/*.h)
+
+.PHONY: all quick vectors large fat fat-all nvs sdmmc frame screens clean
 all: quick large fat nvs sdmmc
 	@echo "All tests passed$(SKIPPED). Tested on a computer only, not on a frame."
 
@@ -92,6 +98,19 @@ $(BUILD)/config.mk: find_libs.sh
 
 $(BUILD)/tests: $(TEST_SRC) $(CORE_SRC) $(HEADERS) $(BUILD)/config.mk Makefile
 	$(CC) $(ARCH_FLAGS) -g -O1 $(WARN) $(SANITIZE) $(INC) $(TEST_SRC) $(CORE_SRC) $(LIB_LDLIBS) -lm $(QUIET_LD) -o $@
+
+frame: $(BUILD)/frame_sim $(BUILD)/screens
+	$(BUILD)/screens
+	cd frame && FRAME_SIM=../$(BUILD)/frame_sim python3 -W ignore test_frame.py
+	cd frame && FRAME_SIM=../$(BUILD)/frame_sim python3 -W ignore test_setup.py
+
+# Draws the pictures for the guide again.
+screens: $(BUILD)/screens
+	@mkdir -p ../docs/screens
+	$(BUILD)/screens ../docs/screens
+
+$(BUILD)/frame_sim $(BUILD)/screens: $(BUILD)/%: frame/%.c $(FRAME_SRC) $(FRAME_HEADERS) $(BUILD)/config.mk Makefile
+	$(CC) $(ARCH_FLAGS) -g -O1 $(WARN) $(SANITIZE) -I$(FRAME)/include -I$(FRAME)/src $(INC) $< $(FRAME_SRC) $(LIB_LDLIBS) -lz -lm $(QUIET_LD) -o $@
 
 $(BUILD)/fat/%.o: %.c $(wildcard fat/include/*.h fat/include/*/*.h) $(BUILD)/config.mk Makefile
 	@mkdir -p $(BUILD)/fat
