@@ -11,7 +11,10 @@ One planning session owns `docs/`. Each part has its own session and stays in it
 | Circuit board | `hardware/` | `hardware/...` |
 | Firmware | `firmware/` | `firmware/...` |
 | 3D parts | `enclosure/` | `enclosure/...` |
-| App and mailbox | `app/`, `mailbox/` | `app/...` |
+| App logic, shared rules, fake frame | `app/`, except the two below | `app/phone-apps` |
+| iPhone app | `app/ios/` | its own branch |
+| Android app | `app/android/` | its own branch |
+| Mailbox | `mailbox/` | Not started, waits for the owner's yes |
 
 - Do not edit another part's folder. Ask the planning session.
 - To change an interface, edit `docs/interfaces.md` in its own commit and explain why.

@@ -1,6 +1,6 @@
 # Product spec
 
-Version 0.2, 2026-12-20. Items marked *(proposed)* are our suggestion and still need a yes from the project owner.
+Version 0.3, 2026-12-20. Items marked *(proposed)* are our suggestion and still need a yes from the project owner.
 
 ## The idea in one paragraph
 
@@ -126,7 +126,7 @@ All numbers are *(proposed)* and have to be measured on real hardware.
 | Q5 | Sending over home Wi-Fi | 20 photos in 60 seconds |
 | Q6 | Arrival from the mailbox | Within 2 minutes when the frame is online |
 | Q7 | Mailbox use per frame | Fits the host's free plan with 200 photos a day |
-| Q8 | Cost of a full build, without card and frame | $70 for the custom board version, to be checked against real quotes |
+| Q8 | Cost of a full build, without card and frame | $70 for the custom board version. At risk: board and Waveshare screen alone come to about $67 at 100 units |
 | Q9 | Cost to the project owner per extra frame in use | $0 |
 | Q10 | Wi-Fi password, mailbox key and tokens | Stored on the chip, never on the removable card |
 | Q11 | Editor preview compared with the real screen | Same crop and borders, to within 2 pixels |
@@ -135,9 +135,9 @@ All numbers are *(proposed)* and have to be measured on real hardware.
 
 - 10.1 inch, 1280x800 screen with a mat, sized to sit in a store-bought 8x10 frame. See [decision 4](decisions/0004-screen-and-frame.md).
 - ESP32-P4 with an ESP32-C6 for Wi-Fi, because the P4 has no radio of its own. See [decision 1](decisions/0001-main-chip.md).
-- Full-size SD slot on the custom board, reachable from the edge or back. Full-size takes microSD too, with the usual adapter. The board used for the first prototype has an open microSD slot.
+- microSD slot on both the prototype and the custom board, reachable from the back without tools. The owner chose microSD over a full-size slot.
 - USB-C power, 5 V.
-- One or two buttons. No touch screen on the custom board *(proposed)*, to save money, since the phone does the rest.
+- One or two buttons. No touch screen on the custom board *(proposed)*, to save money, since the phone does the rest. The buttons must be reachable with the frame assembled.
 
 ## How the parts connect
 

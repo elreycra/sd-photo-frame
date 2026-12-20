@@ -1,6 +1,6 @@
 # Plan
 
-Version 0.2, 2026-12-20. No dates yet, because we do not know how many hours a week go into this. The order matters more.
+Version 0.3, 2026-12-20. No dates yet, because we do not know how many hours a week go into this. The order matters more.
 
 ## Milestones
 
@@ -67,13 +67,22 @@ Chance and impact from 1 to 5, biggest first.
 | Item | Cost |
 |---|---|
 | GitHub, web installer, mailbox hosting | $0, each owner runs their own mailbox |
-| Prototype screen and board | About $85, to be confirmed in the shop |
+| Prototype screen and plain board | $83.98 before shipping, read on 2026-12-20 |
 | Google Play, when publishing | $25 once |
 | Apple App Store, when publishing | $99 a year. The one running cost, still to be accepted |
 | 8x10 frame, SD card, USB-C supply, printing material | Not priced yet |
 | First custom boards | Not priced yet, decided at the check point above |
 
 **For a builder:** the goal is $70 without card and frame. It is a goal, not a quote.
+
+What the circuit board session worked out from price lists, for board and Waveshare screen together:
+
+| | 10 units | 100 units | 1,000 units |
+|---|---|---|---|
+| Our own board | $84.47 | $66.68 | $63.94 |
+| Ready-made board | $81.70 | $80.58 | $80.58 |
+
+So our own board only pays off from about 100 frames. A cheaper bare screen would change that more than anything else, and needs prices from sellers.
 
 ## Before going public
 

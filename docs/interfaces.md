@@ -1,6 +1,6 @@
 # Interfaces
 
-Version 0.2, 2026-12-20. This is what lets the parts be built separately. If your work needs a change here, change this file first, in its own commit, and say so in the commit message. Do not quietly work around it.
+Version 0.3, 2026-12-20. This is what lets the parts be built separately. If your work needs a change here, change this file first, in its own commit, and say so in the commit message. Do not quietly work around it.
 
 ## 1. Card layout
 
@@ -36,7 +36,7 @@ For files copied from a computer the frame also has to cope with large baseline 
 
 ## 3. Frame's own address on home Wi-Fi
 
-Plain HTTP at `http://photoframe.local`, also announced over mDNS as `_photoframe._tcp` so the app can find it. A small page at `/` says which app to get.
+Plain HTTP at `http://photoframe.local`, also announced over mDNS as `_photoframe._tcp` so the app can find it. A small page at `/` says which app to get. Every field of these calls is in [home-api.md](home-api.md).
 
 | Call | Does |
 |---|---|
@@ -48,11 +48,11 @@ Plain HTTP at `http://photoframe.local`, also announced over mDNS as `_photofram
 | `DELETE /api/v1/photos/<id>` | Deletes a photo |
 | `GET` and `PUT /api/v1/settings` | Slideshow, schedule, brightness, mailbox |
 | `POST /api/v1/invite/reset` | Makes a new key and new tokens, which blocks every old invite |
-| `POST /api/v1/card/format` | Erases the card. Needs `{"confirm":"ERASE"}` and a button press on the frame |
+| `POST /api/v1/card/format` | Erases the card. Needs `{"confirm":"ERASE"}` and a confirmation on the frame itself, by touch or by a button |
 
 `display` tells the app what to draw in the preview: `{"width":1280,"height":800,"hangs":"landscape"}`. `hangs` is `landscape` or `portrait`, and is a setting the owner chooses.
 
-How a photo is placed: if its shape matches the screen it fills it. Otherwise the whole photo is shown, centred, with black around it. The app uses the same rule in its preview. To fill the screen, the app crops the photo to the right shape before sending.
+How a photo is placed: if its shape matches the screen it fills it. Otherwise the whole photo is shown, centred, with black around it. A photo smaller than the screen is enlarged until it fits. The app uses the same rule in its preview. To fill the screen, the app crops the photo to the right shape before sending.
 
 Every call except `pair` needs `Authorization: Bearer <token>`. The pairing code changes after 5 wrong tries. Errors look like `{"error":{"code":"card_full","message":"..."}}`.
 
@@ -107,9 +107,12 @@ Shared test vectors belong in `docs/test-vectors/`. The app and the firmware mus
 | Frame opening | 254 x 203 mm, landscape |
 | Prototype screen, outside | 239.0 x 147.0 mm, 10.8 mm thick |
 | Prototype screen, picture area | 216.58 x 135.36 mm |
-| Prototype main board | Separate, behind the screen. Size not confirmed yet |
+| How the prototype screen is mounted | Turned by 180 degrees, so the firmware may have to turn the picture and the touch |
+| Prototype main board | 71.06 x 21.00 mm, in the strip below the screen |
 | Space for screen and electronics | 246 x 156 mm for the custom version |
 | Card slot and USB-C | Reachable from outside with the frame assembled. Not from the left or right side, where there is too little room for a plug |
+
+The card is microSD on the prototype and on the custom board. It sticks out about 4 mm and is pulled by hand, so leave room for a finger.
 
 Once the custom board has an outline, export it as STEP to `hardware/exports/` and treat that file as the truth for the enclosure.
 
