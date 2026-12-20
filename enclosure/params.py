@@ -131,10 +131,10 @@ REST_SIDE = (-38.0, 0.0, 38.0)  # CHOICE y of each fin in both side rails
 VENT_Z = 17.6           # CHOICE
 VENT_W = 36.0           # CHOICE
 VENT_AT = 46.0          # CHOICE middle of each, from the middle of the rail
-CABLE_DOWN_X = (93.0, 111.0)    # CHOICE gap in the bottom rail, for a frame that hangs in landscape
-CABLE_DOWN_Z = 11.5     # CHOICE
+CABLE_DOWN_X = (101.0, 118.0)    # CHOICE gap in the bottom rail, for a frame that hangs in landscape
+CABLE_DOWN_Z = 8.5      # CHOICE
 CABLE_SIDE_W = 9.0      # CHOICE gap in the side rail, for a frame that hangs in portrait
-CABLE_SIDE_Z = 14.5     # CHOICE
+CABLE_SIDE_Z = 13.5     # CHOICE
 
 # --- Board tray, lies in the bottom rail ------------------------------------------------
 BOARD_X = -10.0         # CHOICE x of the antenna end
@@ -148,8 +148,8 @@ TRAY_LEDGE = 1.3        # CHOICE how far the board rests on the walls. Less than
 TRAY_SIDE_Y = -95.05    # CHOICE outside of its lower wall
 TRAY_GLASS_Y = -73.9    # CHOICE stays clear of the glass
 TRAY_METAL_Y = -72.75   # CHOICE stays clear of the metal back
-TRAY_LIP_Y = -71.55     # CHOICE small lip behind the metal back
-TRAY_LIP_Z = 6.9        # CHOICE
+TRAY_HOOK = 0.95        # CHOICE lip on the lower wall. The board hooks under it
+TRAY_HOOK_Z = 11.3      # CHOICE
 TRAY_TOP_Z = 14.8       # CHOICE end wall that the back presses on
 TRAY_GAP = (5.0, 40.0)  # CHOICE x1, x2 of the opening for the two cables
 TRAY_USB = 7.2          # CHOICE half the opening for the USB-C plug
@@ -169,6 +169,7 @@ BOSS_D = 8.0            # CHOICE
 RIB_T = 1.2             # CHOICE ribs that hold the board down
 RIB_PLAY = 0.15         # CHOICE
 RIB_X = (-4.0, 4.0, 36.0, 46.0)     # CHOICE from, to, from, to
+RIB_STOP_Z = 9.9        # CHOICE the ribs reach past the edge of the board, so it cannot move up
 SLOT_W = 3.0            # CHOICE slots that let heat out
 SLOT_STEP = 8.0         # CHOICE
 KEY_HEAD = 9.0          # CHOICE keyhole, fits a screw head up to 8.5
@@ -185,7 +186,7 @@ KEY_SIDE_X = -108.0     # CHOICE for portrait
 # --- Turning disc ------------------------------------------------------------------------
 # Equally far from the table both ways, so one leg fits landscape and portrait.
 HUB_X = 25.3            # CHOICE
-DISC_R = 28.0           # CHOICE
+DISC_R = 26.0           # CHOICE
 DISC_GAP = 0.25         # CHOICE around the disc
 DISC_OUT_Z = 19.2       # CHOICE outside of the disc, still inside the rim
 DISC_IN_Z = 11.1        # CHOICE
@@ -193,18 +194,18 @@ DISC_FLOOR = 1.0        # CHOICE
 RING_W = 3.0            # CHOICE wall of the ring that holds the disc
 RING_Z = 10.4           # CHOICE
 NUB_D = 4.0             # CHOICE three nubs keep the disc from falling inwards
-NUB_AT = 33.6           # CHOICE distance from the middle
+NUB_IN = 0.3            # CHOICE how far they reach over the disc
 NUB_T = 0.5             # CHOICE
 BAR_Z = 15.6            # CHOICE the hooks of the leg grip behind two bars that end here
-SLIDE = 5.3             # CHOICE the leg goes in and then up by this much
+SLIDE = 3.5             # CHOICE the leg goes in and then up by this much
 HOOK_NECK = 4.5         # CHOICE
-HOOK_TIP = 5.0          # CHOICE
-HOOK_WIN = 10.6         # CHOICE height of the two windows
-HOOK_V = (-17.2, 0.9)   # CHOICE lower edge of each window, from the middle of the disc
+HOOK_TIP = 3.2          # CHOICE
+HOOK_WIN = 8.4          # CHOICE height of the two windows
+HOOK_V = (-13.2, 0.9)   # CHOICE lower edge of each window, from the middle of the disc
 HOOK_PLAY = 0.15        # CHOICE
 HOOK_Z = 12.4           # CHOICE
 CATCH_H = 0.35          # CHOICE small ridge that keeps the leg from sliding out
-CATCH_V = 12.5          # CHOICE
+CATCH_V = 10.3          # CHOICE
 
 # --- Leg ------------------------------------------------------------------------------------
 LEG_W = 40.0            # CHOICE
@@ -226,6 +227,12 @@ CLICK_SLOPE = 1.15      # CHOICE height of its slanted tip
 CLICK_W = 2.8           # CHOICE width of the grooves in the back
 CLICK_D = 0.8           # CHOICE depth of the grooves
 LEG_HOLE = (-17.0, 28.0, 21.0, 28.0, -62.0, 100.0)    # CHOICE corners of the hole that saves plastic: v, z three times
+
+# --- Small fit test -------------------------------------------------------------------------
+TEST_L = 35.0           # CHOICE length of the two rail ends
+TEST_D = 22.5           # CHOICE
+TEST_Z = 5.0            # CHOICE
+TEST_W = 10.0           # CHOICE width of the slice of the leg
 
 # === Sizes that follow from the ones above. Fusion keeps them linked =====================
 LINKED = {
@@ -249,6 +256,7 @@ LINKED = {
     "TRAY_X1": "BOARD_X - BOARD_PLAY - TRAY_END",
     "TRAY_X2": "BOARD_END_X + BOARD_PLAY + TRAY_END",
     "DISC_RIM": "DISC_R + (BACK_IN_Z - DISC_IN_Z)",
+    "NUB_AT": "DISC_RIM + NUB_D / 2 - NUB_IN",       # distance of the nubs from the middle
     "RING_R": "DISC_RIM + DISC_GAP + RING_W",
     "LEG_END_Z": "BACK_Z + REACH",
     "FLOOR_V": "0 mm - OUT_H / 2 - HUB_Y",          # the table, below the middle of the disc, at FOOT_Z

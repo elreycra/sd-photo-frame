@@ -33,16 +33,17 @@ BACK_DOWN = lambda x, y, z: (x, -y, -z)      # noqa: E731
 ON_ITS_SIDE = lambda x, y, z: (y, z, x)      # noqa: E731
 
 
-def _rail(side):
+def _rail(side, across=True):
     def turn(x, y, z):
         a, b, up = {"bottom": (-x, y * S + z * C, y * C - z * S), "top": (x, -y * S + z * C, -y * C - z * S),
                     "right": (-y, -x * S + z * C, -x * C - z * S), "left": (y, x * S + z * C, x * C - z * S)}[side]
-        return ((a - b) * Q, (a + b) * Q, up) if side in ("top", "bottom") else (a, b, up)
+        return ((a - b) * Q, (a + b) * Q, up) if across and side in ("top", "bottom") else (a, b, up)
     return turn
 
 
 PARTS = {"Rail top": _rail("top"), "Rail bottom": _rail("bottom"), "Rail left": _rail("left"), "Rail right": _rail("right"),
          "Back left": BACK_DOWN, "Back right": BACK_DOWN, "Board tray": FRONT_DOWN, "Disc": BACK_DOWN, "Leg": ON_ITS_SIDE}
+TESTS = {"Test corner A": _rail("top", False), "Test corner B": _rail("right"), "Test leg": ON_ITS_SIDE, "Test block": FRONT_DOWN}
 SWAP = P.SEAM * C - (P.COVE_Z - P.FOOT_Z) * S        # height of the line where the light edge starts
 
 

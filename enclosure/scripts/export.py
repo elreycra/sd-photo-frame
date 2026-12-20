@@ -2,6 +2,7 @@
 
 Run inside Fusion, with the model from build.py open:
   stls()     ../classic/stl/*.stl, every printed part, turned the way it lies on the printer
+  fit_test() ../classic/stl/fit-test.stl, with the design from build.fit_test() open
   whole()    ../classic/classic.step and ../classic/classic.f3d, the whole frame
 Afterwards run  python3 stl.py  for the print checks. That one needs no Fusion.
 """
@@ -50,6 +51,21 @@ def stls(parts=None):
     for part in parts or stl.PARTS:
         one(d.exportManager, stl, every[part], part, OUT / "stl" / f"{stl.file_name(part)}.stl")
     print("saved", len(parts or stl.PARTS), "STL files")
+
+
+def fit_test():
+    """All test pieces side by side in one file. Needs the design from build.fit_test() open."""
+    d, stl = fusion.Design.cast(core.Application.get().activeProduct), _module("stl")
+    every, together, x = {c.name: c for c in d.allComponents}, [], 0.0
+    with tempfile.TemporaryDirectory() as tmp:
+        for part, turn in stl.TESTS.items():
+            path = os.path.join(tmp, "one.stl")
+            one(d.exportManager, stl, every[part], part, path, turn)
+            tri = stl.read(path)
+            together += [tuple((p[0] + x, p[1], p[2]) for p in t) for t in tri]
+            x += max(p[0] for t in tri for p in t) + 6
+    stl.write(together, OUT / "stl" / "fit-test.stl")
+    print("saved fit-test.stl")
 
 
 def whole():

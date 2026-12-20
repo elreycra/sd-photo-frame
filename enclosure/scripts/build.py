@@ -362,7 +362,7 @@ def long_rail(d, side):
     p.vents()
     if side == "bottom":
         p.gaps("Cable gap", [("CABLE_DOWN_X_1", "CABLE_DOWN_X_2")], "CABLE_DOWN_Z")
-    return p.body
+    return p
 
 
 def side_rail(d, side):
@@ -385,27 +385,28 @@ def side_rail(d, side):
     p.vents()
     if side == "right":
         p.gaps("Cable gap", [("BOARD_MID_Y - CABLE_SIDE_W / 2", "BOARD_MID_Y + CABLE_SIDE_W / 2")], "CABLE_SIDE_Z")
-    return p.body
+    return p
 
 
 # --- Tray -------------------------------------------------------------------------------
 def tray(d):
     p = Part(d, "Board tray")
     low, floor, pcb, edge = "TRAY_Z", "TRAY_Z + TRAY_FLOOR", "BOARD_Z", "PCB_BACK_Z"
-    y1, y2 = "BOARD_Y - BOARD_PLAY", "BOARD_Y + BOARD_W + BOARD_PLAY"
-    lip = "TRAY_LIP_Y - TRAY_METAL_Y"           # slopes at 45 degrees, so it prints without supports
-    upper = [("TRAY_GLASS_Y", low), ("TRAY_GLASS_Y", "SCREEN_GLASS_T + 0.2 mm"), ("TRAY_METAL_Y", "SCREEN_GLASS_T + 0.2 mm + TRAY_METAL_Y - TRAY_GLASS_Y"),
-             ("TRAY_METAL_Y", "TRAY_LIP_Z"), ("TRAY_LIP_Y", f"TRAY_LIP_Z + {lip}")]
-    p.poly("Tray", [[("TRAY_SIDE_Y", low), *upper, ("TRAY_LIP_Y", edge), (y2, edge), (y2, pcb), ("BOARD_Y + BOARD_W - TRAY_LEDGE", pcb),
-                     ("BOARD_Y + BOARD_W - TRAY_LEDGE", floor), ("BOARD_Y + TRAY_LEDGE", floor), ("BOARD_Y + TRAY_LEDGE", pcb), (y1, pcb), (y1, edge),
-                     ("TRAY_SIDE_Y", edge)]], "TRAY_X1", "TRAY_X2", NEW, "yz")
-    p.poly("Wall at the antenna", [[("TRAY_SIDE_Y", low), *upper, ("TRAY_LIP_Y", "TRAY_TOP_Z"), ("TRAY_SIDE_Y + 1.1 mm", "TRAY_TOP_Z"), ("TRAY_SIDE_Y", edge)]],
+    y1 = "BOARD_Y - BOARD_PLAY"
+    # Two small slopes at 45 degrees, so it prints without supports.
+    upper = [("TRAY_GLASS_Y", low), ("TRAY_GLASS_Y", "SCREEN_GLASS_T + 0.2 mm"), ("TRAY_METAL_Y", "SCREEN_GLASS_T + 0.2 mm + TRAY_METAL_Y - TRAY_GLASS_Y")]
+    top = "TRAY_HOOK_Z + TRAY_HOOK + 0.6 mm"
+    outer = [(f"TRAY_SIDE_Y + ({top} - PCB_BACK_Z) * tan(LEAN)", top), ("TRAY_SIDE_Y", edge)]
+    p.poly("Tray", [[("TRAY_SIDE_Y", low), *upper, ("TRAY_METAL_Y", pcb), ("BOARD_Y + BOARD_W - TRAY_LEDGE", pcb),
+                     ("BOARD_Y + BOARD_W - TRAY_LEDGE", floor), ("BOARD_Y + TRAY_LEDGE", floor), ("BOARD_Y + TRAY_LEDGE", pcb), (y1, pcb), (y1, "TRAY_HOOK_Z"),
+                     (f"{y1} + TRAY_HOOK", "TRAY_HOOK_Z + TRAY_HOOK"), (f"{y1} + TRAY_HOOK", top), *outer]], "TRAY_X1", "TRAY_X2", NEW, "yz")
+    p.poly("Wall at the antenna", [[("TRAY_SIDE_Y", low), *upper, ("TRAY_METAL_Y", "TRAY_TOP_Z"), ("TRAY_SIDE_Y + (TRAY_TOP_Z - PCB_BACK_Z) * tan(LEAN)", "TRAY_TOP_Z"), ("TRAY_SIDE_Y", edge)]],
            "TRAY_X1", "TRAY_X1 + TRAY_END", JOIN, "yz")
-    p.poly("Wall at the plug", [[("TRAY_SIDE_Y", low), *upper, ("TRAY_LIP_Y", edge), ("TRAY_SIDE_Y", edge)]], "TRAY_X2 - TRAY_END", "TRAY_X2", JOIN, "yz")
+    p.poly("Wall at the plug", [[("TRAY_SIDE_Y", low), *upper, ("TRAY_METAL_Y", edge), ("TRAY_SIDE_Y", edge)]], "TRAY_X2 - TRAY_END", "TRAY_X2", JOIN, "yz")
     p.box("Opening for the plug", "TRAY_X2 - TRAY_END - 1 mm", "TRAY_X2 + 1 mm", "BOARD_MID_Y - TRAY_USB", "BOARD_MID_Y + TRAY_USB",
           "PLUG_Z - PLUG_T / 2 - 0.6 mm", f"{edge} + 1 mm", CUT)
-    p.box("Opening for the cables", "TRAY_GAP_1", "TRAY_GAP_2", "BOARD_Y + BOARD_W - TRAY_LEDGE - 1 mm", "TRAY_LIP_Y + 1 mm", floor, f"{edge} + 1 mm", CUT)
-    return p.body
+    p.box("Opening for the cables", "TRAY_GAP_1", "TRAY_GAP_2", "BOARD_Y + BOARD_W - TRAY_LEDGE - 1 mm", "TRAY_METAL_Y + 1 mm", floor, f"{edge} + 1 mm", CUT)
+    return p
 
 
 # --- Back ---------------------------------------------------------------------------------
@@ -422,7 +423,7 @@ def back_left(d):
     p.rods("Keyhole, portrait", [("KEY_SIDE_X", "0 mm")], "KEY_HEAD", *z)
     p.rods("Keyhole end, portrait", [("KEY_SIDE_X - KEY_L", "0 mm")], "KEY_SLOT", *z)
     p.slots("Air slots, left", "SLOTS_LEFT")
-    return p.body
+    return p
 
 
 def back_right(d):
@@ -446,12 +447,10 @@ def back_right(d):
             "BACK_Z - CLICK_D", "BACK_Z + 1 mm", CUT)
     p.rods("Screw holes", bosses + [("POST_CORNER_X_1", "POST_CORNER_Y"), ("POST_CORNER_X_1", "-POST_CORNER_Y")],
            "SCREW_HOLE", "SCREEN_T - 1 mm", "BACK_Z + 1 mm", CUT)
-    # Ribs that hold the main board down, by its two bare edges.
-    low, high, mid = "PCB_BACK_Z + RIB_PLAY", "BACK_IN_Z + 0.5 mm", "BACK_IN_Z"
-    y = "BOARD_Y + BOARD_W - RIB_T"
-    sk = p.polys("Ribs for the board", [[(y, low), (f"{y} + RIB_T", low), (f"{y} + RIB_T", high), (y, high)],
-                                        [("BOARD_Y + 0.1 mm", low), ("BOARD_Y + RIB_T", low), ("-BACK_Y + 2.2 mm", mid), ("-BACK_Y + 2.2 mm", high), ("-BACK_Y + 0.2 mm", high),
-                                         ("-BACK_Y + 0.2 mm", mid)]], "yz")
+    # Ribs that hold the main board down by its upper edge. The lower edge hooks into the tray.
+    low, high, y = "PCB_BACK_Z + RIB_PLAY", "BACK_IN_Z + 0.5 mm", "BOARD_Y + BOARD_W"
+    sk = p.polys("Ribs for the board", [[(f"{y} - RIB_T", low), (f"{y} + BOARD_PLAY", low), (f"{y} + BOARD_PLAY", "RIB_STOP_Z"), (f"{y} + BOARD_PLAY + RIB_T", "RIB_STOP_Z"),
+                                         (f"{y} + BOARD_PLAY + RIB_T", high), (f"{y} - RIB_T", high)]], "yz")
     for i in (1, 3):
         p.extrude(sk, f"RIB_X_{i}", f"RIB_X_{i + 1}", JOIN, name=f"Ribs for the board {i // 2 + 1}")
     z = ("BACK_IN_Z - 1 mm", "BACK_Z + 1 mm", CUT)
@@ -460,7 +459,7 @@ def back_right(d):
     p.rods("Keyhole end, landscape", [("0 mm", "KEY_TOP_Y + KEY_L")], "KEY_SLOT", *z)
     for n, g in (("over the board", "SLOTS_BOARD"), ("low", "SLOTS_LOW"), ("side", "SLOTS_SIDE"), ("top", "SLOTS_TOP")):
         p.slots(f"Air slots, {n}", g)
-    return p.body
+    return p
 
 
 # --- Stand ----------------------------------------------------------------------------------
@@ -476,7 +475,7 @@ def disc(d):
     c = "HUB_Y + CATCH_V"
     p.poly("Catch", [[(f"{c} - 0.8 mm", "BAR_Z + 0.3 mm"), (f"{c} - 0.8 mm", "BAR_Z"), (f"{c} - 0.3 mm", "BAR_Z - CATCH_H"), (f"{c} + 0.3 mm", "BAR_Z - CATCH_H"),
                       (f"{c} + 0.8 mm", "BAR_Z"), (f"{c} + 0.8 mm", "BAR_Z + 0.3 mm")]], x1, x2, JOIN, "yz")
-    return p.body
+    return p
 
 
 def leg(d):
@@ -504,7 +503,68 @@ def leg(d):
     p.poly("Notch for the catch", [[(v("CATCH_V - 1.3 mm"), f"{grip} + 0.1 mm"), (v("CATCH_V + 1.3 mm"), f"{grip} + 0.1 mm"), (v("CATCH_V + 0.6 mm"), f"{grip} - CATCH_H - 0.1 mm"),
                                     (v("CATCH_V - 0.6 mm"), f"{grip} - CATCH_H - 0.1 mm")]], x1, x2, CUT, "yz")
     p.poly("Hole that saves plastic", [[(v(f"LEG_HOLE_{i}"), f"LEG_HOLE_{i + 1}") for i in (1, 3, 5)]], x1, x2, CUT, "yz")
-    return p.body
+    return p
+
+
+# --- Fit test ------------------------------------------------------------------------------------
+def test_corner_top(d):
+    """The end of the top rail, cut short."""
+    p = long_rail(d, "top")
+    p.c.name = "Test corner A"
+    z = ("-20 mm", "50 mm", CUT)
+    p.box("Only the end", "-OUT_W", "OUT_W / 2 - TEST_L", "-OUT_H", "OUT_H", *z)
+    p.box("Only the outer part", "-OUT_W", "OUT_W", "-OUT_H", "OUT_H / 2 - TEST_D", *z)
+    p.box("Only the front", "-OUT_W", "OUT_W", "-OUT_H", "OUT_H", "TEST_Z", "50 mm", CUT)
+
+
+def test_corner_side(d):
+    """The end of the right rail, with its tongue."""
+    p = side_rail(d, "right")
+    p.c.name = "Test corner B"
+    z = ("-20 mm", "50 mm", CUT)
+    p.box("Only the end", "-OUT_W", "OUT_W", "-OUT_H", "OUT_H / 2 - TEST_L", *z)
+    p.box("Only the outer part", "-OUT_W", "OUT_W / 2 - TEST_D", "-OUT_H", "OUT_H / 2 - TEST_D", *z)
+    p.box("Only the front", "-OUT_W", "OUT_W", "-OUT_H", "OUT_H", "TEST_Z", "50 mm", CUT)
+
+
+def test_leg(d):
+    """A thin slice of the top of the leg."""
+    p = leg(d)
+    p.c.name = "Test leg"
+    half = "TEST_W / 2"
+    p.boxes("Thin slice", [("-OUT_W", f"HUB_X - {half}", "-OUT_H", "OUT_H"), (f"HUB_X + {half}", "OUT_W", "-OUT_H", "OUT_H")], "0 mm", "300 mm", CUT)
+    p.box("Only the top", "-OUT_W", "OUT_W", "-OUT_H", "OUT_H", "LEG_HOLE_2", "300 mm", CUT)
+    p.box("Only the middle", "-OUT_W", "OUT_W", "-OUT_H", "HUB_Y + LEG_BASE_V_1 + 4 mm", "0 mm", "300 mm", CUT)
+
+
+def test_disc(d):
+    """The windows of the disc, a click groove and a screw hole in one small block."""
+    p = Part(d, "Test block")
+    v = lambda e: f"HUB_Y + ({e})"                                                          # noqa: E731
+    w = "(TEST_W / 2 + LEG_PLAY + 2.4 mm)"
+    p.box("Block", f"HUB_X - {w}", f"HUB_X + {w}", v("HOOK_V_1 - 2 mm"), v("DISC_R - 1 mm"), "DISC_IN_Z", "DISC_OUT_Z")
+    p.box("Piece of the back", f"HUB_X - {w}", f"HUB_X + {w}", v("DISC_R - 1 mm"), v("TOE_V + 9 mm"), "DISC_IN_Z", "BACK_Z", JOIN)
+    p.box("Thin like the back", f"HUB_X - {w} + 1.6 mm", f"HUB_X + {w} - 1.6 mm", v("DISC_R + 1 mm"), v("TOE_V + 7.4 mm"), "DISC_IN_Z - 1 mm", "BACK_IN_Z", CUT)
+    x = ("HUB_X - TEST_W / 2 - LEG_PLAY", "HUB_X + TEST_W / 2 + LEG_PLAY")
+    p.boxes("Windows", [(*x, v(f"HOOK_V_{i}"), v(f"HOOK_V_{i} + HOOK_WIN")) for i in (1, 2)], "BAR_Z - 1 mm", "DISC_OUT_Z + 1 mm", CUT)
+    p.boxes("Room behind the bars", [(*x, v(f"HOOK_V_{i}"), v(f"HOOK_V_{i} + HOOK_WIN + SLIDE")) for i in (1, 2)], "DISC_IN_Z + DISC_FLOOR", "BAR_Z", CUT)
+    c = v("CATCH_V")
+    p.poly("Catch", [[(f"{c} - 0.8 mm", "BAR_Z + 0.3 mm"), (f"{c} - 0.8 mm", "BAR_Z"), (f"{c} - 0.3 mm", "BAR_Z - CATCH_H"), (f"{c} + 0.3 mm", "BAR_Z - CATCH_H"),
+                      (f"{c} + 0.8 mm", "BAR_Z"), (f"{c} + 0.8 mm", "BAR_Z + 0.3 mm")]], *x, JOIN, "yz")
+    p.box("Click groove", "HUB_X - 30 mm", "HUB_X + 30 mm", v("CLICK_V - CLICK_W / 2"), v("CLICK_V + CLICK_W / 2"), "BACK_Z - CLICK_D", "BACK_Z + 1 mm", CUT)
+    p.rods("Screw hole", [("HUB_X", v("TOE_V + 4 mm"))], "SCREW_HOLE", "DISC_IN_Z - 1 mm", "BACK_Z + 1 mm", CUT)
+
+
+TESTS = {"Test corner A": test_corner_top, "Test corner B": test_corner_side, "Test leg": test_leg, "Test block": test_disc}
+
+
+def fit_test():
+    """Draws the small test pieces in a new design."""
+    d = start()
+    for f in TESTS.values():
+        f(d)
+    report(d)
+    return d
 
 
 # --- Build ------------------------------------------------------------------------------------
