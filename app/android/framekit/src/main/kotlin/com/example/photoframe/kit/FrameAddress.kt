@@ -17,23 +17,29 @@ data class FrameAddress(val host: String, val port: Int = 80) {
         return if (port == 80) shown else "$shown:$port"
     }
 
+    /** Can only be inside a home: a name that ends in .local, or four numbers that are never used on the internet. */
+    val isLocal: Boolean
+        get() = if (isFourNumbers(host)) isPrivate(InetAddress.getByAddress(ByteArray(4) { host.split('.')[it].toInt().toByte() }))
+        else host.endsWith(".local") && host.split('.').none { it.isEmpty() }
+
     companion object {
-        private val plain = Regex("""([A-Za-z0-9._-]+)(?::(\d{1,5}))?""")
-        private val six = Regex("""\[([0-9A-Fa-f:.]+)](?::(\d{1,5}))?""")
+        private val plain = Regex("""([A-Za-z0-9._-]+)(?::([0-9]{1,5}))?""")
+        private val six = Regex("""\[([0-9A-Fa-f:.]+)](?::([0-9]{1,5}))?""")
+        private val http = Regex("""^http://""", RegexOption.IGNORE_CASE)
 
         /** Reads what a person typed. Null when it cannot be an address. */
         fun parse(typed: String): FrameAddress? {
-            val text = typed.trim().removePrefix("http://").trimEnd('/', '.')
+            val text = typed.trim().replace(http, "").trimEnd('/', '.')
             val (host, port) = (plain.matchEntire(text) ?: six.matchEntire(text))?.destructured ?: return null
             val number = if (port.isEmpty()) 80 else port.toInt()
             if (number !in 1..65535 || host.startsWith('.') || host.startsWith('-')) return null
-            // Four numbers with a mistake in them are not a name.
-            if (host.all { it.isDigit() || it == '.' } && !isFourNumbers(host)) return null
-            return FrameAddress(host.lowercase(), number)
+            val address = FrameAddress(host.lowercase(), number)
+            // Four numbers with a mistake in them are not a name, and those of the internet are not a frame.
+            return address.takeUnless { host.all { it in '0'..'9' || it == '.' } && !address.isLocal }
         }
 
         private fun isFourNumbers(host: String) =
-            host.split('.').let { p -> p.size == 4 && p.all { it.length in 1..3 && it.toInt() <= 255 } }
+            host.split('.').let { p -> p.size == 4 && p.all { n -> n.length in 1..3 && n.all { it in '0'..'9' } && n.toInt() <= 255 } }
     }
 }
 

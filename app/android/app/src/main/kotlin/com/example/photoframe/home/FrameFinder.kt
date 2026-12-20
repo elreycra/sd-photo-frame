@@ -20,7 +20,19 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 
-data class FoundFrame(val id: String, val name: String, val address: FrameAddress)
+/** [host] is the frame's own name, such as photoframe.local. Only Android 16 and later tell it. */
+data class FoundFrame(val id: String, val name: String, val address: FrameAddress, val host: String? = null)
+
+/**
+ * Where to ask for a frame whose name was scanned or typed. [known] says whether this phone can
+ * look up such a name by itself, which not every phone can.
+ */
+fun whereIs(wanted: FrameAddress, found: List<FoundFrame>, known: (String) -> Boolean): FrameAddress {
+    if (!wanted.host.endsWith(".local")) return wanted
+    found.firstOrNull { it.host == wanted.host }?.let { return it.address }
+    if (known(wanted.host)) return wanted
+    return found.singleOrNull { it.host == null }?.address ?: wanted
+}
 
 /** Looks for frames on the home Wi-Fi, which call out `_photoframe._tcp`. */
 class FrameFinder(context: Context, private val scope: CoroutineScope) {
@@ -113,7 +125,8 @@ class FrameFinder(context: Context, private val scope: CoroutineScope) {
         @Suppress("DEPRECATION")
         val hosts: List<InetAddress> = if (Build.VERSION.SDK_INT >= 34) info.hostAddresses else listOfNotNull(info.host)
         val host = hosts.filter(::isPrivate).let { all -> all.firstOrNull { it is Inet4Address } ?: all.firstOrNull() } ?: return null
-        return FoundFrame(id, text("name").ifEmpty { info.serviceName }, FrameAddress(host.hostAddress ?: return null, info.port))
+        val own = if (Build.VERSION.SDK_INT >= 36) info.hostname?.lowercase()?.removeSuffix(".")?.removeSuffix(".local")?.plus(".local") else null
+        return FoundFrame(id, text("name").ifEmpty { info.serviceName }, FrameAddress(host.hostAddress ?: return null, info.port), own)
     }
 
     companion object {

@@ -10,7 +10,9 @@ import com.example.photoframe.kit.FrameWay
 import com.example.photoframe.kit.HomeApi
 import com.example.photoframe.kit.JoinedFrame
 import com.example.photoframe.kit.Screen
+import com.example.photoframe.kit.isPrivate
 import java.io.IOException
+import java.net.InetAddress
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -86,12 +88,19 @@ class FrameLink(private val context: Context, private val scope: CoroutineScope,
 
     /** Throws a FrameRefused for wrong digits, and another IOException when no frame answers there. */
     suspend fun join(address: FrameAddress, code: String) = withContext(Dispatchers.IO) {
+        val at = whereIs(address, finder.found.value) { name ->
+            try {
+                InetAddress.getAllByName(name).any(::isPrivate)
+            } catch (_: IOException) {
+                false
+            }
+        }
         val device = Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL
-        val answer = HomeApi(http, address).pair(code, device)
+        val answer = HomeApi(http, at).pair(code, device)
         checking.withLock {
             tokens.save(answer.frame.id, answer.token)
             token = answer.token
-            change { LinkState(loaded = true, joined = Joined(answer.frame.id, answer.frame.name, address)) }
+            change { LinkState(loaded = true, joined = Joined(answer.frame.id, answer.frame.name, at)) }
         }
         check()
     }

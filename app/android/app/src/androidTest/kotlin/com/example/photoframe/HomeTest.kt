@@ -1,21 +1,19 @@
 package com.example.photoframe
 
-import android.net.nsd.NsdManager
-import android.net.nsd.NsdServiceInfo
+import android.os.Build
 import android.security.NetworkSecurityPolicy
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.example.photoframe.home.FoundFrame
 import com.example.photoframe.home.FrameFinder
 import com.example.photoframe.home.TokenBox
+import com.example.photoframe.home.whereIs
 import com.example.photoframe.kit.FrameAddress
 import java.io.File
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -26,40 +24,38 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class HomeTest {
-    /** The phone calls out a frame itself, because an emulator cannot hear the computer. */
     @Test fun findsAFrameByItself() = runBlocking {
-        val manager = phone.getSystemService(NsdManager::class.java)
-        val service = NsdServiceInfo().apply {
-            serviceName = "Test frame"
-            serviceType = FrameFinder.KIND
-            port = 8099
-            setAttribute("id", "f3a9c1")
-            setAttribute("name", "Living room")
-            setAttribute("api", "1")
-        }
-        lateinit var listener: NsdManager.RegistrationListener
-        suspendCancellableCoroutine { c ->
-            listener = object : NsdManager.RegistrationListener {
-                override fun onServiceRegistered(info: NsdServiceInfo) = c.resume(Unit)
-                override fun onRegistrationFailed(info: NsdServiceInfo, error: Int) = c.resumeWithException(IllegalStateException("$error"))
-                override fun onServiceUnregistered(info: NsdServiceInfo) = Unit
-                override fun onUnregistrationFailed(info: NsdServiceInfo, error: Int) = Unit
-            }
-            manager.registerService(service, NsdManager.PROTOCOL_DNS_SD, listener)
-        }
         val scope = CoroutineScope(Dispatchers.Default)
         val finder = FrameFinder(phone, scope)
-        try {
-            finder.start()
-            val found = withTimeout(20_000) { finder.found.first { l -> l.any { it.id == "f3a9c1" } } }.first { it.id == "f3a9c1" }
-            assertEquals("Living room", found.name)
-            assertEquals(8099, found.address.port)
-            assertTrue(found.address.host, found.address.host.isNotEmpty())
-        } finally {
-            finder.stop()
-            manager.unregisterService(listener)
-            scope.cancel()
+        Announced("f3a9c1", "Living room").use {
+            try {
+                finder.start()
+                val found = withTimeout(20_000) { finder.found.first { l -> l.any { it.id == "f3a9c1" } } }.first { it.id == "f3a9c1" }
+                assertEquals("Living room", found.name)
+                assertEquals(8099, found.address.port)
+                assertTrue(found.address.host, found.address.host.isNotEmpty())
+                if (Build.VERSION.SDK_INT >= 36) assertTrue("${found.host}", found.host!!.matches(Regex("[^.]+\\.local")))
+            } finally {
+                finder.stop()
+                scope.cancel()
+            }
         }
+    }
+
+    /** A scanned name is looked up with what the search found, because not every phone knows such names. */
+    @Test fun whereAScannedFrameIs() {
+        val living = FoundFrame("1", "Living room", FrameAddress("192.168.1.20"), "photoframe.local")
+        val kitchen = FoundFrame("2", "Kitchen", FrameAddress("192.168.1.21", 81), "photoframe-2.local")
+        val unnamed = FoundFrame("3", "Hall", FrameAddress("192.168.1.22")) // what Android 15 and older tell
+        val name = FrameAddress("photoframe.local")
+        fun where(wanted: FrameAddress, vararg found: FoundFrame, known: Boolean = false) = whereIs(wanted, found.toList()) { known }
+        assertEquals(living.address, where(name, kitchen, living))
+        assertEquals(kitchen.address, where(FrameAddress("photoframe-2.local"), kitchen, living))
+        assertEquals(unnamed.address, where(name, unnamed))
+        assertEquals("the phone knows best", name, where(name, unnamed, known = true))
+        assertEquals("not a guess between two", name, where(name, unnamed, unnamed.copy(id = "4")))
+        assertEquals("not another frame", name, where(name, kitchen))
+        assertEquals(FrameAddress("10.0.0.5"), where(FrameAddress("10.0.0.5"), living))
     }
 
     @Test fun theTokenIsNotReadableInTheFiles() {

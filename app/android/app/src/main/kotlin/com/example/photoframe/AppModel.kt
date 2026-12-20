@@ -20,17 +20,17 @@ import com.example.photoframe.kit.Recipe
 import com.example.photoframe.kit.Stage
 import com.example.photoframe.photo.PhotoSource
 import com.example.photoframe.screens.FrameLibrary
+import com.example.photoframe.screens.JoinModel
 import com.example.photoframe.screens.SettingsModel
 import com.example.photoframe.ui.SmallPhoto
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
 /** Where the person is. The start screen is below all of them and not in the list. */
-enum class Place { ToSend, Editor, Sending, Frame, Settings, JoinAgain }
+enum class Place { Connected, ToSend, Editor, Sending, Frame, Settings, JoinAgain }
 
 /** Photos being copied from the phone's library. */
 data class Copying(val done: Int, val total: Int)
@@ -42,6 +42,8 @@ class AppModel(app: Application, private val saved: SavedStateHandle) : AndroidV
     val smallPhotos = home.smallPhotos
     val library = FrameLibrary(viewModelScope)
     val settings = SettingsModel(link, viewModelScope)
+    val joining = JoinModel(viewModelScope, ::join)
+    val onWifi get() = home.network.onWifi
 
     private val path = mutableStateListOf<Place>()
     val place: Place? get() = path.lastOrNull()
@@ -91,19 +93,16 @@ class AppModel(app: Application, private val saved: SavedStateHandle) : AndroidV
         saved["path"] = ArrayList(path.map { it.name })
     }
 
-    // Joining. These run on when their screen goes away, which it does as soon as they succeed.
+    // Joining
 
-    /** Throws what [com.example.photoframe.home.FrameLink.join] throws. */
-    suspend fun join(address: FrameAddress, code: String) {
-        val job = viewModelScope.async {
-            runCatching {
-                link.join(address, code)
-                library.forget()
-                settings.forget()
-                list.wake()
-            }
-        }
-        job.await().getOrThrow()
+    private suspend fun join(address: FrameAddress, digits: String) {
+        val again = link.state.value.joined != null
+        if (!again) only(Place.Connected) // shows as soon as there is a frame
+        link.join(address, digits)
+        library.forget()
+        settings.forget()
+        if (again && place == Place.JoinAgain) back()
+        list.wake()
     }
 
     fun leave() {

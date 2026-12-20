@@ -1,7 +1,11 @@
 package com.example.photoframe
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.SystemClock
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -30,6 +34,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.example.photoframe.kit.CropShape
 import com.example.photoframe.kit.FrameWay
 import com.example.photoframe.kit.JpegInfo
@@ -63,6 +68,7 @@ class FlowTest {
     @Before fun fresh() {
         FakeFrame.fine()
         forget()
+        model.joining.patience = 300 // not 8 seconds in every test
         waitFor("Look for my frame")
     }
 
@@ -90,14 +96,36 @@ class FlowTest {
         ui.onNode(button).performClick()
     }
 
-    private fun join() {
+    /** Typing an address is the last resort, but the only way an emulator has. */
+    private fun typeAddress(address: String) {
         tap("Look for my frame")
-        tap("Type the address instead")
-        ui.onNodeWithTag("address").performTextInput(FakeFrame.address)
+        waitFor("We can't see your frame yet")
+        ui.onNodeWithText("Type an address").performScrollTo().performClick()
+        ui.onNodeWithTag("address").performTextInput(address)
         tap("Continue")
+    }
+
+    private fun join() {
+        typeAddress(FakeFrame.address)
         ui.onNodeWithTag("digits").performTextInput(FakeFrame.code)
+        waitFor("You're connected to ")
+        pressBack()
         waitFor("Your frame is ready")
     }
+
+    /** Presses a button in Android's own question about the camera. */
+    private fun answerAndroid(button: String) {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val end = SystemClock.uptimeMillis() + 10_000
+        while (SystemClock.uptimeMillis() < end) {
+            val found = automation.rootInActiveWindow?.findAccessibilityNodeInfosByViewId("com.android.permissioncontroller:id/$button")?.firstOrNull()
+            if (found?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) return
+            SystemClock.sleep(100)
+        }
+        error("Android did not ask")
+    }
+
+    private fun pressBack() = ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
 
     private fun photo(size: PixelSize, type: Bitmap.CompressFormat = Bitmap.CompressFormat.JPEG) = TestPhoto.file(size, type = type).also { files += it }
 
@@ -114,18 +142,12 @@ class FlowTest {
     private fun waitUntilSent(count: Int) = ui.waitUntil("$count sent", 40_000) { stages == List(count) { Stage.Done } }
 
     @Test fun joiningExplainsMistakes() {
-        tap("Look for my frame")
-        tap("Type the address instead")
-        ui.onNodeWithTag("address").performTextInput("192.168.1.999")
-        tap("Continue")
+        typeAddress("192.168.1.999")
         waitFor("That is not an address in your home")
         ui.onNodeWithTag("address").performTextReplacement("8.8.8.8")
         tap("Continue")
-        ui.onNodeWithTag("digits").performTextInput("123456")
         waitFor("That is not an address in your home")
-        tap("Back")
-        tap("Type the address instead")
-        ui.onNodeWithTag("address").performTextReplacement(FakeFrame.address)
+        ui.onNodeWithTag("address").performTextReplacement("http://${FakeFrame.address}/")
         tap("Continue")
         val right = FakeFrame.code
         ui.onNodeWithTag("digits").performTextInput(if (right == "000000") "111111" else "000000")
@@ -135,7 +157,56 @@ class FlowTest {
         waitFor("The frame does not answer")
         FakeFrame.set("""{"offline":false}""")
         tap("Try again")
-        waitFor("Your frame is ready")
+        waitFor("You're connected to Fake frame")
+        ui.onNodeWithText("Choose photos").assertIsDisplayed()
+    }
+
+    /** One frame needs no choice. With two, the person chooses by name. */
+    @Test fun aFoundFrameNeedsNoAddress() {
+        Announced("aaaa01", "Living room").use {
+            tap("Look for my frame")
+            waitFor("Type the 6 digits on your frame", 25)
+            ui.onNodeWithText("They are on the screen of “Living room”.").assertIsDisplayed()
+            Announced("aaaa02", "Kitchen").use {
+                tap("Back")
+                waitFor("Choose your frame")
+                ui.waitUntil("both frames", 25_000) { listOf("Kitchen", "Living room").all { ui.onAllNodesWithText(it).fetchSemanticsNodes().size == 1 } }
+                tap("Kitchen")
+                waitFor("They are on the screen of “Kitchen”.")
+            }
+        }
+    }
+
+    /** What happens after the camera has read something. The camera itself sees nothing here that matters. */
+    @Test fun scanning() {
+        tap("Look for my frame")
+        tap("Scan the code on the frame")
+        if (phone.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) { // only after a fresh install
+            waitFor("The camera is used only to scan the code on your frame.")
+            tap("Use the camera")
+            answerAndroid("permission_deny_button")
+            waitFor("It also works without the camera.")
+            tap("Scan the code on the frame")
+            waitFor("The camera is used only to scan the code on your frame.")
+            tap("Use the camera")
+            answerAndroid("permission_allow_foreground_only_button")
+        }
+        waitFor("Point your phone at the square code")
+        fun see(text: String) = ui.runOnUiThread { model.joining.saw(text) }
+        val right = FakeFrame.code
+        see("http://example.com/#c=$right")
+        waitFor("That is not the code on the frame.")
+        see("http://${FakeFrame.address}/#c=${if (right == "000000") "111111" else "000000"}")
+        waitFor("The frame shows a new code now. Scan it again.")
+        FakeFrame.set("""{"offline":true}""")
+        see("http://${FakeFrame.address}/#c=$right")
+        waitFor("The frame does not answer")
+        FakeFrame.set("""{"offline":false}""")
+        see("http://${FakeFrame.address}/#c=$right")
+        waitFor("The frame does not answer") // the same code is not tried over and over
+        tap("Try again")
+        see("http://${FakeFrame.address}/#c=$right")
+        waitFor("You're connected to Fake frame")
     }
 
     /** ED8 and AP6: several photos at once, without opening the editor. */
@@ -238,7 +309,7 @@ class FlowTest {
         assertEquals(CropShape.Free, editor.recipe.shape)
 
         // Back asks first, and leaving keeps nothing.
-        ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        pressBack()
         waitFor("Your changes to this photo will be lost.")
         tap("Leave")
         waitFor("Photos to send")
@@ -275,10 +346,7 @@ class FlowTest {
         tap("Try again")
         waitFor("Your frame does not know this phone any more", 20)
         tap("Join again")
-        tap("Look for my frame")
-        tap("Type the address instead")
-        ui.onNodeWithTag("address").performTextInput(FakeFrame.address)
-        tap("Continue")
+        typeAddress(FakeFrame.address)
         ui.onNodeWithTag("digits").performTextInput(FakeFrame.code)
         waitUntilSent(1)
         waitFor("On the frame")

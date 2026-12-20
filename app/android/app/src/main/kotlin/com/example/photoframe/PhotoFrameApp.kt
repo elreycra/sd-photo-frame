@@ -23,11 +23,13 @@ class PhotoFrameApp : Application() {
         private set
     lateinit var list: WaitingList
         private set
+    lateinit var network: HomeNetwork
+        private set
     val smallPhotos = SmallPhotos()
 
     override fun onCreate() {
         super.onCreate()
-        val network = HomeNetwork(this) { networkChanged() }
+        network = HomeNetwork(this) { networkChanged() }
         link = FrameLink(this, scope, HomeApi.client().newBuilder().socketFactory(network).build())
         // The copies of photos are not backed up. The phone has the originals.
         val store = QueueStore(File(noBackupFilesDir, "waiting"))

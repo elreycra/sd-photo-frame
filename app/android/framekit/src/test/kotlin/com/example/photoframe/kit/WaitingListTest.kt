@@ -311,6 +311,8 @@ class WaitingListTest {
     @Test fun `addresses people type`() {
         assertEquals(FrameAddress("192.168.1.20", 80), FrameAddress.parse(" 192.168.1.20 "))
         assertEquals(FrameAddress("10.0.2.2", 8080), FrameAddress.parse("http://10.0.2.2:8080/"))
+        assertEquals(FrameAddress("192.168.1.23", 8080), FrameAddress.parse("Http://192.168.1.23:8080/")) // keyboards like capitals
+        assertNull("an address of the internet", FrameAddress.parse("8.8.8.8"))
         assertEquals(FrameAddress("photoframe.local", 80), FrameAddress.parse("PhotoFrame.local"))
         assertEquals(FrameAddress("fe80::1", 81), FrameAddress.parse("[fe80::1]:81"))
         for (wrong in listOf("", "192.168.1", "192.168.1.999", "a b", "10.0.2.2:99999", "https://x.com/y", "10.0.2.2:")) {
