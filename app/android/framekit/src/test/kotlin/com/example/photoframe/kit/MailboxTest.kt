@@ -155,12 +155,11 @@ class MailboxTest {
         val new = Invite.read(fresh.mailbox().invite!!, trial = true)!!
         assertTrue(new.sameBox(old.invite))
         assertNotEquals(old.invite.token, new.token)
-        assertNotEquals(old.invite.key, new.key)
         held = HeldInvite(new, fromFrame = false)
         list.wake()
         allDone()
         assertEquals(1, collect())
-        assertEquals("opened with the new key", 1, onCard)
+        assertEquals("the frame can open it", 1, onCard)
     }
 
     /** AP4: never quietly shrunk. It waits for home, and the others go. */

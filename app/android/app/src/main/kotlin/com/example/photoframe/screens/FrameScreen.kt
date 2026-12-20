@@ -137,18 +137,20 @@ private fun Photos(app: AppModel, link: LinkState, api: HomeApi, status: FrameSt
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(Modifier.fillMaxWidth().padding(bottom = 10.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
+                val ready = status.card.state == "ok"
+                if (!ready) CardPlate(status) // it needs somebody, so it comes first
                 Text(
                     stringResource(R.string.turn_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center,
                 )
                 TwoWays(app.turning, link)
-                CardPlate(status)
+                if (ready) CardPlate(status)
                 when (status.mailbox?.state) {
                     MailboxState.UNREACHABLE -> Notice(stringResource(R.string.mailbox_waits), icon = R.drawable.ic_warning)
                     MailboxState.WRONG_PASSWORD -> Notice(stringResource(R.string.mailbox_wrong_short), icon = R.drawable.ic_warning)
                 }
                 LargeButton(stringResource(R.string.away_part), { app.go(Place.Away) }, icon = R.drawable.ic_send)
-                if (photos.isEmpty() && status.card.state == "ok") {
+                if (photos.isEmpty() && ready) {
                     if (library.loaded) Body(stringResource(R.string.no_photos), Modifier.padding(top = 30.dp)) else CircularProgressIndicator()
                 }
             }

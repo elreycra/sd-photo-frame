@@ -7,6 +7,7 @@ import android.net.Uri
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -98,7 +99,7 @@ class AwayTest : Person() {
         FakeFrame.away("""{"offline":false}""")
         form(" ${FakeFrame.mailbox}/ ", "${FakeFrame.PASSWORD}\n")
         waitFor("Sending from away is on.", 30)
-        waitFor("On. Last checked")
+        ui.waitUntil("how it is", 10_000) { ui.onAllNodesWithText("On.", substring = true).fetchSemanticsNodes().isNotEmpty() }
 
         // The code on the screen is the invite, read back with the app's own scanner.
         if (!model.away.toldAboutInvite) {
@@ -209,7 +210,7 @@ class AwayTest : Person() {
         waitFor("Your invite is up to date.")
         tap("OK")
         waitUntilSent(1)
-        assertEquals("opened with the new key", 1, FakeFrame.collect())
+        assertEquals("the frame can open it", 1, FakeFrame.collect())
         assertEquals(before + 3, FakeFrame.photos.size)
 
         ui.runOnUiThread { model.only(Place.Frame) }

@@ -315,6 +315,10 @@ class FlowTest : Person() {
         tap("Delete")
         ui.waitUntil("deleted", 10_000) { FakeFrame.photos == before.drop(1) }
 
+        FakeFrame.set("""{"cardState":"wrong_format"}""")
+        waitFor("The card in your frame has to be prepared. Look at the frame's screen", 20)
+        FakeFrame.set("""{"cardState":"ok"}""")
+
         tap("Settings")
         waitFor("Name of the frame")
         ui.onNode(hasSetTextAction()).performTextReplacement("Kitchen")

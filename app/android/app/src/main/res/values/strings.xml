@@ -226,9 +226,9 @@
     <string name="how_full">How full the card is</string>
     <string name="card_free">%1$s of %2$s free on the card</string>
     <string name="card_none">There is no card in the frame. Put one in to see and send photos.</string>
-    <string name="card_format">The card in the frame has to be prepared first. It must be formatted as FAT32.</string>
+    <string name="card_format">The card in your frame has to be prepared. Look at the frame\'s screen, it shows what to do.</string>
     <string name="card_unreadable">The frame cannot read its card. Try taking it out and putting it back in.</string>
-    <string name="card_button">The frame is waiting for its button to be pressed before it erases the card.</string>
+    <string name="card_button">The frame asks whether it may erase its card. Look at the frame\'s screen.</string>
     <string name="card_erasing">The frame is erasing its card.</string>
     <string name="skipped_heic">%1$d in the HEIC format. Send them with this app instead</string>
     <string name="skipped_png">%1$d in the PNG format. Send them with this app instead</string>
