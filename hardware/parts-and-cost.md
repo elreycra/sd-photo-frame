@@ -1,15 +1,48 @@
 # Parts and cost
 
-**Does our own board win on price against the ready-made ESP32-P4-WIFI6? Not at 10 units. From 100 units, yes, by about $14.**
+**The kit uses the Guition JC8012P4A1, at $60.99 with the screen included. Our own board is on hold.** With the Waveshare screen, our board costs more at 10, 100 and 1,000 pieces. Only a bare panel could change that, from roughly 25 to 50 frames. We have not found a panel that is confirmed to fit.
 
-- **10 units: no.** Our board costs about $2.80 more than the ready-made one, before any design work. A bare panel would save about $190 to $385 on all ten together, and one extra round of test boards costs about $330.
-- **100 units or more, same screen: yes, a little.** It saves about $14 per frame. That is $1,400 on 100 frames, which has to pay for test boards and mistakes.
-- **100 units or more, bare panel: clearly, if we can buy one that fits.** Electronics and screen drop to about $25 to $35. We have no confirmed panel yet, see [screen-choice.md](screen-choice.md).
-- **The $70 target is at risk with the Waveshare screen.** At 100 units, board and screen come to about $67. That leaves about $3 for the power supply, holder, cables and shipping.
+What a builder pays for one whole frame is in the [shopping list](shopping-list.md).
 
-Prices read on 2026-12-20 in US dollars, without shipping, duty or tax. **These are calculations from price lists, not quotes.** Nothing was ordered.
+Prices read on 2026-12-20 in US dollars. Those for our board, the Waveshare parts and the bare panels are without shipping, duty or tax. **These are calculations from price lists, not quotes.** Nothing was ordered.
 
-## Our board against the ESP32-P4-WIFI6
+## Our board against the all-in-one unit
+
+Electronics and screen together, for one frame:
+
+| | 10 units | 100 units | 1,000 units |
+|---|---|---|---|
+| **[Guition JC8012P4A1][gui]**, listed with free shipping | $60.99 | $60.99 | $60.99 |
+| Our board + Waveshare screen | $84.47 | $66.68 | $63.94 |
+| Our board costs more by | $23.48 | $5.69 | $2.95 |
+| Our board + bare panel, low to high | $43.15 to $62.85 | $24.93 to $35.23 | $21.61 to $28.31 |
+
+**So the conclusion in the [plan](../docs/plan.md) is right for the listed prices.** Three things to know:
+
+- **$60.99 is the price of one piece on a special offer.** The page shows $69.31 as the normal price and allows 20 pieces per buyer. The figures for 100 and 1,000 assume the same price, because we have no quote.
+- **At $69.31 the order turns around.** Our board with the Waveshare screen would then be $2.63 cheaper at 100 and $5.37 at 1,000. Shipping for our parts is not in those figures and could use that up.
+- **The gap at 1,000 is too small to rely on.** Waveshare lists no price above 100 either.
+
+### When a bare panel would pay off
+
+Our estimate of how many frames it takes before our board is cheaper than the Guition unit:
+
+| What is counted | Panel at the low price | Panel at the high price |
+|---|---|---|
+| Parts and assembly only | Under 10 | 12 |
+| The same, plus one round of 10 test boards, about $330 | 15 | 33 |
+| The same, plus two rounds. The plan expects two | 24 | 51 |
+| The same, plus $10 a frame for touch | 33 | 100 |
+
+**Not a reason to start now.** These panels have no touch and no housing, and the Guition unit has both. The low-price one, from Ronbo, does not fit the circuit as drawn. The high-price one, from Ask Display, does not say which connector it has.
+
+- **From price lists:** the parts, the assembly fees and the panels. Low is $10.30 up to 99 pieces and $9.70 from 100. High is $30 and $20, where the $30 is a price for samples.
+- **Estimated:** the bare circuit board at any number other than 100, the two rounds of test boards, and the $10 for touch, which is a plain guess.
+- **Left out:** shipping, duty, a housing, design work, and radio and safety tests. All of them push the number up.
+
+## Our board against the backup board, ESP32-P4-WIFI6
+
+This compares our board with the board of the backup parts. With the same screen, ours costs about $2.80 more at 10 units and saves about $14 from 100.
 
 Board alone:
 
@@ -27,7 +60,7 @@ Board and screen together:
 | Ready-made board + Waveshare screen | $81.70 | $80.58 | $80.58 |
 | **Our board** + bare panel, low to high | $43.15 to $62.85 | $24.93 to $35.23 | $21.61 to $28.31 |
 
-## Prices of the ready-made board and its kits
+## Prices of the backup board and its kits
 
 From [Waveshare's shop][p4w]. All were listed as in stock.
 
@@ -134,6 +167,7 @@ These replace the two screen sockets and their small parts. The circuit also use
 
 Panel prices: [Ronbo][ronbo] at $10.30, $9.70 and $9.30 is the low end. [Ask Display][ask] at $30, $20 and $16 is the high end. Ronbo's panel has a 31 pin cable, so it does **not** fit the circuit as drawn. Ask Display does not state its connector.
 
+[gui]: https://www.aliexpress.us/item/3256808603575314.html
 [p4w]: https://www.waveshare.com/esp32-p4-wifi6.htm?sku=32020
 [dsi]: https://www.waveshare.com/10.1-dsi-touch-a.htm
 [pcb]: https://jlcpcb.com/blog/special-discount-on-quality-4-layers-pcbs
