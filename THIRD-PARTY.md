@@ -11,6 +11,14 @@ This project uses the work of the people below. Thank you. Each part keeps its o
 
 This software is based in part on the work of the Independent JPEG Group.
 
+## In the web installer
+
+| What | Used for | Licence |
+|---|---|---|
+| [esptool-js](https://github.com/espressif/esptool-js) 0.7.1, by Espressif, as `installer/vendor/esptool-js-0.7.1.js` | Writes the software to the frame over USB | [Apache-2.0](installer/vendor/LICENSE-esptool-js.txt) |
+| [pako](https://github.com/nodeca/pako), inside esptool-js | Makes the data smaller on the way | MIT and Zlib |
+| [atob-lite](https://github.com/hughsk/atob-lite), inside esptool-js | Unpacks data | MIT |
+
 ## In the circuit diagram
 
 Only for our own board, which nobody needs to build a frame.

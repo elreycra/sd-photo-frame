@@ -30,6 +30,7 @@ The app has a simple editor that shows how each photo will look on the frame bef
 | [firmware](firmware) | Code that runs on the frame |
 | [enclosure](enclosure) | The 3D printed frame |
 | [app](app) | iPhone app and Android app, each with the photo editor |
+| [installer](installer) | Web page that puts the software on the frame over USB |
 | [mailbox](mailbox) | Optional: your own free mailbox, for photos sent from away |
 
 ## Licence
