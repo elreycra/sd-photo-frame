@@ -1,6 +1,6 @@
 # Decision 7: one all-in-one screen instead of a screen and a board
 
-**Status:** under review, 2026-12-20. The owner said yes before being told that the unit has a camera and a microphone, and then asked for "a screen ONLY". Work on this unit is paused until they choose again. If it stays, it replaces the choice of parts in [decision 4](0004-screen-and-frame.md). The size of the frame in decision 4 stays.
+**Status:** withdrawn, 2026-12-20, replaced by [decision 8](0008-waveshare-parts-and-version-1.md). This unit has a camera, and the owner does not want one in the frame. The owner had said yes before being told. The text below stays as a record.
 
 ## Context
 

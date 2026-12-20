@@ -36,7 +36,7 @@ Security is a second real argument. In 2025 researchers found that several popul
 
 ## Prototype board
 
-The Guition JC8012P4A1, an all-in-one unit. See [decision 7](decisions/0007-all-in-one-screen.md) for why, and [decision 4](decisions/0004-screen-and-frame.md) for the parts we chose before and keep as a backup.
+The Waveshare 10.1-DSI-TOUCH-A screen with the Waveshare ESP32-P4-WIFI6 board. See [decision 8](decisions/0008-waveshare-parts-and-version-1.md) for why and for what else we compared.
 
 ## Sources
 

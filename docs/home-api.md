@@ -99,6 +99,35 @@ The frame shows the 6 digits and a code to scan that holds `http://<the frame's 
 
 The app sends a name such as `Europe/Madrid`. The firmware carries the table that turns names into clock rules, because phones do not offer those rules. A name it does not know gives `bad_request`.
 
-## Not here yet
+## The mailbox: `GET`, `PUT` and `DELETE /api/v1/mailbox`
 
-Setting up the mailbox from the app. Those fields are added once the mailbox is agreed.
+Only needed for sending from away. What the mailbox itself does is in section 4 of the [interfaces](interfaces.md#4-mailbox).
+
+`PUT` sets it up. The owner types the address and the password of their own mailbox into the app once:
+
+```json
+{"url":"https://photo-mailbox.example.workers.dev","password":"…"}
+```
+
+The frame makes the box name, the tokens and the key, registers them with the mailbox, and then answers like `GET`. If that fails nothing changes, and the old mailbox stays.
+
+```json
+{"state":"ok","url":"https://photo-mailbox.example.workers.dev",
+ "lastCheck":"2026-12-20T15:30:12Z",
+ "invite":"https://photo-mailbox.example.workers.dev/#b=…&t=…&k=…&d=1280x800"}
+```
+
+- `state`: `off`, `ok`, `unreachable`, `wrong_password` (the mailbox refused the frame). With `off` the other fields are missing. The same word is in `mailbox.state` of `status`.
+- `invite` is the link to share, as in section 5 of the interfaces. The app shows it with a Share button and as a code to scan.
+- `lastCheck` is missing until the first check worked.
+- The password goes to the frame and never comes back out. The frame keeps it on the chip, because a reset of the invite needs it.
+- `url` has to start with `https://` and has no path. Otherwise `bad_request`.
+
+| New error | Status | The app should |
+|---|---|---|
+| `mailbox_unreachable` | 502 | Say that nothing answered at this address, or that the frame has no internet |
+| `mailbox_password` | 403 | Ask for the mailbox password again |
+
+`DELETE` removes the box with everything in it, forgets the password and answers `204`. If the mailbox cannot be reached the frame still forgets it and answers `204`.
+
+`POST /api/v1/invite/reset` also makes a new box key and new sender and frame tokens when a mailbox is set up.
