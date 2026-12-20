@@ -53,8 +53,8 @@ struct AwayScreen: View {
     static let told = "toldAboutInvites"
     private static let guide = URL(string: "https://github.com/elreycra/sd-photo-frame/blob/main/mailbox/README.md")!
 
-    private enum Sheet: String, Identifiable { case form, share, code; var id: Self { self } }
-    private enum Question { case trust(Sheet), reset, off }
+    private enum Sheet: String, Identifiable { case form, code; var id: Self { self } }
+    private enum Question { case trust(then: () -> Void), reset, off }
 
     var body: some View {
         ScrollView {
@@ -75,8 +75,6 @@ struct AwayScreen: View {
             Group {
                 switch what {
                 case .form: FormSheet { worked($0) }
-                case .share: ShareSheet(text: "With this you can send photos to our picture frame. Install the SD Photo Frame app, then open this link: \(info?.invite ?? "")")
-                        .presentationDetents([.medium, .large])
                 case .code: CodeSheet(link: info?.invite ?? "")
                 }
             }
@@ -87,7 +85,7 @@ struct AwayScreen: View {
             case .trust(let next):
                 Button("Continue") {
                     UserDefaults.standard.set(true, forKey: Self.told)
-                    sheet = next
+                    next()
                 }
             case .reset: Button("Make a new invite", role: .destructive, action: reset)
             case .off: Button("Turn off", role: .destructive, action: turnOff)
@@ -149,8 +147,8 @@ struct AwayScreen: View {
     }
 
     @ViewBuilder private var buttons: some View {
-        Button { show(.share) } label: { Label("Share the invite", systemImage: "square.and.arrow.up") }.buttonStyle(.largeMain)
-        Button { show(.code) } label: { Label("Show a code to scan", systemImage: "qrcode") }.buttonStyle(.large)
+        Button { give(share) } label: { Label("Share the invite", systemImage: "square.and.arrow.up") }.buttonStyle(.largeMain)
+        Button { give { sheet = .code } } label: { Label("Show a code to scan", systemImage: "qrcode") }.buttonStyle(.large)
         Button("Make a new invite") { asking = .reset }.buttonStyle(.large)
         Button("Turn off") { asking = .off }.buttonStyle(.largeDelete)
     }
@@ -159,8 +157,13 @@ struct AwayScreen: View {
         Date.now.timeIntervalSince(date) < 60 ? "just now" : date.formatted(.relative(presentation: .numeric, unitsStyle: .wide))
     }
 
-    private func show(_ what: Sheet) {
-        if UserDefaults.standard.bool(forKey: Self.told) { sheet = what } else { asking = .trust(what) }
+    /// The first time, the person reads that an invite is like a key.
+    private func give(_ invite: @escaping () -> Void) {
+        if UserDefaults.standard.bool(forKey: Self.told) { invite() } else { asking = .trust(then: invite) }
+    }
+
+    private func share() {
+        ShareWindow.open("With this you can send photos to our picture frame. Install the SD Photo Frame app, then open this link: \(info?.invite ?? "")")
     }
 
     // MARK: Talking to the frame
@@ -337,17 +340,16 @@ private struct CodeSheet: View {
     }
 }
 
-/// The phone's own window for sharing.
-private struct ShareSheet: UIViewControllerRepresentable {
-    let text: String
-    @Environment(\.dismiss) private var dismiss
-
-    func makeUIViewController(context: Context) -> UIActivityViewController {
-        let window = UIActivityViewController(activityItems: [text], applicationActivities: nil)
-        // It cannot close the window it sits in, so its cross would do nothing.
-        window.completionWithItemsHandler = { _, _, _, _ in dismiss() }
-        return window
+/// The phone's own window for sharing. It opens by itself and not inside a window of ours,
+/// because there its cross does nothing.
+@MainActor private enum ShareWindow {
+    static func open(_ text: String) {
+        let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }
+        guard let root = windows.first?.rootViewController else { return }
+        Task {
+            // The question before it may still be closing.
+            for _ in 0..<40 where root.presentedViewController != nil { try? await Task.sleep(for: .milliseconds(50)) }
+            root.present(UIActivityViewController(activityItems: [text], applicationActivities: nil), animated: true)
+        }
     }
-
-    func updateUIViewController(_ c: UIActivityViewController, context: Context) {}
 }

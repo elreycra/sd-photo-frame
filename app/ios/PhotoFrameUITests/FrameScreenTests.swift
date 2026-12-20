@@ -103,7 +103,7 @@ final class FrameScreenTests: PhoneTest {
         picture("large frame")
         bring(text("Sending from away"))
         text("Sending from away").tap()
-        see(text("Sending from away is on"), 20)
+        see(app.buttons["Share the invite"], 20)
         picture("large mailbox on")
         bring(app.buttons["Turn off"])
         press("Share the invite")

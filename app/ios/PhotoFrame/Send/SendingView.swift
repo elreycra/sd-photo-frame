@@ -113,7 +113,7 @@ private struct Row: View {
             let icon = "exclamationmark.triangle"
             switch problem {
             case .cardFull: return ("The card in the frame is full. Delete photos there or put in a larger card.", icon)
-            case .cardMissing: return ("The frame has no card it can use. Put one in.", icon)
+            case .cardMissing: return ("The frame has no card it can use. Look at the frame's screen, it shows what to do.", icon)
             case .tooLarge: return ("This photo is too large for the frame.", icon)
             case .refused: return ("The frame cannot show this picture.", icon)
             case .unreadable: return ("This photo could not be read on this phone.", icon)

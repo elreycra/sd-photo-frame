@@ -68,12 +68,11 @@ final class AwayTests: PhoneTest {
         let second = try await invite()
         XCTAssertNotEqual(second, first)
 
-        // Somebody changed the password of the mailbox.
-        try await mailboxTrouble(["password": "another one for the test"])
+        // Somebody installed the mailbox again, so it does not know the frame any more.
+        try await mailboxTrouble(["forgetBoxes": true])
         try await collect()
         see(text("The mailbox did not accept the frame"), 20)
         XCTAssertEqual(app.textFields["Address of the mailbox"].value as? String, mailbox.absoluteString)
-        try await mailboxTrouble(["password": Self.password])
         let again = app.secureTextFields["Password of the mailbox"]
         again.tap()
         again.typeText(Self.password)

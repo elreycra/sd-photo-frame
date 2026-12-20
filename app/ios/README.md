@@ -139,6 +139,11 @@ The icon is [`icon.svg`](../shared/icon.svg) as a picture without transparency. 
 - **A full mailbox is also tried again when the app is opened**, not only every 10 minutes.
 - **Videos can be shared together with photos.** They are left out and counted. Otherwise *Photo Frame* would not show up when a video is among the photos.
 
+## Not done
+
+- **Saving a photo from the frame to the phone** (IN9 in the [spec](../../docs/spec.md)).
+- **A name or a caption with a photo.** The frame could store both, but the app has no place to type them. So the frame does not know who sent a photo.
+
 ## Not tested
 
 Nothing has run on a real iPhone, against a real frame or against a mailbox on the internet. Still to try there: installing with a free account, **scanning with the camera**, the phone's questions about the camera and the local network, plain HTTP to a numeric address, a 48 megapixel photo on a phone with little memory, a photo that has to come from iCloud, real Wi-Fi and mobile data, and the time iOS gives later in the background.

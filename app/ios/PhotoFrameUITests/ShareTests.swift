@@ -24,9 +24,15 @@ final class ShareTests: PhoneTest {
         see(pictures.firstMatch, 20)
         let share = photos.buttons["Share"].firstMatch
         // An old system only listens to a tap on a point, and not while the screen is changing.
-        func choose(_ n: Int) { pictures.element(boundBy: n).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+        func choose(_ n: Int, _ seconds: TimeInterval = 0) {
+            let middle = pictures.element(boundBy: n).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            if seconds > 0 { middle.press(forDuration: seconds) } else { middle.tap() }
+        }
         choose(0)
-        if !share.wait(for: \.isEnabled, toEqual: true, timeout: 4) { choose(0) }
+        if !share.wait(for: \.isEnabled, toEqual: true, timeout: 4) { choose(0, 0.15) }
+        if !share.wait(for: \.isEnabled, toEqual: true, timeout: 4) {
+            if #unavailable(iOS 18) { throw XCTSkip("Apple's old Photos app does not let a test choose photos") }
+        }
         choose(1)
         picture("photos app", of: photos)
         share.tap()
