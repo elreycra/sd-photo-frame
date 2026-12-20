@@ -23,7 +23,8 @@ extern long card_writes;
 extern int card_khz;  /* the clock at its last command */
 /* The card hangs and does not answer, until it was without power for a while. */
 extern bool card_stuck;
-/* The chip's supply for the card: how often it went on, and set too low. */
+/* How often the card was without power for long enough, and how often the supply
+ * of its lines was set too low. */
 extern long power_ups, wrong_voltage;
 
 /* The Wi-Fi chip speaks up at this moment, and then every so many moments.

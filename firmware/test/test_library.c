@@ -399,8 +399,119 @@ static void unfinished_clean_up(void)
     }
 }
 
+static void deleting(void)
+{
+    uint8_t a[700];
+    pf_saved s;
+    new_card();
+    put_photo("/mine/a.jpg", 1);
+    put_photo("/mine/b.jpg", 2);
+    pf_library *lib = open_library();
+    pf_library_scan(lib);
+    CHECK_ERR(pf_library_delete(lib, 2), PF_ERR_NOT_FOUND);
+    CHECK_ERR(pf_library_delete(lib, 0), PF_OK);
+    CHECK(!exists("/mine/a.jpg") && exists("/mine/b.jpg") && pf_library_count(lib) == 1);
+    CHECK_TEXT(pf_library_at(lib, 0)->path, "/mine/b.jpg");
+    pf_library_save(lib);
+    pf_library_close(lib);
+    lib = open_library();
+    CHECK(pf_library_count(lib) == 1);
+
+    /* A photo whose end is missing is not saved. Data after the end is fine. */
+    fake_jpeg(a, sizeof a, 2560, 1707, 5);
+    a[sizeof a - 1] = 0;
+    CHECK_ERR(receive(lib, a, sizeof a, NULL, NOW, &s), PF_ERR_NOT_SHOWABLE);
+    CHECK(s.why == PF_SKIP_DAMAGED);
+    pf_image_info info;
+    pf_skip why;
+    pf_source src = memory_source(a, sizeof a);
+    CHECK_ERR(pf_image_probe(&src, config.decode_memory, &info, &why), PF_OK);
+    CHECK(info.data_at > 30 && info.data_at < sizeof a - 2);
+    a[info.data_at - 2] = 0xFF;  /* in the headers it does not count */
+    a[info.data_at - 1] = 0xD9;
+    CHECK_ERR(receive(lib, a, sizeof a, NULL, NOW, &s), PF_ERR_NOT_SHOWABLE);
+    a[info.data_at] = 0xFF;
+    a[info.data_at + 1] = 0xD9;
+    CHECK_ERR(receive(lib, a, sizeof a, NULL, NOW, &s), PF_OK);
+    pf_library_close(lib);
+}
+
+typedef struct {
+    pf_library *lib;
+    int calls, act_at;
+    uint8_t photo[700];
+} meanwhile;
+
+/* One photo arrives, one gets deleted and one gets a caption, at every moment a
+ * scan allows it. */
+static void do_meanwhile(void *ctx)
+{
+    meanwhile *m = ctx;
+    pf_saved s;
+    if (m->calls++ != m->act_at) return;
+    const pf_photo_meta meta = { .caption = "new" };
+    CHECK_ERR(receive(m->lib, m->photo, sizeof m->photo, &meta, NOW + 5, &s), PF_OK);
+    for (size_t i = 0; i < pf_library_count(m->lib); i++)
+        if (!strcmp(pf_library_at(m->lib, i)->path, "/mine/b.jpg")) {
+            CHECK_ERR(pf_library_delete(m->lib, i), PF_OK);
+            break;
+        }
+    if (pf_library_found(m->lib)) CHECK(pf_library_found_path(m->lib, 0)[0] == '/');
+}
+
+static void changes_during_a_scan(void)
+{
+    int moments = 1;
+    for (int known = 0; known < 2; known++)
+        for (int at = 0; at < moments; at++) {
+            meanwhile m = { .act_at = at };
+            new_card();
+            put_photo("/mine/a.jpg", 1);
+            put_photo("/mine/b.jpg", 2);
+            put_photo("/zoo/c.jpg", 3);
+            fake_jpeg(m.photo, sizeof m.photo, 2560, 1707, 9);
+            m.lib = open_library();
+            if (known) {
+                CHECK_ERR(pf_library_scan(m.lib), PF_OK);
+                CHECK_ERR(pf_library_save(m.lib), PF_OK);
+                pf_library_close(m.lib);
+            } else {
+                pf_library_close(m.lib);
+            }
+            config.breathe = do_meanwhile;
+            config.breathe_ctx = &m;
+            m.lib = open_library();
+            CHECK_ERR(pf_library_scan(m.lib), PF_OK);
+            if (m.calls > moments) moments = m.calls;
+            config.breathe = NULL;
+            if (m.calls <= at) {  /* this scan was shorter, because nothing arrived */
+                pf_library_close(m.lib);
+                continue;
+            }
+            size_t n = pf_library_count(m.lib);
+            /* b can only be deleted if it was known by then. */
+            CHECK(n == (exists("/mine/b.jpg") ? 4 : 3) && (!known || n == 3));
+            bool found = false;
+            for (size_t i = 0; i < n; i++) {
+                const pf_photo *p = pf_library_at(m.lib, i);
+                CHECK(exists(p->path));
+                if (p->received) found = !strcmp(p->caption, "new");
+            }
+            CHECK(found);
+            CHECK_ERR(pf_library_save(m.lib), PF_OK);
+            pf_library_close(m.lib);
+            m.lib = open_library();
+            CHECK_ERR(pf_library_scan(m.lib), PF_OK);
+            CHECK(pf_library_count(m.lib) == n);
+            pf_library_close(m.lib);
+        }
+    CHECK(moments >= 5);
+}
+
 void test_library(void)
 {
+    deleting();
+    changes_during_a_scan();
     scanning();
     receiving();
     full_card();

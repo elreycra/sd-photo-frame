@@ -35,8 +35,22 @@ esp_err_t esp_vfs_fat_register(const esp_vfs_fat_conf_t *conf, FATFS **out)
 }
 esp_err_t esp_vfs_fat_unregister_path(const char *path) { (void)path; registered = false; return ESP_OK; }
 /* Only for formatting a card, which must never happen. */
-esp_err_t esp_vfs_fat_partition_drive(uint8_t drive, const esp_vfs_fat_drive_divide_arr_t parts) { (void)drive, (void)parts; abort(); }
-esp_err_t esp_vfs_fat_format_drive(uint8_t drive, const esp_vfs_fat_mount_config_t *how) { (void)drive, (void)how; abort(); }
+static bool may_format;
+/* These two do what the functions of the same name in esp_vfs_fat.c do. */
+esp_err_t esp_vfs_fat_partition_drive(uint8_t drive, const esp_vfs_fat_drive_divide_arr_t parts)
+{
+    static uint8_t work[4096];
+    if (!may_format) abort();
+    return f_fdisk(drive, parts, work) == FR_OK ? ESP_OK : ESP_FAIL;
+}
+esp_err_t esp_vfs_fat_format_drive(uint8_t drive, const esp_vfs_fat_mount_config_t *how)
+{
+    static uint8_t work[4096];
+    const MKFS_PARM opt = { FM_ANY, 2, 0, 0, how->allocation_unit_size };
+    const char name[3] = { (char)('0' + drive), ':', 0 };
+    if (!may_format || how->allocation_unit_size != 32768) abort();
+    return f_mkfs(name, &opt, work, sizeof work) == FR_OK ? ESP_OK : ESP_FAIL;
+}
 
 /* ---- making a card ---- */
 
@@ -158,7 +172,7 @@ static void reading(mount_fn mount)
 }
 
 /* A restart of the frame does not help a card that hangs, only taking its power
- * away does. The program can do that where the chip feeds the card itself. */
+ * away does. */
 static void card_hangs(mount_fn mount)
 {
     card_in_slot = good;
@@ -166,16 +180,34 @@ static void card_hangs(mount_fn mount)
     CHECK(err == ESP_OK);
     if (err) return;
     const uint64_t lines = 1ull << PF_SD_CMD | 1ull << PF_SD_D0 | 1ull << PF_SD_D1 | 1ull << PF_SD_D2 | 1ull << PF_SD_D3;
-    CHECK((pull_ups & lines) == (PF_SD_INTERNAL_PULLUPS ? lines : 0));
+    CHECK((pull_ups & lines) == 0);  /* the board has its own */
     card_stuck = true;
     CHECK(!read_photo());
     pf_card_unmount(card);
     CHECK(wifi_alive());
-    if (!PF_SD_LDO_POWERS_CARD) {
-        CHECK(mount(&card) != ESP_OK);
+    good_card_works(mount);
+}
+
+/* Only pf_card_erase() may do this, and afterwards the card works. */
+static void erasing(mount_fn mount)
+{
+    static uint8_t *copy;
+    if (!copy) copy = malloc((size_t)CARD_SECTORS * SECTOR);
+    uint8_t *const before_it[] = { good, blank };
+    for (int i = 0; i < 2; i++) {
+        memcpy(copy, before_it[i], (size_t)CARD_SECTORS * SECTOR);
+        card_in_slot = copy;
+        may_format = true;
+        CHECK(pf_card_erase() == ESP_OK);
+        may_format = false;
         CHECK(wifi_alive());
-        card_stuck = false;  /* somebody pulled the plug */
+        CHECK(mount(&card) == ESP_OK);
+        CHECK(!read_photo());
+        pf_card_unmount(card);
     }
+    card_in_slot = NULL;
+    CHECK(pf_card_erase() != ESP_OK);
+    CHECK(wifi_alive());
     good_card_works(mount);
 }
 
@@ -232,6 +264,9 @@ int main(void)
         { "a card that hangs", card_hangs },
         { "reading while Wi-Fi receives", reading },
     };
+    const long steps = run(erasing, pf_card_mount, 0, 0, 0);
+    for (long at = 1; at <= 60; at++) run(erasing, pf_card_mount, steps * at / 61 + 1, at % 2 ? 0 : 7, 0);
+
     printf("%s\n", PF_BOARD_NAME);
     for (int i = 0; i < 4; i++) {
         const long end = run(all[i].what, pf_card_mount, 0, 0, 0);
@@ -246,7 +281,7 @@ int main(void)
     card_in_slot = good;
     const long ups = power_ups;
     CHECK(pf_card_mount(&card) == ESP_OK && read_photo());
-    CHECK(power_ups == ups + PF_SD_LDO_POWERS_CARD);
+    CHECK(power_ups == ups + 1);
     pf_card_unmount(card);
     CHECK(wifi_start());
     good_card_works(pf_card_mount);

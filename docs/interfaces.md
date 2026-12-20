@@ -73,7 +73,9 @@ HTTPS. It only ever sees encrypted bytes. A small page at `/` has a button that 
 - Every call needs `Authorization: Bearer <token>`. For the owner's calls the token is the mailbox password, which the owner chooses when setting up the mailbox. 16 to 200 characters, only letters without accents, digits, signs and spaces from a US keyboard (ASCII 32 to 126), and no space at either end, because it travels in a header. Kept as a secret at the host. Without one the mailbox refuses to work.
 - `PUT .../tokens` takes `{"sender":"<hash>","frame":"<hash>"}`. A hash is the SHA-256 of the token as 64 hex digits. It replaces the old ones, which blocks every old invite.
 - `<box>`, like a token, is random: 16 bytes or more as base64url. The frame makes the box name, both tokens and the key, and makes the owner's calls itself. The app only hands over the address and the password.
-- `POST` answers `201 {"id":"…"}`. The list is `{"items":[{"id":"…","bytes":812345,"addedAt":"2026-12-20T15:30:12Z"}]}`, at most 100 at a time. `DELETE` answers `204`, also when the item is already gone. Errors look like the frame's: `bad_token` 401, `not_found` 404, `too_large` 413, `box_full` 507.
+- `POST` answers `201 {"id":"…"}`. The list is `{"items":[{"id":"…","bytes":812345,"addedAt":"2026-12-20T15:30:12Z"}]}`, at most 100 at a time. `DELETE` answers `204`, also when the item is already gone. Errors look like the frame's: `bad_request` 400, `bad_token` 401, `not_found` 404, `too_large` 413, `slow_down` 429 after 5 wrong passwords, `not_ready` 503 without a good password, `try_later` 503, `box_full` 507, `too_many_boxes` 507. A box that does not exist answers `bad_token`, so a stranger learns nothing. Removing a box and setting tokens answer `204`.
+- One mailbox holds four boxes at most, so the frame uses its old box name again where it can.
+- Send your own `User-Agent`, such as `SDPhotoFrame/0.1`. Cloudflare blocks some default ones before the mailbox sees the call.
 - Sender tokens can only add. Frame tokens can only list, download and delete. The mailbox stores hashes of tokens, not the tokens.
 - One item: 5 MB at most, that is 5,000,000 bytes. One box: 1 GB or 1,000 items. Over that it answers `507`.
 - Items nobody collects are deleted after 30 days. The app tells the sender this.
@@ -108,7 +110,7 @@ photoframe://join#u=<mailbox host>&b=<box>&t=<sender token>&k=<key, base64url>&d
 
 The page makes it with `"photoframe://join#u=" + encodeURIComponent(location.host) + "&" + location.hash.slice(1)`. The order of the fields does not matter, and unknown ones are ignored.
 
-What this protects: the mailbox host cannot read stored photos. What it does not: anyone with the invite can send photos, so it should be shared like a house key. Resetting it blocks everyone who had the old one.
+What this protects: the mailbox host cannot read stored photos. What it does not: anyone with the invite can send photos, so it should be shared like a house key. Resetting it blocks everyone who had the old one. The page that opens an invite comes from the mailbox, so whoever controls that Cloudflare account could change it to read the key. Scanning or pasting the invite into the app avoids the page.
 
 Shared test vectors belong in `docs/test-vectors/`. The app and the firmware must both pass them before they are joined.
 

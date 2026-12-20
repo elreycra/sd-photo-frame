@@ -31,7 +31,7 @@ Read from Cloudflare's pages on 2026-12-20. They can change.
 - 100,000 requests a day. One check a minute is 1,440.
 - 5 GB stored in total with Durable Objects, and 100,000 rows written a day.
 - 10 ms of processing per request, so the mailbox only stores and hands back bytes. It never opens or resizes a photo.
-- The one-click deploy button only works with a public repo, and repos with several projects are not fully supported. Until then, setup is by command line.
+- The one-click deploy button only works with a public repo. Cloudflare's page says that a folder inside a repo works if it needs nothing from outside, and ours does not. The [mailbox guide](../../mailbox/README.md) offers the button and the command line. Nobody has tried either yet.
 
 ## What this costs us
 
