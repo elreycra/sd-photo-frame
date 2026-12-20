@@ -1,6 +1,6 @@
 # Plan
 
-Version 0.7, 2026-12-20. No dates yet, because we do not know how many hours a week go into this. The order matters more.
+Version 0.8, 2026-12-20. No dates yet, because we do not know how many hours a week go into this. The order matters more.
 
 ## Milestones
 
@@ -41,7 +41,6 @@ All four parts can start once the spec is agreed. The app, its editor and the ma
 ## Stop and check points
 
 - **Before ordering custom boards (real money):** M1 is done, the power, screen and card parts of the schematic have been checked by a second person, and real quotes show the custom board beats the ready-made one on price. Since [decision 6](decisions/0006-printed-kit.md) the kit uses ready-made parts, so this only comes up if there is a reason for our own.
-- **Before going public:** see below.
 
 ## Risks
 
@@ -55,7 +54,7 @@ Chance and impact from 1 to 5, biggest first.
 | The screen or the board goes out of sale, or comes back with a camera | 3 | 4 | 12 | One settings file per board, our own circuit diagram as a last way out, and the camera rule in [decision 8](decisions/0008-waveshare-parts-and-version-1.md) | Long delivery times, price jumps, a new version on the shop page |
 | High speed screen or card lines fail on the first board | 3 | 5 | 15 | Follow the reference design, 4 layers or more, plan for two board versions | Screen flickers, card only works slowly |
 | An existing frame already does enough of this | 3 | 4 | 12 | Check how Pexar stores received photos before spending money. Lean on open design and independence | Pexar saves straight to the card |
-| Remote setup is too hard for non-technical owners | 4 | 3 | 12 | Card and home Wi-Fi never need it. One-click deploy once the repo is public | Testers give up during setup |
+| Remote setup is too hard for non-technical owners | 4 | 3 | 12 | Card and home Wi-Fi never need it. One-click deploy from the public repo | Testers give up during setup |
 | The yearly Apple fee is not paid and iPhone senders lose the app | 3 | 4 | 12 | Decide before publishing who pays. Keep the mailbox rules open so others can publish an app | Renewal notice |
 | Card and Wi-Fi disturb each other, or pulling the card freezes both | 3 | 4 | 12 | Firmware tests for it on a computer now and on the first board. Newer ESP-IDF releases should bring a fix | Wi-Fi drops while photos load |
 | Power cut damages the card | 2 | 5 | 10 | Save to temp, then move. Pull the plug 100 times during saving as a test | Files with zero bytes |
@@ -86,9 +85,12 @@ What the circuit board session worked out from price lists, for board and Wavesh
 
 Our own board only pays off from about 100 pieces, so it stays an optional extra. A bare panel without touch could pay off from roughly 16 to 24 frames, and one with touch from 19 to 33, if one is found that fits. See [hardware/parts-and-cost.md](../hardware/parts-and-cost.md).
 
-## Going public
+## Going public: done
 
 1. ~~Choose licences.~~ Done, see [decision 9](decisions/0009-licences.md).
 2. ~~Check the whole history for passwords, keys and personal details.~~ Done on 2026-12-20.
 3. ~~Pick a real name.~~ It stays SD Photo Frame.
 4. ~~Safety notes about power supplies and warm electronics in printed plastic.~~ They are in the [build guide](build-guide.md).
+5. ~~Open the repo, the [installer page](https://elreycra.github.io/sd-photo-frame/installer/) and the [downloads](https://github.com/elreycra/sd-photo-frame/releases/latest).~~ Public since 2026-12-20.
+
+Next is M1: the first real parts. Nothing has run on them yet.
