@@ -146,4 +146,4 @@ The icon is [`icon.svg`](../shared/icon.svg) as a picture without transparency. 
 
 ## Not tested
 
-Nothing has run on a real iPhone, against a real frame or against a mailbox on the internet. Still to try there: installing with a free account, **scanning with the camera**, the phone's questions about the camera and the local network, plain HTTP to a numeric address, a 48 megapixel photo on a phone with little memory, a photo that has to come from iCloud, real Wi-Fi and mobile data, and the time iOS gives later in the background.
+Nothing has run on a real iPhone, against a real frame or against a mailbox on the internet. The Share button was only tried on a new iOS, because on iOS 17.5 a test cannot use Apple's Photos app. Still to try there: installing with a free account, **scanning with the camera**, the phone's questions about the camera and the local network, plain HTTP to a numeric address, a 48 megapixel photo on a phone with little memory, a photo that has to come from iCloud, real Wi-Fi and mobile data, and the time iOS gives later in the background.
