@@ -1,0 +1,28 @@
+# Settings shared by every board. Board settings live in boards/*.h.
+CONFIG_IDF_TARGET="esp32p4"
+
+# Chip revision. 3.x and 1.x need separate builds. ESP-IDF 6.0 asks for 3.1 or
+# newer by default, which would refuse to start on a 3.0 chip.
+# For a 1.3 chip build with sdkconfig.rev1 as well, see README.md.
+CONFIG_ESP32P4_REV_MIN_300=y
+
+# 32 MB flash, 32 MB PSRAM at 200 MHz (values from Waveshare's own examples).
+CONFIG_ESPTOOLPY_FLASHSIZE_32MB=y
+CONFIG_IDF_EXPERIMENTAL_FEATURES=y
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_SPEED_200M=y
+
+# Two app slots, and a return to the old app if the new one does not confirm itself.
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+
+# Card: long file names, and names as UTF-8. ESP-IDF's default encoding turns
+# every letter outside its code page into a question mark, so those files could
+# be seen in a folder but never opened.
+CONFIG_FATFS_LFN_HEAP=y
+CONFIG_FATFS_MAX_LFN=255
+CONFIG_FATFS_API_ENCODING_UTF_8=y
+
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=16384
