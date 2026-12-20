@@ -1,4 +1,4 @@
-/* NOT COMPILED YET, see README.md. */
+/* Builds with ESP-IDF v6.0.3. NOT RUN ON A BOARD YET. */
 #include "card.h"
 
 #include "board.h"

@@ -1,7 +1,7 @@
 /* First program for a new board: mounts the card, scans it, decodes photos and
  * reports time and memory over USB. It does not touch the screen yet.
  *
- * NOT COMPILED YET, see README.md. */
+ * Builds with ESP-IDF v6.0.3. NOT RUN ON A BOARD YET. */
 #include <inttypes.h>
 
 #include "board.h"

@@ -1,5 +1,6 @@
-/* NOT COMPILED YET: ESP-IDF was not installed when this was written. Names were
- * checked against the headers of ESP-IDF v6.0.2. */
+/* pf_fs.h for the frame, on FatFs.
+ *
+ * Builds with ESP-IDF v6.0.3. NOT RUN ON A BOARD YET. */
 #include "pf_fs_fatfs.h"
 
 #include <stdio.h>

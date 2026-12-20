@@ -1,6 +1,6 @@
 # What to try first when the board arrives
 
-Nothing in this folder has run on a real board yet. Four files have not even been compiled for one: `main/main.c`, `main/card.c` and the two in `components/photo_core/port_esp/`. They were only checked against Espressif's published headers.
+Nothing in this folder has run on a real board yet. Everything builds with ESP-IDF v6.0.3, but four files have never run anywhere, because they only work on the chip: `main/main.c`, `main/card.c` and the two in `components/photo_core/port_esp/`.
 
 The prototype is the Waveshare ESP32-P4-WIFI6 board with the separate 10.1-DSI-TOUCH-A screen ([decision 4](../../docs/decisions/0004-screen-and-frame.md)).
 
@@ -26,7 +26,7 @@ In this order, because each step needs the one before it. Do all of it before th
 
 1. **Chip revision.** Programs for 3.x do not start on 1.3, and the other way round. Ask the board before building:
    `esptool --chip esp32p4 chip-id`
-2. **Build and start.** See [README.md](../README.md). Expect to fix small things in the four files above. The log should show about 32 MB of PSRAM.
+2. **Build and start.** See [README.md](../README.md). Expect the first surprises in the four files above. The log should show about 32 MB of PSRAM.
 3. **Card.** Use a FAT32 microSD card with:
    - everything in `test/build/large/`, made by `make -C firmware/test large`
    - real photos from at least two phones and one camera

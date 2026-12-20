@@ -1,7 +1,7 @@
 /* A pretend FAT card in memory, for tests that cut the power.
  *
  * It copies the parts of FatFs that decide what survives a power cut, read in
- * ESP-IDF v6.0.2, components/fatfs/src/ff.c:
+ * ESP-IDF v6.0.2, components/fatfs/src/ff.c. These parts are the same in v6.0.3:
  *  - f_rename: the new name is written before the old one is removed, and for
  *    a moment both point at the same data
  *  - f_unlink: the name goes first, then the space is marked free piece by

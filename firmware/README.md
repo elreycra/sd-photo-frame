@@ -2,7 +2,7 @@
 
 **Goal:** the code that runs on the frame, written with ESP-IDF in C.
 
-**State on 2026-12-20:** step 1 is done and tested on a computer only. **Nothing has run on a real board, and the project has not been built with ESP-IDF yet.** [What to try first when the board arrives](docs/first-board.md).
+**State on 2026-12-20:** step 1 is done and tested on a computer only. The program for the frame builds, but **nothing has run on a real board**. [What to try first when the board arrives](docs/first-board.md).
 
 ## Run the tests
 
@@ -34,19 +34,47 @@ Takes about 10 seconds. It needs a Mac with a C compiler, libjpeg-turbo and Open
 
 ## Build for the frame
 
-Not tried yet. Needs ESP-IDF 5.5.5 or newer. The names used were checked against 6.0.2.
+Built on 2026-12-20 with **ESP-IDF v6.0.3**, without warnings, for both chip groups and both board files. Not run on a board. Do not use an older 6.0 release: 6.0.3 fixes holes in the FAT code that a damaged or hostile card could use.
+
+ESP-IDF cannot build this in a folder with a space in its path. If the repo is in one, copy `firmware/` somewhere else first.
+
+Load ESP-IDF once in every new terminal:
 
 ```
-cd firmware
+. ~/esp/esp-idf-v6.0.3/export.sh
+```
+
+For a chip of revision 3.0 or newer:
+
+```
 idf.py set-target esp32p4
 idf.py build flash monitor
 ```
 
-For a chip below revision 3.0, add this to both `idf.py` commands, right after `idf.py`:
+For an older chip, such as 1.3:
 
 ```
--B build-rev1 -DSDKCONFIG=build-rev1/sdkconfig -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.rev1"
+idf.py -B build-rev1 -DSDKCONFIG=build-rev1/sdkconfig -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.rev1" set-target esp32p4
+idf.py -B build-rev1 -DSDKCONFIG=build-rev1/sdkconfig -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.rev1" build flash monitor
 ```
+
+| | Size | Room |
+|---|---|---|
+| Bootloader | 24 KB | 56 KB |
+| Program so far | 0.5 MB | 6 MB, two slots |
+
+### Install ESP-IDF
+
+```
+git clone -b v6.0.3 --depth 1 --recursive --shallow-submodules https://github.com/espressif/esp-idf.git ~/esp/esp-idf-v6.0.3
+cd ~/esp/esp-idf-v6.0.3
+./install.sh esp32p4,esp32c6
+python3 tools/idf_tools.py install cmake ninja
+```
+
+It takes 4.4 GB and needs no administrator password. If it stops with `CERTIFICATE_VERIFY_FAILED` on a Mac, run `export SSL_CERT_FILE=/etc/ssl/cert.pem` first and start again.
+
+To remove it, delete `~/esp/esp-idf-v6.0.3`, `~/.espressif` and `~/Library/Caches/Espressif`. The shell profile is not changed.
 
 ## Order of work
 
