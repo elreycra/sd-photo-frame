@@ -135,4 +135,14 @@ Nothing is copied into this folder except the Gradle wrapper. Gradle fetches the
 | JUnit 4.13.2 | EPL-1.0 |
 | Hamcrest 1.3, through JUnit | BSD-3-Clause |
 
-@@TESTED@@
+## Not tested
+
+Tested on a computer and in one emulator with Android 17 (API 37) only, with the fake frame and the fake mailbox. **Nothing has run on a real Android phone, against a real frame or against a real mailbox on the internet.** The camera was tried only in the emulator's artificial room. Still to try there:
+
+- installing the file on a phone and updating it later, on Android 9 as well
+- finding the frame by itself on real Wi-Fi, and scanning the code from a real screen
+- leaving home with photos on the list, and coming back
+- how long a phone lets the app send after it was left. Some makers stop apps early
+- a 48 megapixel photo on a phone with little memory, and photos that are only in Google Photos online
+- the screen reader TalkBack
+- building on Windows and on Linux
