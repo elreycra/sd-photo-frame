@@ -6,6 +6,7 @@ import http.client
 import io
 import json
 import pathlib
+import re
 import struct
 import tempfile
 import threading
@@ -229,6 +230,18 @@ class FakeFrameTest(unittest.TestCase):
                       {"schedule": {"on": "25:00"}}, {"timeZone": "Mars/Base 1"}, {"timeZone": 5}, {"name": ""}, {"slideshow": 5}, [1]]:
             self.assertEqual(self.code(put(wrong)), (400, "bad_request"), wrong)
         self.assertEqual(self.call("GET", "/api/v1/settings")[1], s, "a wrong value changes nothing")
+
+    def test_the_picture_turns_at_once(self):
+        self.send(GOOD)
+        photos = self.call("GET", "/api/v1/photos")[1]
+        screen = lambda: re.search(r"\.screen{width:(\d+)px;height:(\d+)px", self.call("GET", "/fake")[1].decode()).groups()
+        for way, size in [("portrait", ("500", "800")), ("landscape", ("800", "500"))]:
+            self.assertEqual(self.call("PUT", "/api/v1/settings", {"hangs": way})[1]["hangs"], way)
+            display = self.call("GET", "/api/v1/status")[1]["display"]
+            self.assertEqual(display, {"width": 1280, "height": 800, "hangs": way}, "only hangs changes")
+            self.assertEqual(self.call("GET", "/fake/state")[1]["hangs"], way)
+            self.assertEqual(screen(), size)
+        self.assertEqual(self.call("GET", "/api/v1/photos")[1], photos, "photos stay as they are")
 
     def test_time_zone_is_a_name(self):
         self.assertEqual(self.call("PUT", "/api/v1/settings", {"timeZone": "Europe/Madrid"})[1]["timeZone"], "Europe/Madrid")

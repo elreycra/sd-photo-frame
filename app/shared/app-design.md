@@ -21,7 +21,8 @@ Text is at least 17 points, buttons at least 48 points high, and every tool has 
 2. The app looks for the frame by itself. If it finds one, it goes straight on to "Type the 6 digits on your frame". If it finds several, it asks which, by name. *Scan the code on the frame* is always there as well, as a large button. See [Scanning](#scanning).
 3. If nothing is found after 8 seconds, show **"We can't see your frame yet"** while it keeps looking, with three checks in this order: "Is the frame on, and does it show 6 digits?", "Is this phone on the same Wi-Fi as the frame? A guest Wi-Fi does not work." and, if the phone says that access to the home network is switched off, a button that opens the right settings page.
 4. *Type an address* is the last resort: a small link under those checks, never on the first screen. It accepts `192.168.1.23` as well as `http://192.168.1.23:8080/`.
-5. At the end, show success clearly: "You're connected to Living room" and one large button, *Choose photos*.
+5. Then ask once: **"Which way is your frame turned?"** See [Landscape or portrait](#landscape-or-portrait).
+6. At the end, show success clearly: "You're connected to Living room" and one large button, *Choose photos*.
 
 No error text may show a code, an address or an English message from the frame. Every problem says what to do next.
 
@@ -45,11 +46,11 @@ No error text may show a code, an address or an English message from the frame. 
 
 With *My own crop* the large picture changes to the photo with a box and handles, and a small frame in the corner shows the result.
 
-If the preview hangs another way than the real frame, say so: "Your frame hangs in landscape. This picture will have black at the sides there."
+If the preview is turned another way than the real frame, say so: "Your frame is turned to landscape. This picture will have black at the sides there." For a landscape picture on a portrait frame: "black above and below".
 
 **Sending.** One row per photo with a small picture, a progress bar and a clear end: *On the frame*, *Waiting for the frame*, or what went wrong and what to do. *Try again* where that helps.
 
-**Frame.** Photos on it as a grid, how full the card is, how many files were skipped and why, and settings. Deleting asks first and says that it cannot be undone. The whole screen only works at home and says so when the frame is out of reach.
+**Frame.** At the top the choice between [landscape and portrait](#landscape-or-portrait). Then the photos on it as a grid, how full the card is, how many files were skipped and why, and the other settings. Deleting asks first and says that it cannot be undone. The whole screen only works at home and says so when the frame is out of reach.
 
 ## Behaviour
 
@@ -63,6 +64,19 @@ If the preview hangs another way than the real frame, say so: "Your frame hangs 
 - Tokens are kept in the system's safe place, the Keychain or a key from the Android Keystore. Never in logs.
 - Plain HTTP is allowed for local addresses only, on both phones.
 - The app sends the phone's time zone by name, such as `Europe/Madrid`, when the on and off hours are saved. If the frame answers `bad_request` because it does not know the name, say so and leave the old one.
+
+## Landscape or portrait
+
+The owner's wish: "let the user choose orientation in app". The frame can hang on a wall or stand on a shelf, so no text says "hangs" or "stands". Say **turned**. The field is called `hangs` all the same.
+
+- **Two pictures to tap**, side by side: a small frame lying on its long side, *Landscape*, and one upright, *Portrait*. Draw them with the same code as the preview. The chosen one has a thick accent border and a tick, not only another colour. A screen reader says "Landscape, chosen".
+- **Where:** at the top of the Frame screen, not inside a list of settings, and once on this phone right after joining a frame. The way the frame already uses is chosen beforehand, with a button *Continue*, so a guest who joins does not turn someone's frame by accident.
+- **A tap sends only** `{"hangs":"portrait"}`. Tapping the chosen one sends nothing. While waiting, show a small spinner on the picture that was tapped.
+- **It worked** when the answer has the new value, not before. Then say: "The picture has turned. Now turn your frame upright, with the cable at the bottom." or "The picture has turned. Now turn your frame onto its long side." The cable side is fixed in [home-api.md](../../docs/home-api.md).
+- **No answer:** the choice jumps back. "Your frame did not answer. Try again in a moment." Do not say that nothing has changed: the answer may have been lost after the frame turned. The next `status` shows how it is, and the app follows that.
+- **From then on** the editor starts with the new way. Read it from `display.hangs` in every `status`, because another phone may have changed it.
+- **Photos on the list that were not edited** get a new suggested crop. **Edited photos stay as they are**, with the note about black around them. Photos already being sent do not change either.
+- **Photos already on the frame never change.** If there are any, add once: "Photos already on your frame stay whole. Some may now have black around them."
 
 ## Scanning
 
