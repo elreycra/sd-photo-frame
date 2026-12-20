@@ -19,6 +19,7 @@
 | Screws | One or two sizes in the whole build |
 | Connecting | Plugs only, and each one fits in one place only or is clearly shown |
 | Installing the software | From a web page with a USB cable. No typing of commands |
+| Landscape or portrait | Turn the stand by hand, then choose it in the app. No tools |
 | Putting it together | One hour or less, printing not counted |
 | Guide | A picture for every step |
 
