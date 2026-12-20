@@ -300,10 +300,13 @@ class WaitingListTest {
 
     @Test fun `the frame is turned`() = runTest {
         val list = list()
+        val sent = list.pick("sent")
+        list.sendChosen(false)
         val a = list.pick("a")
         val b = list.pick("b")
         list.edit(b, list[b]!!.recipe.copy(tilt = 3.0))
         list.frameIs(Screen(), FrameWay.Portrait)
+        assertEquals("a photo on its way keeps its crop", FrameWay.Landscape, list[sent]!!.recipe.way)
         assertEquals(FrameWay.Portrait, list[a]!!.recipe.way)
         assertEquals("an edit is never changed", FrameWay.Landscape, list[b]!!.recipe.way)
     }
