@@ -44,9 +44,13 @@ KiCad leaves four of its rules off by default. They are switched on in this proj
 - **Card power is off at start**, because a card that has switched to 1.8 V only goes back after losing power.
 - **R501 to R506 or R601 to R606**, never both. They choose which screen gets the picture.
 
+## Rule for layout
+
+**The card slot sits on an edge of the board, with its opening facing out.** The owner must be able to change the card from outside, without tools and without opening the frame. This is a must, ST2 in the [spec](../../docs/spec.md). USB-C also has to be reachable, and neither may face the left or right side of the frame ([interfaces](../../docs/interfaces.md)).
+
 ## Open before layout
 
-1. **The card slot does not fit the planned strip.** SD-101 needs 28.8 mm across its pads and the card sticks out 19.6 mm ([drawing](https://datasheet.lcsc.com/datasheet/pdf/a1164674e72b26922da9a09fccb4b6a5.pdf?productCode=C266601)). The strip below the screen is 28 mm high.
+1. **The card slot does not fit the planned strip, so the rule above cannot be met there yet.** SD-101 needs 28.8 mm across its pads and the card sticks out 19.6 mm ([drawing](https://datasheet.lcsc.com/datasheet/pdf/a1164674e72b26922da9a09fccb4b6a5.pdf?productCode=C266601)). The strip below the screen is 28 mm high. A microSD slot would fit, as on the prototype board.
 2. **Footprints:** draw J401, and choose one for SW201 and SW202. J601 uses the Hirose FH12 footprint. The cheaper AFC01 socket has the same pins, but its side tabs are slightly different.
 3. **Crystal:** the load of this order code is unknown, so 12 pF for C237 and C238 is a starting value.
 4. **Voltage at the screen:** it needs at least 4.75 V. A weak supply or thin cable can drop below that. Measure it on the prototype.

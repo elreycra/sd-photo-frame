@@ -1,31 +1,48 @@
 # Parts and cost
 
-**Does our own board win on price? It depends on the screen and the quantity.**
+**Does our own board win on price against the ready-made ESP32-P4-WIFI6? Not at 10 units. From 100 units, yes, by about $14.**
 
-- **10 units: no.** With the same Waveshare screen, our board costs about $2.50 more than buying the ready-made one, before any design work. A bare panel would save $190 to $390 on all ten together, and one extra round of test boards costs about $325.
-- **100 units or more, same screen: a little.** It saves about $14 per frame. That is $1,400 on 100 frames, which has to pay for test boards and mistakes.
+- **10 units: no.** Our board costs about $2.50 more than the ready-made one, before any design work. A bare panel would save $190 to $390 on all ten together, and one extra round of test boards costs about $325.
+- **100 units or more, same screen: yes, a little.** It saves about $14 per frame. That is $1,400 on 100 frames, which has to pay for test boards and mistakes.
 - **100 units or more, bare panel: clearly, if we can buy one that fits.** Electronics and screen drop to about $25 to $35. We have no confirmed panel yet, see [screen-choice.md](screen-choice.md).
 - **The $70 target is at risk with the Waveshare screen.** At 100 units, board and screen come to about $66. That leaves about $4 for the power supply, holder, cables and shipping.
 
 Prices read on 2026-12-20 in US dollars, without shipping, duty or tax. **These are calculations from price lists, not quotes.** Nothing was ordered.
 
-## Electronics and screen, per frame
+## Our board against the ESP32-P4-WIFI6
+
+Board alone:
+
+| | 10 units | 100 units | 1,000 units |
+|---|---|---|---|
+| **Our board**, for the Waveshare screen | $30.78 | $14.18 | $11.48 |
+| Ready-made ESP32-P4-WIFI6 | $28.31 | $28.31 | $28.31 |
+| Our board | costs $2.47 more | saves $14.13 | saves $16.83 |
+
+Board and screen together:
 
 | | 10 units | 100 units | 1,000 units |
 |---|---|---|---|
 | **Our board** + Waveshare screen | $84.17 | $66.45 | $63.75 |
-| **Our board** + bare panel, low to high | $42.85 to $62.55 | $24.71 to $35.01 | $21.42 to $28.12 |
 | Ready-made board + Waveshare screen | $81.70 | $80.58 | $80.58 |
-| All-in-one ESP32-P4-WIFI6-Touch-LCD-10.1 | $72.95 | $72.95 | $72.95 |
+| **Our board** + bare panel, low to high | $42.85 to $62.55 | $24.71 to $35.01 | $21.42 to $28.12 |
 
-Where the ready-made prices come from:
+## Prices of the ready-made board and its kits
 
-- [ESP32-P4-WIFI6][p4w], plain version without pins, SKU 32020: $28.99 for one, $28.31 from four. Listed as in stock.
-- [10.1-DSI-TOUCH-A][dsi] screen: $54.99 for one, $53.39 from 10, $52.27 from 100. Listed as in stock.
-- [ESP32-P4-WIFI6-Touch-LCD-10.1][aio], SKU 33150: $74.99 for one, $72.95 from four. **Out of stock on 2026-12-20**, and its card slot cannot be reached ([decision 4](../docs/decisions/0004-screen-and-frame.md)).
+From [Waveshare's shop][p4w]. All were listed as in stock.
+
+| Version | SKU | One | Four or more | What is in it |
+|---|---|---|---|---|
+| **ESP32-P4-WIFI6**, plain. The one we need | 32020 | $28.99 | $28.31 | Board, two loose pin headers |
+| ESP32-P4-WIFI6-M | 31647 | $29.99 | $29.31 | Board with soldered pins |
+| ESP32-P4-WIFI6-KIT-A | 32021 | $40.99 | $39.63 | The -M board, speaker, camera, cables |
+| ESP32-P4-WIFI6-KIT-B | 32022 | $84.99 | $82.95 | The -M board, 10.1-DSI-TOUCH-A screen, speaker, cables |
+
+- The [10.1-DSI-TOUCH-A][dsi] screen alone is $54.99, $53.39 from 10 and $52.27 from 100.
+- One plain board and one screen cost $83.98, about $1 less than KIT-B. KIT-B lists the cables we need, but its soldered pins make the frame about 8 mm deeper ([decision 4](../docs/decisions/0004-screen-and-frame.md)).
 - Waveshare lists no price for 1,000. A quote could be lower.
 
-It is not quite like for like. The Waveshare boards also have sound and a camera socket. Ours has a full-size card slot, two buttons and a card power switch that is off at start instead.
+It is not quite like for like. The ready-made board also has sound, a camera socket and a microSD slot. Ours has a full-size card slot, two buttons and a card power switch that is off at start instead.
 
 ## What our board costs
 
@@ -43,7 +60,7 @@ With the bare panel circuit instead: $32.55, $15.01 and $12.12.
 How this was worked out:
 
 - **Parts:** each price is the one for the quantity needed, rounded up to the seller's smallest pack. No spares are included.
-- **Bare board:** 100 x 100 mm, 4 layers. 100 boards cost $106.30 at [JLCPCB][pcb], in a post from March 2024. The figures for 10 and 1,000 are our estimate from the same price per area. Controlled impedance, which we need, is not included.
+- **Bare board:** 100 x 100 mm, 4 layers. 100 boards cost $106.30 at [JLCPCB][pcb], in a post from March 2024. The figures for 10 and 1,000 are our estimate from the same price per area. Controlled impedance, which we need, is not included. A smaller board saves little: a quarter of this size would take off about $0.50 each at 100 units.
 - **Assembly:** [JLCPCB's fee list][asm] of 2026-10-22, standard service, parts on one side. Setup $25.56, stencil $8.21, $1.53 for each of 39 kinds of part, fixtures, $0.0016 for each of 535 joints, and one X-ray per board.
 
 **Not included:** shipping, duty, tax, failed boards, testing, the design itself, radio and safety tests, power supply, holder, frame and card.
@@ -120,7 +137,6 @@ Panel prices: [Ronbo][ronbo] at $10.30, $9.70 and $9.30 is the low end. [Ask Dis
 
 [p4w]: https://www.waveshare.com/esp32-p4-wifi6.htm?sku=32020
 [dsi]: https://www.waveshare.com/10.1-dsi-touch-a.htm
-[aio]: https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-7-8-10.1.htm?sku=33150
 [pcb]: https://jlcpcb.com/blog/special-discount-on-quality-4-layers-pcbs
 [asm]: https://jlcpcb.com/help/article/pcb-assembly-price
 [ronbo]: https://ronboelectronics.en.made-in-china.com/product/bAvprIVDnohj/China-10-1-TFT-Display-800X1280-Tablet-IPS-LCD-Panel-with-Driver-Jd9365da.html
