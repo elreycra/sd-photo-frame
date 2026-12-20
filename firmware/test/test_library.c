@@ -365,10 +365,45 @@ static void library_file(void)
     pf_library_close(lib);
 }
 
+/* The power went during a clean-up, just before the safe copy was deleted. */
+static void unfinished_clean_up(void)
+{
+    static const struct { size_t size; uint8_t change; bool keep; } found[] = {
+        { 400, 1, false },  /* the card stored the photo wrongly */
+        { 0, 0, false }, { 150, 0, false },  /* not filled yet, or half */
+        { 390, 1, true }, { 430, 0, true },  /* the owner changed it on a computer */
+    };
+    for (size_t i = 0; i < sizeof found / sizeof *found; i++) {
+        uint8_t photo[500] = { 0 }, other[500];
+        char path[64], copy[90];
+        size_t n = fake_jpeg(photo, 400, 4000, 3000, 8);
+        pf_saved saved;
+        new_card();
+        pf_library *lib = open_library();
+        CHECK_ERR(receive(lib, photo, n, NULL, NOW, &saved), PF_OK);
+        strcpy(path, pf_library_at(lib, saved.index)->path);
+        pf_library_close(lib);
+
+        memcpy(other, photo, sizeof other);
+        other[100] ^= found[i].change;
+        put(path, other, found[i].size);
+        snprintf(copy, sizeof copy, "/.frame/tmp/fix3-%s", strrchr(path, '/') + 1);
+        put(copy, photo, n);
+        lib = open_library();
+        CHECK_ERR(pf_library_scan(lib), PF_OK);
+        CHECK(pf_library_count(lib) == 1 && pf_library_at(lib, 0)->size == (found[i].keep ? found[i].size : n));
+        pf_library_close(lib);
+        char *now = read_all(path);
+        CHECK(!memcmp(now, found[i].keep ? other : photo, found[i].keep ? found[i].size : n) && !exists(copy));
+        free(now);
+    }
+}
+
 void test_library(void)
 {
     scanning();
     receiving();
     full_card();
     library_file();
+    unfinished_clean_up();
 }

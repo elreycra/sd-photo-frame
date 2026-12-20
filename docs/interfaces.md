@@ -1,6 +1,6 @@
 # Interfaces
 
-Version 0.5, 2026-12-20. This is what lets the parts be built separately. If your work needs a change here, change this file first, in its own commit, and say so in the commit message. Do not quietly work around it.
+Version 0.7, 2026-12-20. This is what lets the parts be built separately. If your work needs a change here, change this file first, in its own commit, and say so in the commit message. Do not quietly work around it.
 
 ## 1. Card layout
 
@@ -47,6 +47,7 @@ Plain HTTP at `http://photoframe.local`, also announced over mDNS as `_photofram
 | `GET /api/v1/photos/<id>` | The original file. Add `?size=thumb` for a small one |
 | `DELETE /api/v1/photos/<id>` | Deletes a photo |
 | `GET` and `PUT /api/v1/settings` | Slideshow, schedule, brightness, mailbox |
+| `GET`, `PUT` and `DELETE /api/v1/mailbox` | Shows, sets up or removes the mailbox, and gives the invite link |
 | `POST /api/v1/invite/reset` | Makes a new key and new tokens, which blocks every old invite |
 | `POST /api/v1/card/format` | Erases the card. Needs `{"confirm":"ERASE"}` and a confirmation on the frame itself, by touch or by a button |
 
@@ -66,10 +67,15 @@ HTTPS. It only ever sees encrypted bytes. A small page at `/` has a button that 
 | `GET /v1/box/<box>/items` | Frame | Lists waiting items, oldest first |
 | `GET /v1/box/<box>/items/<id>` | Frame | Downloads one |
 | `DELETE /v1/box/<box>/items/<id>` | Frame | Removes it, only after it is safe on the card |
-| `PUT /v1/box/<box>/tokens` | Owner | Sets the hashes of the valid sender and frame tokens |
+| `PUT /v1/box/<box>/tokens` | Owner | Sets the hashes of the valid sender and frame tokens. Makes the box if it is new |
+| `DELETE /v1/box/<box>` | Owner | Removes the box and everything in it |
 
+- Every call needs `Authorization: Bearer <token>`. For the owner's calls the token is the mailbox password, which the owner chooses when setting up the mailbox. 16 to 200 characters, only letters without accents, digits, signs and spaces from a US keyboard (ASCII 32 to 126), and no space at either end, because it travels in a header. Kept as a secret at the host. Without one the mailbox refuses to work.
+- `PUT .../tokens` takes `{"sender":"<hash>","frame":"<hash>"}`. A hash is the SHA-256 of the token as 64 hex digits. It replaces the old ones, which blocks every old invite.
+- `<box>`, like a token, is random: 16 bytes or more as base64url. The frame makes the box name, both tokens and the key, and makes the owner's calls itself. The app only hands over the address and the password.
+- `POST` answers `201 {"id":"…"}`. The list is `{"items":[{"id":"…","bytes":812345,"addedAt":"2026-12-20T15:30:12Z"}]}`, at most 100 at a time. `DELETE` answers `204`, also when the item is already gone. Errors look like the frame's: `bad_token` 401, `not_found` 404, `too_large` 413, `box_full` 507.
 - Sender tokens can only add. Frame tokens can only list, download and delete. The mailbox stores hashes of tokens, not the tokens.
-- One item: 5 MB at most. One box: 1 GB or 1,000 items. Over that it answers `507`.
+- One item: 5 MB at most, that is 5,000,000 bytes. One box: 1 GB or 1,000 items. Over that it answers `507`.
 - Items nobody collects are deleted after 30 days. The app tells the sender this.
 - Store items in pieces of 1 MB or less.
 - The frame checks once a minute, and slows down to every 15 minutes after repeated errors.
@@ -94,7 +100,13 @@ The frame makes the 32 byte key. It is shared only inside the invite link, after
 https://<mailbox address>/#b=<box>&t=<sender token>&k=<key, base64url>&d=1280x800
 ```
 
-`d` is the screen as it hangs, so `800x1280` for a portrait frame. An invite made before the frame was turned keeps the old shape. That only affects the preview, because the frame always shows the whole photo. The app accepts this link from the button on the mailbox page, as `photoframe://join#...`, or from a scanned code.
+`d` is the screen as it hangs, so `800x1280` for a portrait frame. An invite made before the frame was turned keeps the old shape. That only affects the preview, because the frame always shows the whole photo. The app accepts this link when it is scanned or pasted. A phone opens an `https` link in its browser, so the button on the mailbox page turns it into a link for the app. That one has to name the mailbox as well, in `u`, because the address is no longer in front:
+
+```
+photoframe://join#u=<mailbox host>&b=<box>&t=<sender token>&k=<key, base64url>&d=1280x800
+```
+
+The page makes it with `"photoframe://join#u=" + encodeURIComponent(location.host) + "&" + location.hash.slice(1)`. The order of the fields does not matter, and unknown ones are ignored.
 
 What this protects: the mailbox host cannot read stored photos. What it does not: anyone with the invite can send photos, so it should be shared like a house key. Resetting it blocks everyone who had the old one.
 
@@ -105,17 +117,15 @@ Shared test vectors belong in `docs/test-vectors/`. The app and the firmware mus
 | Item | Value |
 |---|---|
 | Frame, outside | Within about 285 x 235 mm, printed as a whole |
-| Prototype screen, outside | 239.0 x 147.0 mm, 10.8 mm thick |
-| Prototype screen, picture area | 216.58 x 135.36 mm |
-| How the prototype screen is mounted | Turned by 180 degrees, so the firmware may have to turn the picture and the touch |
-| Prototype main board | 71.06 x 21.00 mm, in the strip below the screen |
-| Space for screen and electronics | 246 x 156 mm for the custom version |
-| Card slot and USB-C | Reachable from outside with the frame assembled. Not from the left or right side, where there is too little room for a plug |
+| Screen | 239.0 x 147.0 x 10.8 mm |
+| Board | 71.06 x 21.00 mm |
+| Picture area | 216.58 x 135.36 mm |
+| Where the board goes | Below the screen, in the rail, so that the metal of the screen does not cover the antenna |
+| Which way up | The holder has the screen turned by 180 degrees compared with Waveshare's drawing. Portrait has the USB-C side down. The firmware can turn the picture and the touch by 180 degrees |
+| Card slot and USB-C | Reachable from outside by hand, with the frame assembled, in landscape and in portrait |
 
-The card is microSD on the prototype and on the custom board. It sticks out about 4 mm and is pulled by hand, so leave room for a finger.
-
-Once the custom board has an outline, export it as STEP to `hardware/exports/` and treat that file as the truth for the enclosure.
+Screen and board are the parts from [decision 8](decisions/0008-waveshare-parts-and-version-1.md). Their exact sizes, holes and plugs are in [enclosure/params.py](../enclosure/params.py), with the sources.
 
 ## 7. Pin map
 
-Owned by [hardware/pinmap.md](../hardware/pinmap.md). Firmware reads pins from one board file per board, so moving from the prototype board to the custom board changes only that file.
+Firmware reads pins from one board file per board in `firmware/boards/`, so moving to another board changes only that file. The default is the Waveshare one. Pins of our own board are in [hardware/pinmap.md](../hardware/pinmap.md).

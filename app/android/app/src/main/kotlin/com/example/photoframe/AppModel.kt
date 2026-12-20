@@ -1,0 +1,207 @@
+package com.example.photoframe
+
+import android.app.Application
+import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.os.bundleOf
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
+import com.example.photoframe.editor.EditorState
+import com.example.photoframe.kit.FrameAddress
+import com.example.photoframe.kit.History
+import com.example.photoframe.kit.PictureError
+import com.example.photoframe.kit.QueuedPhoto
+import com.example.photoframe.kit.Recipe
+import com.example.photoframe.kit.Stage
+import com.example.photoframe.photo.PhotoSource
+import com.example.photoframe.screens.FrameLibrary
+import com.example.photoframe.screens.JoinModel
+import com.example.photoframe.screens.SettingsModel
+import com.example.photoframe.screens.TurnModel
+import com.example.photoframe.ui.SmallPhoto
+import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+
+/** Where the person is. The start screen is below all of them and not in the list. */
+enum class Place { Turn, Connected, ToSend, Editor, Sending, Frame, Settings, JoinAgain }
+
+/** Photos being copied from the phone's library. */
+data class Copying(val done: Int, val total: Int)
+
+class AppModel(app: Application, private val saved: SavedStateHandle) : AndroidViewModel(app) {
+    private val home = app as PhotoFrameApp
+    val link = home.link
+    val list = home.list
+    val smallPhotos = home.smallPhotos
+    val library = FrameLibrary(viewModelScope)
+    val settings = SettingsModel(link, viewModelScope)
+    val turning = TurnModel(link, viewModelScope)
+    val joining = JoinModel(viewModelScope, ::join)
+    val onWifi get() = home.network.onWifi
+
+    private val path = mutableStateListOf<Place>()
+    val place: Place? get() = path.lastOrNull()
+
+    var copying by mutableStateOf<Copying?>(null)
+        private set
+
+    /** How many photos could not be read the last time. */
+    var unreadable by mutableIntStateOf(0)
+    var fullSize by mutableStateOf(false)
+
+    /** Null while its photo is being read. */
+    var editor by mutableStateOf<EditorState?>(null)
+        private set
+    var editorFailed by mutableStateOf(false)
+        private set
+    private var editing: String? = null
+
+    init {
+        // Back to the same place when Android closed the app in the meantime.
+        saved.get<ArrayList<String>>("path")?.mapTo(path) { Place.valueOf(it) }
+        fullSize = saved["fullSize"] ?: false
+        saved.get<String>("editing")?.let { id ->
+            open(id, saved.get<android.os.Bundle>("history")?.getString("history")?.let { Json.decodeFromString<History>(it) })
+        }
+        saved.setSavedStateProvider("history") { bundleOf("history" to editor?.let { Json.encodeToString(it.history) }) }
+    }
+
+    fun go(to: Place) {
+        if (place != to) path += to
+        savePath()
+    }
+
+    fun back() {
+        path.removeLastOrNull()
+        savePath()
+    }
+
+    /** Straight to one place, or to the start screen. */
+    fun only(to: Place? = null) {
+        path.clear()
+        to?.let(path::add)
+        savePath()
+    }
+
+    private fun savePath() {
+        saved["path"] = ArrayList(path.map { it.name })
+    }
+
+    // Joining
+
+    private suspend fun join(address: FrameAddress, digits: String) {
+        val again = link.state.value.joined != null
+        if (!again) only(Place.Turn) // shows as soon as there is a frame
+        link.join(address, digits)
+        library.forget()
+        settings.forget()
+        if (again && place == Place.JoinAgain) back()
+        list.wake()
+    }
+
+    fun leave() {
+        only()
+        viewModelScope.launch {
+            link.leave()
+            library.forget()
+            settings.forget()
+        }
+    }
+
+    // Picking
+
+    /** Copies the picked photos one by one. A photo may have to come from the cloud first. */
+    fun add(picked: List<Uri>) {
+        if (picked.isEmpty() || copying != null) return
+        copying = Copying(0, picked.size)
+        unreadable = 0
+        only(Place.ToSend)
+        viewModelScope.launch {
+            for (uri in picked) {
+                try {
+                    list.add(link.state.value.hangs) { file ->
+                        val from = home.contentResolver.openInputStream(uri) ?: throw IOException("Nothing to read")
+                        from.use { input -> file.outputStream().use { input.copyTo(it) } }
+                    }
+                } catch (_: PictureError) {
+                    unreadable++
+                } catch (_: IOException) {
+                    unreadable++
+                } catch (_: SecurityException) { // it was deleted from the library in the meantime
+                    unreadable++
+                }
+                copying = copying?.let { it.copy(done = it.done + 1) }
+            }
+            copying = null
+        }
+    }
+
+    // Editing
+
+    fun edit(photo: QueuedPhoto) {
+        go(Place.Editor)
+        open(photo.id, null)
+    }
+
+    private fun open(id: String, history: History?) {
+        editing = id
+        saved["editing"] = id
+        editor = null
+        editorFailed = false
+        viewModelScope.launch {
+            val photo = list[id]?.takeIf { it.stage == Stage.Choosing }
+            val small = photo?.let {
+                withContext(Dispatchers.IO) {
+                    try {
+                        SmallPhoto(PhotoSource.open(list.store.photo(id)).load(2048), it.size)
+                    } catch (_: PictureError) {
+                        null
+                    }
+                }
+            }
+            if (editing != id) return@launch
+            if (small == null) {
+                editorFailed = true
+            } else {
+                val state = link.state.value
+                editor = EditorState(small, state.screen, state.joined?.hangs, history ?: History(photo.suggested, photo.recipe))
+            }
+        }
+    }
+
+    /** Null means that nothing is kept. */
+    fun closeEditor(result: Recipe?) {
+        val id = editing
+        if (id != null && result != null) list.edit(id, result)
+        editing = null
+        editor = null
+        saved["editing"] = null
+        back()
+    }
+
+    // Sending
+
+    fun send() {
+        list.sendChosen(fullSize)
+        setKeepFullSize(false)
+        only(Place.Sending)
+    }
+
+    fun setKeepFullSize(on: Boolean) {
+        fullSize = on
+        saved["fullSize"] = on
+    }
+
+    fun finished() {
+        list.clearDone()
+        only()
+    }
+}

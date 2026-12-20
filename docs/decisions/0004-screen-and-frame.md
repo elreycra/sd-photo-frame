@@ -1,6 +1,6 @@
 # Decision 4: screen and frame
 
-**Status:** accepted for the screen, the board and the size, 2026-12-20. The store-bought frame was dropped the same day: the whole frame is now printed, see [decision 6](0006-printed-kit.md).
+**Status:** accepted, 2026-12-20. The screen, the board and the size stand, see [decision 8](0008-waveshare-parts-and-version-1.md). The store-bought frame was dropped the same day: the whole frame is now printed, see [decision 6](0006-printed-kit.md).
 
 ## Context
 

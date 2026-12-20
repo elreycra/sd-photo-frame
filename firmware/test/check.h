@@ -32,6 +32,8 @@ void test_power_cuts(void);
 void test_placing(void);
 void test_turning(void);
 void test_decode(void);
+void test_view(void);
+void test_slideshow(void);
 void test_damaged_photo(void);
 void test_damaged_progressive(void);
 void test_damaged_passes(void);

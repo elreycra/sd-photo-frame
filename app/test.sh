@@ -5,6 +5,8 @@ cd "$(dirname "$0")"
 
 echo "== Shared rules"
 python3 shared/make_vectors.py --check
+python3 shared/make_icon.py --check
+python3 shared/check_links.py
 echo "== Fake frame"
 (cd fake-frame && python3 -m unittest)
 for app in ios android; do

@@ -17,10 +17,17 @@
  *   JUNK     no saved photo has this content. Delete it. The sender was never
  *            told it was saved, so it will be sent again.
  *   LINKED   a saved photo has the same content, so the two may share data.
- *            Make a fresh copy "fix<n>-<name>" with data of its own, delete
- *            the saved name, delete the leftovers, rename the copy into place.
- *   RESTORE  a complete "fix<n>-<name>" whose saved photo is gone: the power
- *            went during the step above. Finish the rename.
+ *            Make a fresh copy "fix<n>-<name>" with data of its own, empty
+ *            the saved photo, delete the leftovers, fill the photo again from
+ *            the copy, delete the copy.
+ *   RESTORE  a complete "fix<n>-<name>" whose saved photo is empty, gone or
+ *            half filled: the power went during the step above. Fill it again.
+ *            If the photo holds something else, the owner changed it on a
+ *            computer. Then it stays as it is.
+ *
+ * The saved photo is emptied, never deleted. Emptying is a single write. A
+ * long name is deleted in parts, and a power cut in between leaves the file
+ * under a short name such as 202612~1.JPG, where nothing here would find it.
  *
  * The order matters. JUNK goes first, because a leftover may point at space
  * that is already marked free, and deleting it is only harmless until that
@@ -392,6 +399,30 @@ static unsigned parse_fix(const char *name, const char **final_name)
     return n;
 }
 
+/* Whether the saved photo can be filled from this copy: it is gone, empty, or
+ * has nothing but the beginning of the copy. */
+static pf_err may_fill(const pf_fs *fs, const char *photo, const char *copy, bool *yes)
+{
+    void *a = NULL, *b = NULL;
+    size_t got = IO_BUFFER, got_copy;
+    *yes = false;
+    pf_err err = fs->open(fs->ctx, photo, PF_OPEN_READ, &a);
+    if (err == PF_ERR_NOT_FOUND) { *yes = true; return PF_OK; }
+    if (err) return err;
+    uint8_t *buf = malloc(2 * IO_BUFFER);
+    err = buf ? fs->open(fs->ctx, copy, PF_OPEN_READ, &b) : PF_ERR_NO_MEMORY;
+    for (*yes = !err; *yes && got == IO_BUFFER;) {
+        err = fs->read(fs->ctx, a, buf, IO_BUFFER, &got);
+        if (!err) err = fs->read(fs->ctx, b, buf + IO_BUFFER, IO_BUFFER, &got_copy);
+        *yes = !err && got <= got_copy && !memcmp(buf, buf + IO_BUFFER, got);
+    }
+    if (err == PF_ERR_INCOMPLETE) { err = PF_OK; *yes = true; }  /* the photo is broken */
+    if (b) fs->close(fs->ctx, b);
+    fs->close(fs->ctx, a);
+    free(buf);
+    return err;
+}
+
 static pf_err judge_leftover(const pf_fs *fs, leftover *l)
 {
     char path[80];
@@ -412,8 +443,11 @@ static pf_err judge_leftover(const pf_fs *fs, leftover *l)
     if (!err) {
         bool same;
         err = same_content(fs, l->final_path, l->sha, &same);
-        /* If the saved photo is broken and this copy is not, use the copy. */
+        /* If the saved photo is broken and this copy is not, use the copy. A
+         * "fix" copy was read back when it was made, so if the photo of that
+         * name differs, it was not filled again correctly. */
         if (err == PF_ERR_INCOMPLETE) { err = PF_OK; same = true; }
+        if (l->fix && !strcmp(strrchr(l->final_path, '/') + 1, final_name)) same = true;
         if (!err && same) l->state = LINKED;
         return err;
     }
@@ -422,17 +456,20 @@ static pf_err judge_leftover(const pf_fs *fs, leftover *l)
         char folder[32];
         received_folder(final_name, folder);
         snprintf(l->final_path, sizeof l->final_path, "%s/%.28s", folder, final_name);
-        l->state = RESTORE;
+        bool yes;
+        err = may_fill(fs, l->final_path, path, &yes);
+        if (!err && yes) l->state = RESTORE;
+        return err;
     }
     return PF_OK;
 }
 
-static pf_err copy_file(const pf_fs *fs, const char *from, const char *to)
+static pf_err copy_file(const pf_fs *fs, const char *from, const char *to, pf_open_mode mode)
 {
     void *in = NULL, *out = NULL;
     uint8_t *buf = malloc(IO_BUFFER);
     pf_err err = buf ? fs->open(fs->ctx, from, PF_OPEN_READ, &in) : PF_ERR_NO_MEMORY;
-    if (!err) err = fs->open(fs->ctx, to, PF_OPEN_CREATE_NEW, &out);
+    if (!err) err = fs->open(fs->ctx, to, mode, &out);
     for (size_t got = IO_BUFFER; !err && got == IO_BUFFER;) {
         err = fs->read(fs->ctx, in, buf, IO_BUFFER, &got);
         if (!err && got) err = fs->write(fs->ctx, out, buf, got);
@@ -447,33 +484,49 @@ static pf_err copy_file(const pf_fs *fs, const char *from, const char *to)
     return err;
 }
 
-static pf_err finish_restore(const pf_fs *fs, const char *from, const char *final_path)
+/* Copies and reads the copy back. */
+static pf_err copy_checked(const pf_fs *fs, const char *from, const char *to, pf_open_mode mode,
+                           const uint8_t sha[PF_SHA256_SIZE])
+{
+    bool same;
+    pf_err err = copy_file(fs, from, to, mode);
+    if (!err) err = same_content(fs, to, sha, &same);
+    return err ? err : same ? PF_OK : PF_ERR_IO;
+}
+
+static pf_err empty_file(const pf_fs *fs, const char *path)
+{
+    void *file;
+    pf_err err = fs->open(fs->ctx, path, PF_OPEN_CREATE, &file);
+    return err ? err : fs->close(fs->ctx, file);
+}
+
+static pf_err finish_restore(const pf_fs *fs, const char *copy, const char *final_path,
+                             const uint8_t sha[PF_SHA256_SIZE])
 {
     char folder[32];
     received_folder(strrchr(final_path, '/') + 1, folder);
     pf_err err = fs->mkdir(fs->ctx, folder);
-    return err ? err : fs->rename(fs->ctx, from, final_path);
+    if (!err) err = copy_checked(fs, copy, final_path, PF_OPEN_CREATE, sha);
+    if (!err) return fs->remove(fs->ctx, copy);
+    empty_file(fs, final_path);  /* the next start tries again */
+    return err;
 }
 
 static pf_err fix_linked(const pf_fs *fs, leftover *all, size_t n, const leftover *l, unsigned fix)
 {
     char from[80], copy[80], name[48];
-    bool same;
     snprintf(name, sizeof name, "fix%u-%.28s", fix % 1000000u, strrchr(l->final_path, '/') + 1);
     tmp_path(from, l->name);
     tmp_path(copy, name);
 
-    pf_err err = copy_file(fs, from, copy);
-    if (!err) {
-        err = same_content(fs, copy, l->sha, &same);
-        if (!err && !same) err = PF_ERR_IO;
-    }
+    pf_err err = copy_checked(fs, from, copy, PF_OPEN_CREATE_NEW, l->sha);
     if (err) {
         fs->remove(fs->ctx, copy);  /* has data of its own, so this is safe */
         return err;
     }
     /* From here until the last remove nothing may use new space. */
-    err = fs->remove(fs->ctx, l->final_path);
+    err = empty_file(fs, l->final_path);
     for (size_t i = 0; !err && i < n; i++) {
         if (all[i].state != LINKED || memcmp(all[i].sha, l->sha, sizeof l->sha)) continue;
         char path[80];
@@ -481,7 +534,7 @@ static pf_err fix_linked(const pf_fs *fs, leftover *all, size_t n, const leftove
         err = fs->remove(fs->ctx, path);
         all[i].state = DONE;
     }
-    return err ? err : finish_restore(fs, copy, l->final_path);
+    return err ? err : finish_restore(fs, copy, l->final_path, l->sha);
 }
 
 static pf_err recover(const pf_fs *fs)
@@ -526,7 +579,7 @@ static pf_err recover(const pf_fs *fs)
         if (all[i].state != RESTORE) continue;
         char path[80];
         tmp_path(path, all[i].name);
-        err = finish_restore(fs, path, all[i].final_path);
+        err = finish_restore(fs, path, all[i].final_path, all[i].sha);
     }
     for (size_t i = 0; !err && i < n; i++)
         if (all[i].state == LINKED) err = fix_linked(fs, all, n, &all[i], ++highest);

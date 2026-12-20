@@ -1,4 +1,5 @@
 dependencies:
-  idf: ">=5.5.5"
+  # The release it is built with. Try another one before allowing it here.
+  idf: "~6.0.3"
   # The same release the computer tests were run with.
   espressif/libjpeg-turbo: "~3.2.0"

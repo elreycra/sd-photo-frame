@@ -1,6 +1,6 @@
 # Decision 2: how photos reach the frame
 
-**Status:** proposed, 2026-12-20. The mailbox still needs the project owner's yes. The app part was replaced by [decision 5](0005-phone-apps.md).
+**Status:** accepted, 2026-12-20, mailbox included, see [decision 8](0008-waveshare-parts-and-version-1.md). The app part was replaced by [decision 5](0005-phone-apps.md).
 
 ## Context
 

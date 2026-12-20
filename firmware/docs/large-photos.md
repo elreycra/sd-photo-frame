@@ -73,4 +73,4 @@ A progressive photo also needs one block of over 9 MB, which may not exist after
 
 ## The cache
 
-`/.frame/cache/` may not be needed. The next photo is prepared while the current one is on screen, so a few seconds of decoding are invisible. Measure on the board first. The one clear use is keeping the last picture for a fast start (Q1 in the spec).
+`/.frame/cache/` may not be needed. The next photo is prepared while the current one is on screen, so a few seconds of decoding are invisible. Measure on the board first. The one clear use is keeping the last picture for a fast start (Q1 in the spec). Such a copy has to say which way it was made for, see [turning the frame](slideshow.md#rules).

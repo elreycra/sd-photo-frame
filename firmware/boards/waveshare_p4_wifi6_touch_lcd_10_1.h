@@ -1,6 +1,6 @@
 /* Waveshare ESP32-P4-WIFI6-Touch-LCD-10.1, the board and screen in one case.
  *
- * No longer the prototype: its card slot is inside the closed case, see
+ * Not used for the frame: its card slot is inside the closed case, see
  * docs/decisions/0004. Kept because it shares nearly every pin.
  *
  * NOT TESTED ON HARDWARE. Read from documents on 2026-12-20.
@@ -36,6 +36,8 @@
 /* The card's pull-up resistors hang on the chip's own supply LDO_VO4, so that
  * supply has to be on before the card is touched [S][B]. */
 #define PF_SD_LDO_CHANNEL 4
+#define PF_SD_LDO_POWERS_CARD 0
+#define PF_SD_INTERNAL_PULLUPS 0
 /* 40 MHz, as in [B]. The card gets a fixed 3.3 V [S]. */
 #define PF_SD_MAX_FREQ_KHZ 40000
 /* No card detect or write protect line is drawn [S]. Taking the card out can
@@ -72,7 +74,8 @@
 #define PF_LCD_BACKLIGHT_PWM 26    /* [S][B] */
 #define PF_LCD_BACKLIGHT_HZ 5000   /* [B] */
 
-/* Touch (GT911) and other chips on one I2C bus [S][B] */
+/* Touch (GT911) and other chips on one I2C bus [S][B]. [B] uses the touch
+ * without swapping or mirroring, so it reports the panel's own directions. */
 #define PF_I2C_SDA 7
 #define PF_I2C_SCL 8
 #define PF_TOUCH_RESET 23          /* [S], not used by [B] */

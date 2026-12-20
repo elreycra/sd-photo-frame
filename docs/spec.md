@@ -1,6 +1,6 @@
 # Product spec
 
-Version 0.5, 2026-12-20. Items marked *(proposed)* are our suggestion and still need a yes from the project owner.
+Version 0.7, 2026-12-20. The owner asked us to go by our recommendations, so [decision 8](decisions/0008-waveshare-parts-and-version-1.md) settles the open questions. Numbers marked *(proposed)* still have to be measured on real hardware.
 
 ## The idea in one paragraph
 
@@ -24,8 +24,10 @@ A picture frame about the size of a normal 8x10 that shows your photos. Family c
 | ESP32-P4 as the main chip | Owner's decision |
 | Photos stored on a card the user can replace | Owner's decision |
 | Real iPhone and Android apps, with a simple photo editor inside | Owner's decision |
+| No camera in any part of the frame. A microphone only where it comes as standard on a well-known board, and then we say so | Owner's decision |
+| Cables only, no soldering | Owner's decision |
 
-The app stores charge a fee to publish, which is the one open exception to zero cost. See [decision 5](decisions/0005-phone-apps.md).
+The app stores charge a fee to publish, so version 1 is not in any store. See [decision 5](decisions/0005-phone-apps.md).
 
 ## What it does
 
@@ -106,7 +108,7 @@ Priority: **M** must, **S** should, **C** could, **W** not in version 1.
 
 | ID | Requirement | Priority |
 |---|---|---|
-| SU1 | Join Wi-Fi from a phone, with instructions shown on the frame | M |
+| SU1 | Join Wi-Fi on the frame's touch screen, and change it later the same way | M |
 | SU2 | Update the frame's software from the card or over Wi-Fi, and recover from a failed update | M |
 | SU3 | Install the first firmware from a web page over USB, with no commands to type | M |
 | SU4 | Keep showing photos when Wi-Fi or the internet is down | M |
@@ -144,7 +146,7 @@ All numbers are *(proposed)* and have to be measured on real hardware.
 | Q5 | Sending over home Wi-Fi | 20 photos in 60 seconds |
 | Q6 | Arrival from the mailbox | Within 2 minutes when the frame is online |
 | Q7 | Mailbox use per frame | Fits the host's free plan with 200 photos a day |
-| Q8 | Cost of one full build | As low as we can, and shown honestly. Board and screen are $83.98 before shipping, the rest is not priced yet |
+| Q8 | Cost of one full build | As low as we can, and shown honestly. About $137 for someone who buys everything, plus some of the shipping, tax and any import duty. See the [shopping list](../hardware/shopping-list.md) |
 | Q9 | Cost to the project owner per extra frame in use | $0 |
 | Q10 | Wi-Fi password, mailbox key and tokens | Stored on the chip, never on the removable card |
 | Q11 | Editor preview compared with the real screen | Same crop and borders, to within 2 pixels |
@@ -153,12 +155,13 @@ All numbers are *(proposed)* and have to be measured on real hardware.
 
 ## The hardware in short
 
-- 10.1 inch, 1280x800 screen in a fully printed frame, about the size of a normal 8x10 picture frame. See [decision 4](decisions/0004-screen-and-frame.md) and [decision 6](decisions/0006-printed-kit.md).
-- The ready-made ESP32-P4-WIFI6 board. Our own board is an optional extra.
+- 10.1 inch, 1280x800 screen in a fully printed frame, about the size of a normal 8x10 picture frame. The first style is Classic: like a wooden frame with a light inner edge, chosen by the owner on 2026-12-20. The session in `enclosure/` keeps the sketches. See [decision 4](decisions/0004-screen-and-frame.md) and [decision 6](decisions/0006-printed-kit.md).
+- Two ready-made parts and the two cables between them: the Waveshare 10.1-DSI-TOUCH-A screen and the Waveshare ESP32-P4-WIFI6 board with main chip, Wi-Fi and card slot. No camera. The board has a microphone that our software never starts. See [decision 8](decisions/0008-waveshare-parts-and-version-1.md). Our own board is an optional extra.
 - ESP32-P4 with an ESP32-C6 for Wi-Fi, because the P4 has no radio of its own. See [decision 1](decisions/0001-main-chip.md).
-- microSD slot on both the prototype and the custom board, reachable from the back without tools. The owner chose microSD over a full-size slot.
+- microSD slot, reachable without tools and without opening the frame. The owner chose microSD over a full-size slot.
 - USB-C power, 5 V.
-- One or two buttons. No touch screen on the custom board *(proposed)*, to save money, since the phone does the rest. The buttons must be reachable with the frame assembled.
+- A leg at the back that stays on and turns with a click, for landscape and portrait.
+- Touch screen for Wi-Fi setup, confirming that a card may be erased, and swiping between photos. The phone does the rest.
 
 ## How the parts connect
 
@@ -181,9 +184,6 @@ What to notice: the frame always calls the mailbox, never the other way round. T
 3. Owners who want remote sending can create one free account with the mailbox host. Senders never need one.
 4. "Keep full size" keeps the edits and drops only the shrinking. The untouched original stays on the phone.
 
-## Open questions, most important first
+## Open questions
 
-1. Is the mailbox the agreed way to send from away? See [decision 2](decisions/0002-photo-delivery.md).
-2. Who pays the store fees, and when? Nothing is due until the apps are published. See [decision 5](decisions/0005-phone-apps.md).
-3. Which look should the printed frame have?
-4. What is the real name?
+Nothing is waiting for an answer before version 1. What is left has to be found out on a real frame: see the [first board guide](../firmware/docs/first-board.md).

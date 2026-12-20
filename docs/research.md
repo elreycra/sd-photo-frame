@@ -36,7 +36,7 @@ Security is a second real argument. In 2025 researchers found that several popul
 
 ## Prototype board
 
-See [decision 4](decisions/0004-screen-and-frame.md) for the choice and why it changed. Another all-in-one, the Guition JC8012P4A1 (242.80 x 158.70 mm, seen between about $52 and $62), has a card slot, but we found nothing that says whether it can be reached from outside.
+The Waveshare 10.1-DSI-TOUCH-A screen with the Waveshare ESP32-P4-WIFI6 board. See [decision 8](decisions/0008-waveshare-parts-and-version-1.md) for why and for what else we compared.
 
 ## Sources
 

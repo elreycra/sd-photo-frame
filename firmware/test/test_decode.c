@@ -15,11 +15,11 @@ static uint16_t out[PIXELS + 1];
 static pf_decode_options used;
 
 /* The pixel a viewer sees at x, y. Found by standing the panel's picture up
- * again: the panel shows the screen turned clockwise by panel_rotation. */
+ * again: the panel shows the screen turned clockwise by view.rotation. */
 static uint16_t seen_at(int x, int y)
 {
-    int w = used.screen_width, h = used.screen_height;
-    switch (used.panel_rotation) {
+    int w = used.view.width, h = used.view.height;
+    switch (used.view.rotation) {
     case 90: return out[x * h + (h - 1 - y)];
     case 180: return out[(h - 1 - y) * w + (w - 1 - x)];
     case 270: return out[(w - 1 - x) * h + y];
@@ -30,15 +30,15 @@ static uint16_t seen_at(int x, int y)
 static pf_err decode(const uint8_t *data, size_t n, bool portrait, uint16_t rotation, size_t memory, pf_decode_result *r)
 {
     pf_source src = memory_source(data, n);
-    used = (pf_decode_options){ portrait ? 800 : 1280, portrait ? 1280 : 800, rotation, memory };
+    used = (pf_decode_options){ { portrait ? 800 : 1280, portrait ? 1280 : 800, rotation }, .memory_limit = memory };
     /* Whatever was on the screen before must not shine through. */
     for (int i = 0; i <= PIXELS; i++) out[i] = 0xABCD;
     pf_err err = pf_decode_jpeg(&src, &used, out, r);
     CHECK(out[PIXELS] == 0xABCD);
     if (!err && !r->cut_off) {
         int wrong = 0;
-        for (int y = 0; y < used.screen_height; y++)
-            for (int x = 0; x < used.screen_width; x++) {
+        for (int y = 0; y < used.view.height; y++)
+            for (int x = 0; x < used.view.width; x++) {
                 bool inside = x >= r->box.left && x < r->box.left + r->box.width
                               && y >= r->box.top && y < r->box.top + r->box.height;
                 if (!inside && seen_at(x, y) != 0) wrong++;
@@ -115,8 +115,8 @@ void test_turning(void)
             char got[5] = { colour_at(&r.box, 1, 1), colour_at(&r.box, 3, 1),
                             colour_at(&r.box, 1, 3), colour_at(&r.box, 3, 3), 0 };
             CHECK_TEXT(got, seen[orientation]);
-            pf_box want = orientation < 5 ? pf_place(1600, 900, used.screen_width, used.screen_height)
-                                          : pf_place(900, 1600, used.screen_width, used.screen_height);
+            pf_box want = orientation < 5 ? pf_place(1600, 900, used.view.width, used.view.height)
+                                          : pf_place(900, 1600, used.view.width, used.view.height);
             CHECK(!memcmp(&r.box, &want, sizeof want));
             /* The picture reaches all four edges of its box. */
             int x = r.box.left, y = r.box.top, x2 = x + r.box.width - 1, y2 = y + r.box.height - 1;

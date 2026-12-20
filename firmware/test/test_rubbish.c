@@ -39,7 +39,7 @@ static void damaged_photos(const sample *s, uint32_t seed)
         pf_source src = memory_source(b, len);
         /* A screen larger and one smaller than the photo, at every turn. */
         uint16_t w = i % 8 < 4 ? 320 : 96, h = i % 8 < 4 ? 200 : 60;
-        pf_decode_options o = { w, h, (uint16_t)(i % 4 * 90), 4u << 20 };
+        pf_decode_options o = { .view = { w, h, (uint16_t)(i % 4 * 90) }, .memory_limit = 4u << 20 };
         pf_decode_result res;
         if (pf_decode_jpeg(&src, &o, out, &res) == PF_OK) decoded++; else refused++;
         CHECK(res.box.left + res.box.width <= w && res.box.top + res.box.height <= h);
@@ -83,7 +83,7 @@ void test_rubbish(void)
     memcpy(bomb, jpeg, n);
     for (size_t i = 0; i < 500; i++) memcpy(bomb + last + i * pass, jpeg + scan, pass);
     pf_source src = memory_source(bomb, last + 500 * pass);
-    pf_decode_options o = { 320, 200, 0, 16u << 20 };
+    pf_decode_options o = { .view = { 320, 200, 0 }, .memory_limit = 16u << 20 };
     pf_decode_result res;
     CHECK_ERR(pf_decode_jpeg(&src, &o, out, &res), PF_ERR_NOT_SHOWABLE);
     free(bomb);

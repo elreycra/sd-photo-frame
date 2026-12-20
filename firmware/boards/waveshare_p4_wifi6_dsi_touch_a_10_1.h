@@ -1,5 +1,9 @@
 /* Waveshare ESP32-P4-WIFI6 (the plain board) with the Waveshare
- * 10.1-DSI-TOUCH-A screen. This is the prototype, see docs/decisions/0004.
+ * 10.1-DSI-TOUCH-A screen. The default while the choice of parts is open, see
+ * docs/decisions/0004.
+ *
+ * The board has a microphone soldered on (MIC1, through the ES8311 sound chip)
+ * and a socket for a camera, without a camera [S]. The firmware uses neither.
  *
  * NOT TESTED ON HARDWARE. Read from documents on 2026-12-20.
  *
@@ -36,6 +40,8 @@
 /* The card's pull-up resistors hang on the chip's own supply LDO_VO4, so that
  * supply has to be on before the card is touched [S][B]. */
 #define PF_SD_LDO_CHANNEL 4
+#define PF_SD_LDO_POWERS_CARD 0
+#define PF_SD_INTERNAL_PULLUPS 0
 /* 40 MHz, as in [B]. The card gets a fixed 3.3 V [S]. */
 #define PF_SD_MAX_FREQ_KHZ 40000
 /* The slot has a card detect contact, but it only goes to a resistor, not to
@@ -57,12 +63,20 @@
 /* The panel is 800 wide and 1280 tall [W]. */
 #define PF_LCD_NATIVE_WIDTH 800
 #define PF_LCD_NATIVE_HEIGHT 1280
-/* Clockwise degrees from what the viewer sees to what the panel needs, for a
- * frame that hangs landscape (90 or 270) and portrait (0 or 180). Which ones
- * are right depends on which way round the screen sits in the holder.
- * NOT KNOWN YET, check on the first board. */
+/* Clockwise degrees from what the viewer sees to what the panel needs.
+ *
+ * Landscape is 90 or 270. NOT KNOWN YET, check on the first board. The holder
+ * has the screen turned by 180 degrees compared with Waveshare's drawing
+ * (docs/interfaces.md section 6), so a test on a desk must lie the same way
+ * round as in the holder.
+ *
+ * Portrait follows from it: the frame is then turned a quarter to the left,
+ * which puts the USB-C side down (enclosure/NOTES.md).
+ *
+ * The owner's setting decides which of the two is used, and it can change at
+ * any time. pf_view.h turns the picture and the touch with it. */
 #define PF_LCD_ROTATION_LANDSCAPE 90
-#define PF_LCD_ROTATION_PORTRAIT 0
+#define PF_LCD_ROTATION_PORTRAIT ((PF_LCD_ROTATION_LANDSCAPE + 90) % 360)
 /* Timing [J], 60 Hz. The start-up commands for this panel are in [J] too. */
 #define PF_LCD_DPI_CLOCK_MHZ 80
 #define PF_LCD_HSYNC_PULSE 20
@@ -85,7 +99,9 @@
 #define PF_LCD_CONTROL_BRIGHTNESS 0x96
 
 /* Touch (GT911, at 0x5D or 0x14 [B]) and the screen's chip on one I2C bus
- * [S][B]. Reset and interrupt of the touch chip are not connected [S]. */
+ * [S][B]. Reset and interrupt of the touch chip are not connected [S]. [B] uses
+ * the touch without swapping or mirroring, so it reports the panel's own
+ * directions. */
 #define PF_I2C_SDA 7
 #define PF_I2C_SCL 8
 #define PF_TOUCH_RESET (-1)

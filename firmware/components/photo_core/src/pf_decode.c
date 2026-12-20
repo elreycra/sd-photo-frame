@@ -95,7 +95,13 @@ static void source_end(j_decompress_ptr c) { (void)c; }
 
 static void on_progress(j_common_ptr c)
 {
+    const pf_decode_options *o = c->client_data;
     if (((j_decompress_ptr)c)->input_scan_number > MAX_PASSES) ERREXIT(c, JERR_BAD_PROGRESSION);
+    if (o->stop && o->stop(o->stop_ctx)) {
+        error_state *e = (error_state *)c->err;
+        e->err = PF_ERR_STOPPED;
+        longjmp(e->jump, 1);
+    }
 }
 
 /* ---- turning ---- */
@@ -105,28 +111,16 @@ typedef struct {
     int32_t start, per_x, per_y;
 } placement;
 
-typedef struct { int32_t x, y; } point;
-
-static point upright(point p, int orientation, int32_t w, int32_t h)
+static pf_point upright(pf_point p, int orientation, int32_t w, int32_t h)
 {
     switch (orientation) {
-    case 2: return (point){ w - 1 - p.x, p.y };
-    case 3: return (point){ w - 1 - p.x, h - 1 - p.y };
-    case 4: return (point){ p.x, h - 1 - p.y };
-    case 5: return (point){ p.y, p.x };
-    case 6: return (point){ h - 1 - p.y, p.x };
-    case 7: return (point){ h - 1 - p.y, w - 1 - p.x };
-    case 8: return (point){ p.y, w - 1 - p.x };
-    default: return p;
-    }
-}
-
-static point turned(point p, int degrees, int32_t w, int32_t h)
-{
-    switch (degrees) {
-    case 90: return (point){ h - 1 - p.y, p.x };
-    case 180: return (point){ w - 1 - p.x, h - 1 - p.y };
-    case 270: return (point){ p.y, w - 1 - p.x };
+    case 2: return (pf_point){ w - 1 - p.x, p.y };
+    case 3: return (pf_point){ w - 1 - p.x, h - 1 - p.y };
+    case 4: return (pf_point){ p.x, h - 1 - p.y };
+    case 5: return (pf_point){ p.y, p.x };
+    case 6: return (pf_point){ h - 1 - p.y, p.x };
+    case 7: return (pf_point){ h - 1 - p.y, w - 1 - p.x };
+    case 8: return (pf_point){ p.y, w - 1 - p.x };
     default: return p;
     }
 }
@@ -134,13 +128,12 @@ static point turned(point p, int degrees, int32_t w, int32_t h)
 /* w and h are the size of the result before the EXIF turn. */
 static placement steps(int32_t w, int32_t h, int orientation, const pf_box *box, const pf_decode_options *o)
 {
-    bool quarter = o->panel_rotation == 90 || o->panel_rotation == 270;
-    int32_t stride = quarter ? o->screen_height : o->screen_width, at[3];
-    const point corners[3] = { { 0, 0 }, { 1, 0 }, { 0, 1 } };
+    int32_t stride = o->view.rotation % 180 == 90 ? o->view.height : o->view.width, at[3];
+    const pf_point corners[3] = { { 0, 0 }, { 1, 0 }, { 0, 1 } };
     for (int i = 0; i < 3; i++) {
-        point p = upright(corners[i], orientation, w, h);
-        p = (point){ p.x + box->left, p.y + box->top };
-        p = turned(p, o->panel_rotation, o->screen_width, o->screen_height);
+        pf_point p = upright(corners[i], orientation, w, h);
+        p = (pf_point){ p.x + box->left, p.y + box->top };
+        p = pf_view_to_panel(&o->view, p);
         at[i] = p.y * stride + p.x;
     }
     return (placement){ .start = at[0], .per_x = at[1] - at[0], .per_y = at[2] - at[0] };
@@ -308,6 +301,7 @@ static pf_err run(decoder *d, int orientation, const pf_decode_options *o, uint1
     c->mem->max_memory_to_use = (long)o->memory_limit;
     c->src = &d->source.base;
     c->progress = &d->progress;
+    c->client_data = (void *)o;
     d->progress.progress_monitor = on_progress;
     jpeg_read_header(c, TRUE);
     c->out_color_space = c->num_components == 1 ? JCS_GRAYSCALE : JCS_RGB;
@@ -316,7 +310,7 @@ static pf_err run(decoder *d, int orientation, const pf_decode_options *o, uint1
     bool side = orientation >= 5;
     uint16_t seen_w = (uint16_t)(side ? c->image_height : c->image_width);
     uint16_t seen_h = (uint16_t)(side ? c->image_width : c->image_height);
-    pf_box box = pf_place(seen_w, seen_h, o->screen_width, o->screen_height);
+    pf_box box = pf_place(seen_w, seen_h, o->view.width, o->view.height);
     uint32_t w = side ? box.height : box.width, h = side ? box.width : box.height;
 
     /* The smallest size libjpeg-turbo can make that is not below the result. */
@@ -336,7 +330,7 @@ static pf_err run(decoder *d, int orientation, const pf_decode_options *o, uint1
     if (s->sh < h) s->before = malloc((size_t)w * (size_t)comps * sizeof *s->before);
     if (!d->line || !s->row || !s->sum || (s->sh < h && !s->before)) return PF_ERR_NO_MEMORY;
 
-    memset(out, 0, (size_t)o->screen_width * o->screen_height * sizeof *out);
+    memset(out, 0, (size_t)o->view.width * o->view.height * sizeof *out);
     placement at = steps((int32_t)w, (int32_t)h, orientation, &box, o);
     while (c->output_scanline < c->output_height) {
         JSAMPROW row = d->line;

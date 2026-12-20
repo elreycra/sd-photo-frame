@@ -86,7 +86,7 @@ Body: the JPEG, with `Content-Type: image/jpeg` and `Content-Length`. `X-Photo-M
 
 Changing `hangs` turns the picture on the frame right away, without a restart, and `status` shows the new value in its next answer. In portrait the USB-C side always points down, so two choices are enough.
 
-## Not needed in the apps yet
+## Blocking old invites, and erasing the card
 
 - `POST /api/v1/invite/reset` answers `{"token":"…"}` with a new token for the caller. All other phones have to join again.
 - `POST /api/v1/card/format` with `{"confirm":"ERASE"}` answers `202`. `card.state` becomes `waiting_for_button` for 30 seconds, then `erasing` once someone confirms on the frame. A touch counts as well as a button, the name stays as it is.
@@ -99,6 +99,42 @@ The frame shows the 6 digits and a code to scan that holds `http://<the frame's 
 
 The app sends a name such as `Europe/Madrid`. The firmware carries the table that turns names into clock rules, because phones do not offer those rules. A name it does not know gives `bad_request`.
 
-## Not here yet
+## The mailbox: `GET`, `PUT` and `DELETE /api/v1/mailbox`
 
-Setting up the mailbox from the app. Those fields are added once the mailbox is agreed.
+Only needed for sending from away. What the mailbox itself does is in section 4 of the [interfaces](interfaces.md#4-mailbox).
+
+`PUT` sets it up. The owner types the address and the password of their own mailbox into the app once:
+
+```json
+{"url":"https://photo-mailbox.example.workers.dev","password":"…"}
+```
+
+The frame makes the box name, the tokens and the key, registers them with the mailbox, and then answers like `GET`. If that fails nothing changes, and the old mailbox stays. The frame answers within 25 seconds, and the app waits 30.
+
+- **Same address as now:** the frame registers the same box, tokens and key again. So an owner who has to type the password again does not break the invites that the family already has.
+- **Another address:** everything is new. Once the new mailbox works, the frame collects what waits in the old one and removes the old box, as far as it still answers.
+
+```json
+{"state":"ok","url":"https://photo-mailbox.example.workers.dev",
+ "lastCheck":"2026-12-20T15:30:12Z",
+ "invite":"https://photo-mailbox.example.workers.dev/#b=…&t=…&k=…&d=1280x800"}
+```
+
+- `state`: `off`, `ok`, `unreachable`, `wrong_password` (the mailbox refused the frame). With `off` the other fields are missing. The same word is in `mailbox.state` of `status`.
+- `invite` is the link to share, as in section 5 of the interfaces. The app shows it with a Share button and as a code to scan.
+- `lastCheck` is missing until the first check worked.
+- The password goes to the frame and never comes back out. The frame keeps it on the chip, because a reset of the invite needs it.
+- `url` has to start with `https://` and has no path. Otherwise `bad_request`.
+
+| New error | Status | The app should |
+|---|---|---|
+| `mailbox_unreachable` | 502 | Say that nothing answered at this address, or that the frame has no internet |
+| `mailbox_password` | 403 | Ask for the mailbox password again |
+
+`DELETE` removes the box with everything in it, forgets the password and answers `204`. If the mailbox cannot be reached the frame still forgets it and answers `204`.
+
+`POST /api/v1/invite/reset` also makes a new box key and new sender and frame tokens when a mailbox is set up. The box keeps its name.
+
+- The frame first collects what is waiting, because the new key does not open it.
+- If the mailbox does not answer or refuses the password, nothing changes at all, also not for the phones at home. The answer is `mailbox_unreachable` or `mailbox_password`. Otherwise the app would say that old invites are blocked while they still work.
+- An item that the key does not open, or that holds no photo the frame can show, is removed from the mailbox. Nobody can use it any more, and it would be downloaded again every minute for 30 days. Never remove one because of passing trouble, such as a missing or full card, too little memory or a broken download.

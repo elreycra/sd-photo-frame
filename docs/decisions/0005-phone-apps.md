@@ -1,6 +1,6 @@
 # Decision 5: phone apps
 
-**Status:** accepted, 2026-12-20. Only the way of publishing is still open.
+**Status:** accepted, 2026-12-20. For version 1 the apps are not in any store, so nobody pays a fee. The source code is here, and Android also gets a file to install.
 
 ## Context
 

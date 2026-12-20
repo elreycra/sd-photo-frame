@@ -1,6 +1,8 @@
 # Circuit board
 
-**Goal:** a KiCad 10 project for our own small board that replaces the ready-made ESP32-P4-WIFI6 board of the prototype. The first choice is to keep the same screen and connect to it the same way. See [decision 4](../docs/decisions/0004-screen-and-frame.md).
+**Our own board is on hold.** The kit uses a ready-made unit, the Guition JC8012P4A1, see [decision 7](../docs/decisions/0007-all-in-one-screen.md). What a builder buys is in the [shopping list](shopping-list.md).
+
+**Goal of our own board:** a KiCad 10 project for a small board that replaces the ready-made ESP32-P4-WIFI6 board of the backup parts. It keeps the same screen and connects to it the same way. See [decision 4](../docs/decisions/0004-screen-and-frame.md).
 
 ## State
 
@@ -8,8 +10,9 @@ Steps 1 to 4 have a first version, 2026-12-20. **Checked on a computer only. No 
 
 | File | What it is |
 |---|---|
+| [shopping-list.md](shopping-list.md) | What to buy for one frame, with prices |
 | [screen-choice.md](screen-choice.md) | Screens compared, and which one to use |
-| [parts-and-cost.md](parts-and-cost.md) | Parts, prices, and our board against the ready-made ones |
+| [parts-and-cost.md](parts-and-cost.md) | Parts, prices, and our board against the Guition unit and the backup board |
 | [kicad/](kicad/README.md) | Schematic, check results, and what is open before layout |
 | [pinmap.md](pinmap.md) | Pins, for the firmware session |
 
