@@ -19,8 +19,8 @@ class HomeNetwork(context: Context, private val changed: () -> Unit) : SocketFac
     @Volatile private var wifi: Network? = null
 
     fun watch() {
-        // No capabilities asked for, so a Wi-Fi without internet counts too.
-        val request = NetworkRequest.Builder().clearCapabilities()
+        // Internet is not asked for, so a Wi-Fi without it counts too.
+        val request = NetworkRequest.Builder()
             .addTransportType(NetworkCapabilities.TRANSPORT_WIFI).addTransportType(NetworkCapabilities.TRANSPORT_ETHERNET).build()
         manager.registerNetworkCallback(request, object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {

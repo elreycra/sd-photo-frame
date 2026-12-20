@@ -50,5 +50,6 @@ dependencies {
     androidTestImplementation(libs.test.runner)
     androidTestImplementation(libs.test.junit)
     androidTestImplementation(libs.compose.ui.test)
+    androidTestImplementation(libs.espresso) // newer than the one Compose brings, which fails on Android 16 and later
     debugImplementation(libs.compose.ui.test.manifest)
 }

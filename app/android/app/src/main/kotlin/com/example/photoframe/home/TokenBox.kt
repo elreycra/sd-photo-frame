@@ -1,5 +1,6 @@
 package com.example.photoframe.home
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -15,6 +16,7 @@ import javax.crypto.spec.GCMParameterSpec
  * Keeps the token of the frame. It is encrypted with a key that the Android Keystore made and
  * never gives out, so a copy of the app's files is of no use on another phone.
  */
+@SuppressLint("ApplySharedPref") // a token that is not on the disk yet could get lost, and nobody waits for this
 class TokenBox(context: Context) {
     private val prefs = context.getSharedPreferences("token", Context.MODE_PRIVATE)
 

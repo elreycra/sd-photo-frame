@@ -26,7 +26,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -64,6 +63,7 @@ import com.example.photoframe.ui.Kind
 import com.example.photoframe.ui.LargeButton
 import com.example.photoframe.ui.Notice
 import com.example.photoframe.ui.Plate
+import com.example.photoframe.ui.RoundSlider
 import com.example.photoframe.ui.ScreenFrame
 import com.example.photoframe.ui.Scrolling
 import java.io.IOException
@@ -169,9 +169,9 @@ private fun Fields(s: FrameSettings, enabled: Boolean, change: (FrameSettings) -
         val name = stringResource(R.string.brightness)
         var bright by remember(s.brightness) { mutableFloatStateOf((s.brightness ?: 100).toFloat()) }
         Label(name)
-        Slider(
-            bright, { bright = it }, Modifier.semantics { contentDescription = name }, enabled, valueRange = 1f..100f,
-            onValueChangeFinished = { change(s.copy(brightness = bright.roundToInt())) },
+        RoundSlider(
+            bright, { bright = it }, Modifier.semantics { contentDescription = name }, 1f..100f,
+            onFinished = { change(s.copy(brightness = bright.roundToInt())) }, enabled = enabled,
         )
     }
     val show = s.slideshow ?: Slideshow()

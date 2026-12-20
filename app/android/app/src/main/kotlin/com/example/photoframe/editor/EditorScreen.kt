@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,12 +37,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,9 +52,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -74,15 +68,13 @@ import com.example.photoframe.kit.FrameWay
 import com.example.photoframe.kit.Geometry
 import com.example.photoframe.kit.Light
 import com.example.photoframe.kit.Recipe
+import com.example.photoframe.ui.RoundSlider
+import com.example.photoframe.ui.largeText
 import java.text.DecimalFormat
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.roundToInt
-
-/** Large text needs rows under each other where normal text fits side by side. */
-@Composable
-private fun largeText() = LocalDensity.current.fontScale > 1.3f
 
 @Composable
 fun EditorScreen(state: EditorState, onCancel: () -> Unit, onDone: (Recipe) -> Unit) {
@@ -287,6 +279,12 @@ private fun CropControls(state: EditorState) {
             state, R.string.zoom, (ln(zoom) / most).toFloat(), 0f..1f, said = "${DecimalFormat("0.0").format(zoom)}×",
             middle = null,
         ) { state.show(Geometry.setZoom(photo, r, exp(it * most), state.screen)) }
+    } else {
+        Text(
+            stringResource(if (r.shape == CropShape.Free) R.string.crop_free_hint else R.string.crop_whole_hint),
+            Modifier.fillMaxWidth().padding(top = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -300,9 +298,14 @@ private fun Choice(chosen: Boolean, @DrawableRes icon: Int, @StringRes word: Int
         color = if (chosen) colours.secondaryContainer else colours.surface,
         border = BorderStroke(if (chosen) 2.dp else 1.dp, if (chosen) colours.primary else colours.outlineVariant),
     ) {
-        Column(Modifier.padding(horizontal = 4.dp, vertical = 8.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+        val content = @Composable {
             Icon(painterResource(icon), null, Modifier.size(26.dp), tint = ink)
             Text(stringResource(word), color = ink, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+        }
+        if (largeText()) {
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { content() }
+        } else {
+            Column(Modifier.padding(horizontal = 4.dp, vertical = 8.dp), Arrangement.Center, Alignment.CenterHorizontally) { content() }
         }
     }
 }
@@ -310,9 +313,10 @@ private fun Choice(chosen: Boolean, @DrawableRes icon: Int, @StringRes word: Int
 @Composable
 private fun TurnControls(state: EditorState) {
     val r = state.recipe
+    val more = stringResource(R.string.turn_more)
     FilledTonalButton(
         { state.change(Geometry.turn(state.photo.size, r, state.screen)) },
-        Modifier.heightIn(min = 52.dp).fillMaxWidth(),
+        Modifier.heightIn(min = 52.dp).fillMaxWidth().semantics { contentDescription = more },
         contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
     ) {
         Icon(painterResource(R.drawable.ic_turn), null, Modifier.size(24.dp))
@@ -347,7 +351,6 @@ private fun LightControls(state: EditorState) {
 }
 
 /** A word, a slider and a button that puts it back to the middle. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Adjust(
     state: EditorState, @StringRes word: Int, value: Float, range: ClosedFloatingPointRange<Float>,
@@ -365,14 +368,12 @@ private fun Adjust(
         if (big) label(Modifier.padding(top = 6.dp))
         Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             if (!big) label(Modifier.width(96.dp))
-            Slider(
+            RoundSlider(
                 value, onChange, Modifier.weight(1f).semantics {
                     contentDescription = name
                     stateDescription = said
                 },
-                valueRange = range, onValueChangeFinished = state::keep,
-                thumb = { Box(Modifier.size(28.dp).background(MaterialTheme.colorScheme.primary, CircleShape)) },
-                track = { Track(value, range) },
+                range, onFinished = state::keep,
             )
             if (middle != null) {
                 IconButton(middle, enabled = value != 0f) {
@@ -380,21 +381,5 @@ private fun Adjust(
                 }
             }
         }
-    }
-}
-
-/** A line that is coloured from zero to the thumb. Zero is the middle for most sliders. */
-@Composable
-private fun Track(value: Float, range: ClosedFloatingPointRange<Float>) {
-    val rest = MaterialTheme.colorScheme.surfaceVariant
-    val used = MaterialTheme.colorScheme.primary
-    val mark = MaterialTheme.colorScheme.outline
-    Canvas(Modifier.fillMaxWidth().height(20.dp)) {
-        fun x(v: Float) = size.width * (v - range.start) / (range.endInclusive - range.start)
-        val y = center.y
-        val thick = 8.dp.toPx()
-        drawLine(rest, Offset(0f, y), Offset(size.width, y), thick, StrokeCap.Round)
-        if (range.start < 0) drawLine(mark, Offset(x(0f), 0f), Offset(x(0f), size.height), 2.dp.toPx(), StrokeCap.Round)
-        if (value != 0f) drawLine(used, Offset(x(0f), y), Offset(x(value), y), thick, StrokeCap.Round)
     }
 }

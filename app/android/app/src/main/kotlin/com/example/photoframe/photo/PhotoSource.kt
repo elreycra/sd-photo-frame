@@ -1,5 +1,6 @@
 package com.example.photoframe.photo
 
+import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
@@ -63,6 +64,7 @@ class PhotoSource private constructor(
         }
 
         /** Camera dates have no time zone, so the phone's own is used. */
+        @SuppressLint("ExifInterface") // good enough for a date, and one library less
         private fun readDate(file: File): Instant? = runCatching {
             val text = ExifInterface(file.path).getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL) ?: return null
             LocalDateTime.parse(text, DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm:ss")).atZone(ZoneId.systemDefault()).toInstant()
