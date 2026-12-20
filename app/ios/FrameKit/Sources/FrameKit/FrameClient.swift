@@ -29,12 +29,33 @@ public struct FrameStatus: Decodable, Equatable, Sendable {
         public var hangs: FrameWay
         public var screen: Screen { Screen(width: width, height: height) }
     }
+    public struct Mailbox: Decodable, Equatable, Sendable { public var state: MailboxInfo.State }
     public var id: String
     public var name: String
     public var version: String?
     public var card: Card
     public var skipped: [Skipped]?
     public var display: Display
+    /// Missing on a frame with older software.
+    public var mailbox: Mailbox?
+}
+
+/// How the frame and the owner's mailbox get on.
+public struct MailboxInfo: Decodable, Equatable, Sendable {
+    public enum State: String, Decodable, Sendable {
+        case off, ok, unreachable, wrongPassword = "wrong_password"
+        /// A word we do not know comes from a newer frame. It has a mailbox, and it is not well.
+        public init(from decoder: any Decoder) throws {
+            self = try State(rawValue: decoder.singleValueContainer().decode(String.self)) ?? .unreachable
+        }
+    }
+    public var state: State
+    public var url: String?
+    public var lastCheck: Date?
+    /// The link to share, as the frame made it.
+    public var invite: String?
+
+    public init(state: State) { self.state = state }
 }
 
 public struct FramePhoto: Decodable, Identifiable, Equatable, Sendable {
@@ -97,6 +118,7 @@ public struct FrameSettings: Codable, Equatable, Sendable {
 public enum FrameError: Error, Equatable, Sendable {
     case noAnswer
     case badToken, wrongCode, codeChanged, notFound, cardFull, cardMissing, tooLarge, notShowable, badRequest
+    case mailboxUnreachable, mailboxPassword
     /// Any other answer. Waiting may fix it.
     case other(Int)
 
@@ -111,6 +133,8 @@ public enum FrameError: Error, Equatable, Sendable {
         case "too_large": .tooLarge
         case "not_showable": .notShowable
         case "bad_request": .badRequest
+        case "mailbox_unreachable": .mailboxUnreachable
+        case "mailbox_password": .mailboxPassword
         default: .other(status)
         }
     }
@@ -190,6 +214,22 @@ public struct FrameClient: Sendable {
         }
     }
 
+    // The mailbox. The frame talks to it while we wait, for up to 25 seconds.
+
+    public func mailbox() async throws -> MailboxInfo { try decode(await call("GET", "mailbox")) }
+
+    public func connect(_ mailbox: MailboxAddress, password: String) async throws -> MailboxInfo {
+        try decode(await call("PUT", "mailbox", json: ["url": mailbox.text, "password": password], patience: 30))
+    }
+
+    public func disconnectMailbox() async throws { _ = try await call("DELETE", "mailbox", patience: 30) }
+
+    /// Blocks every old invite and every other phone. Gives the new token for this one.
+    public func resetInvite() async throws -> String {
+        struct Answer: Decodable { var token: String }
+        return try decode(await call("POST", "invite/reset", patience: 30), as: Answer.self).token
+    }
+
     public struct Saved: Decodable, Equatable, Sendable {
         public var id: String
         public var duplicate: Bool
@@ -202,7 +242,7 @@ public struct FrameClient: Sendable {
             let meta = try JSONSerialization.data(withJSONObject: ["takenAt": t.formatted(.iso8601)])
             r.setValue(Self.base64url(meta), forHTTPHeaderField: "X-Photo-Meta")
         }
-        return try decode(await answer { try await Self.session.upload(for: r, fromFile: picture.file, delegate: Watcher(progress)) })
+        return try decode(await answer { try await Self.session.upload(for: r, fromFile: picture.file, delegate: UploadWatcher(progress)) })
     }
 
     // MARK: Inside
@@ -225,7 +265,7 @@ public struct FrameClient: Sendable {
             r.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
         let ready = r
-        return try await answer { try await Self.session.data(for: ready, delegate: Watcher { _ in }) }
+        return try await answer { try await Self.session.data(for: ready, delegate: UploadWatcher { _ in }) }
     }
 
     private func answer(_ ask: () async throws -> (Data, URLResponse)) async throws -> Data {
@@ -242,7 +282,7 @@ public struct FrameClient: Sendable {
         throw FrameError(status: http.statusCode, code: try? JSONDecoder().decode(Problem.self, from: data).error.code)
     }
 
-    private func decode<T: Decodable>(_ data: Data) throws -> T {
+    private func decode<T: Decodable>(_ data: Data, as type: T.Type = T.self) throws -> T {
         let d = JSONDecoder()
         d.dateDecodingStrategy = .custom { decoder in
             // A date we cannot read must not hide the photo.
@@ -259,30 +299,45 @@ public struct FrameClient: Sendable {
     static func base64url(_ data: Data) -> String {
         data.base64EncodedString().replacing("+", with: "-").replacing("/", with: "_").replacing("=", with: "")
     }
+}
 
-    /// Follows the upload, and never carries the token to another address.
-    private final class Watcher: NSObject, URLSessionTaskDelegate {
-        let progress: @Sendable (Double) -> Void
-        init(_ progress: @escaping @Sendable (Double) -> Void) { self.progress = progress }
+/// Follows an upload, and never carries a token to another address.
+final class UploadWatcher: NSObject, URLSessionTaskDelegate {
+    private let progress: @Sendable (Double) -> Void
+    init(_ progress: @escaping @Sendable (Double) -> Void) { self.progress = progress }
 
-        func urlSession(_ session: URLSession, task: URLSessionTask, didSendBodyData: Int64, totalBytesSent: Int64, totalBytesExpectedToSend: Int64) {
-            if totalBytesExpectedToSend > 0 { progress(Double(totalBytesSent) / Double(totalBytesExpectedToSend)) }
-        }
-
-        func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection: HTTPURLResponse, newRequest: URLRequest) async -> URLRequest? { nil }
+    func urlSession(_ session: URLSession, task: URLSessionTask, didSendBodyData: Int64, totalBytesSent: Int64, totalBytesExpectedToSend: Int64) {
+        if totalBytesExpectedToSend > 0 { progress(Double(totalBytesSent) / Double(totalBytesExpectedToSend)) }
     }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection: HTTPURLResponse, newRequest: URLRequest) async -> URLRequest? { nil }
 }
 
 /// Sending at home, straight to the frame.
 public struct HomeRoute: SendRoute {
-    public let takesFullSize = true
-    /// The frame we joined, or nil when there is none.
-    private let frame: @Sendable () async -> FrameClient?
+    public let way = SendWay.home
 
-    public init(frame: @escaping @Sendable () async -> FrameClient?) { self.frame = frame }
+    public enum Frame: Sendable {
+        /// This phone has not joined one at home.
+        case none
+        /// We joined one, but have no token for it any more.
+        case forgotten
+        /// The phone has no Wi-Fi, so there is no need to ask.
+        case away
+        case at(FrameClient)
+    }
+    private let frame: @Sendable () async -> Frame
+
+    public init(frame: @escaping @Sendable () async -> Frame) { self.frame = frame }
 
     public func reach() async -> Reach {
-        guard let client = await frame() else { return .joinAgain }
+        let client: FrameClient
+        switch await frame() {
+        case .none: return .none
+        case .forgotten: return .joinAgain
+        case .away: return .notNow
+        case .at(let c): client = c
+        }
         do {
             _ = try await client.status()
             return .ready
@@ -294,17 +349,17 @@ public struct HomeRoute: SendRoute {
     }
 
     public func send(_ picture: OutgoingPicture, progress: @escaping @Sendable (Double) -> Void) async throws {
-        guard let client = await frame() else { throw SendError.joinAgain }
+        guard case .at(let client) = await frame() else { throw SendError.later }
         do {
             _ = try await client.send(picture, progress: progress)
         } catch let error as FrameError {
             switch error {
-            case .badToken: throw SendError.joinAgain
+            case .badToken: throw SendError.refused
             case .cardFull: throw SendError.stop(.cardFull)
             case .cardMissing: throw SendError.stop(.cardMissing)
             case .tooLarge: throw SendError.stop(.tooLarge)
             case .notShowable, .badRequest: throw SendError.stop(.refused)
-            case .noAnswer, .wrongCode, .codeChanged, .notFound, .other: throw SendError.later
+            default: throw SendError.later
             }
         }
     }

@@ -1,0 +1,6 @@
+// The id of the app, and the only place to change it. Apple wants every id in the world to be
+// different, so whoever builds the app for a phone needs one of their own.
+APP_ID = io.github.elreycra.sdphotoframe
+
+// Where the Share button puts photos for the app.
+APP_GROUP = group.$(APP_ID)

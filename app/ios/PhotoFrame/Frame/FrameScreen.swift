@@ -60,7 +60,9 @@ struct FrameScreen: View {
 
     var body: some View {
         Group {
-            if app.link.refused {
+            if app.link.joined == nil {
+                InviteOnly()
+            } else if app.link.refused {
                 ScrollView { JoinAgainNotice().padding(16) }
             } else if let client = app.link.client, let status = app.link.status {
                 content(client, status)
@@ -70,11 +72,11 @@ struct FrameScreen: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.wall)
-        .navigationTitle(app.link.joined?.name ?? "Frame")
+        .navigationTitle(app.link.joined?.name ?? "The frame")
         .navigationBarTitleDisplayMode(.inline)
         .task { await app.link.check() } // the last answer can be from before the last photo
         .toolbar {
-            ToolbarItem(placement: .primaryAction) { NavigationLink("Settings") { SettingsView() } }
+            if app.link.joined != nil { ToolbarItem(placement: .primaryAction) { NavigationLink("Settings") { SettingsView() } } }
         }
     }
 
@@ -92,9 +94,12 @@ struct FrameScreen: View {
     private func content(_ client: FrameClient, _ status: FrameStatus) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                let broken = status.card.condition != .ok
+                if broken { CardView(status: status) } // what needs attention comes first
                 Text("Which way is your frame turned?").font(.title3.bold())
                 TurnChoice(turning: turning)
-                CardView(status: status)
+                if !broken { CardView(status: status) }
+                AwayRow(state: status.mailbox?.state)
                 if library.photos.isEmpty {
                     Group {
                         if library.loaded || status.card.condition != .ok {
@@ -127,6 +132,51 @@ struct FrameScreen: View {
     }
 }
 
+/// For a phone that was invited and never joined at home. It can only send.
+private struct InviteOnly: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                Image(systemName: "photo.artframe").font(.largeTitle).accessibilityHidden(true)
+                Text("This phone can send photos to the frame. To see its photos and settings, join it at home with the 6 digits.")
+                    .multilineTextAlignment(.center)
+                if app.invites.refused { SendNotices() }
+                Button("Join at home") { app.sheet = .atHome }.buttonStyle(.largeMain)
+                LeaveButton(question: "Leave this frame?", yes: "Leave",
+                            after: "This phone forgets its invite. To send photos again you will need a new one, or the 6 digits on the frame.") { ask in
+                    Button("Leave this frame", action: ask).buttonStyle(.largeDelete)
+                }
+            }
+            .padding(24)
+        }
+    }
+}
+
+/// Asks before this phone forgets its frame. Not while photos are waiting for it.
+struct LeaveButton<Label: View>: View {
+    let question: String, yes: String, after: String
+    @ViewBuilder let label: (_ ask: @escaping () -> Void) -> Label
+    @Environment(AppModel.self) private var app
+    @State private var asking = false
+    @State private var waiting: String?
+
+    var body: some View {
+        label {
+            waiting = app.waitingPhotos
+            asking = waiting == nil
+        }
+        .alert(question, isPresented: $asking) {
+            Button(yes, role: .destructive) { app.leave() }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text(after) }
+        .alert("Not yet", isPresented: Binding { waiting != nil } set: { if !$0 { waiting = nil } }) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(waiting ?? "") }
+    }
+}
+
 private struct CardView: View {
     let status: FrameStatus
 
@@ -140,9 +190,9 @@ private struct CardView: View {
                     .accessibilityLabel("How full the card is")
                 Text("\(size(status.card.freeBytes)) of \(size(status.card.totalBytes)) free on the card")
             case .missing: problem("There is no card in the frame. Put one in to see and send photos.")
-            case .wrongFormat: problem("The card in the frame has to be prepared first. It must be formatted as FAT32.")
+            case .wrongFormat: problem("The card in your frame has to be prepared. Look at the frame's screen, it shows what to do.")
             case .unreadable: problem("The frame cannot read its card. Try taking it out and putting it back in.")
-            case .waitingForButton: problem("The frame is waiting for its button to be pressed before it erases the card.")
+            case .waitingForButton: problem("The frame asks on its screen whether it may erase the card.")
             case .erasing: problem("The frame is erasing its card.")
             }
             if let skipped = status.skipped, !skipped.isEmpty {

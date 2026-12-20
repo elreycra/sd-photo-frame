@@ -1,20 +1,27 @@
 import FrameKit
 import SwiftUI
 
-/// Finds the frame and swaps the 6 digits it shows for a token. Made for people who do not
-/// know what an address is, so it looks by itself and every problem says what to do next.
+/// Finds the frame and swaps the 6 digits it shows for a token, or takes an invite. Made for
+/// people who do not know what an address is, so it looks by itself and every problem says
+/// what to do next.
 struct JoinView: View {
-    var again = false
+    /// In a window over the app, and not the first screen.
+    private let over: Bool
     @Environment(AppModel.self) private var app
-    @Environment(\.dismiss) private var dismiss
-    @State private var steps = [Step.why]
+    @State private var steps: [Step]
     /// Goes straight on to the only frame there is, but only once. Back must stay possible.
     @State private var goesOn = true
     /// The frame this phone had before, when it joins again.
     @State private var before: String?
 
-    private enum Step: Hashable {
+    enum Step: Hashable {
         case why, look, digits(FrameAddress, name: String?), scan, turn, connected
+        case invite, scanInvite, ask(Invite), broken, connectedAway
+    }
+
+    init(over: Bool = false, first: Step = .why) {
+        self.over = over
+        _steps = State(initialValue: [first])
     }
 
     var body: some View {
@@ -22,7 +29,7 @@ struct JoinView: View {
             ScrollView {
                 VStack(spacing: 20) {
                     switch steps.last ?? .why {
-                    case .why: Why { steps.append(.look) }
+                    case .why: Why(next: { steps.append(.look) }, invited: { steps.append(.invite) })
                     case .look:
                         Look(goesOn: $goesOn, scan: { steps.append(.scan) }) { address, name in
                             // The person may have opened the camera in the meantime.
@@ -30,9 +37,14 @@ struct JoinView: View {
                         }
                     case .digits(let address, let name):
                         Digits(address: address, name: name, scan: { steps.append(.scan) }, joined: joined)
-                    case .scan: Scan(back: back, joined: joined)
+                    case .scan: Scan(what: .frame, back: back, joined: joined, invited: ask)
                     case .turn: Turn { steps = [.connected] }
-                    case .connected: Connected(again: again) { finish() }
+                    case .connected: Connected(again: over) { finish() }
+                    case .invite: InviteWays(scan: { steps.append(.scanInvite) }, found: ask)
+                    case .scanInvite: Scan(what: .invite, back: back, joined: joined, invited: ask)
+                    case .ask(let invite): InviteQuestion(invite: invite, yes: { steps = [.connectedAway] }, no: no)
+                    case .broken: BadInvite { steps = [.invite] }
+                    case .connectedAway: ConnectedAway(choose: !app.started) { finish() }
                     }
                 }
                 .padding(20)
@@ -43,7 +55,7 @@ struct JoinView: View {
             .background(Color.wall)
             .toolbar {
                 if steps.count > 1, !isJoined { ToolbarItem(placement: .topBarLeading) { Button("Back", action: back) } }
-                if again, !isJoined { ToolbarItem(placement: .topBarTrailing) { Button("Cancel") { dismiss() } } }
+                if over, !isJoined { ToolbarItem(placement: .topBarTrailing) { Button("Cancel") { app.sheet = nil } } }
             }
             .navigationBarTitleDisplayMode(.inline)
         }
@@ -51,7 +63,7 @@ struct JoinView: View {
         .onAppear { before = app.link.joined?.id }
     }
 
-    private var isJoined: Bool { steps.last == .turn || steps.last == .connected }
+    private var isJoined: Bool { [.turn, .connected, .connectedAway].contains(steps.last) }
 
     private func back() { if steps.count > 1 { steps.removeLast() } }
 
@@ -61,15 +73,18 @@ struct JoinView: View {
         app.queue.wake()
     }
 
-    private func finish() {
-        if again { dismiss() } else { app.start() }
-    }
+    private func ask(_ invite: Invite) { steps.append(.ask(invite)) }
+
+    /// Back to what was there before the invite.
+    private func no() { if over { app.sheet = nil } else { steps = [.why] } }
+
+    private func finish() { if over { app.closeSheet() } else { app.start() } }
 }
 
 // MARK: Why
 
 private struct Why: View {
-    let next: () -> Void
+    let next: () -> Void, invited: () -> Void
 
     var body: some View {
         FrameView(way: .landscape) { _ in
@@ -81,6 +96,7 @@ private struct Why: View {
         Text("The app sends photos to your frame over your home Wi-Fi, so your phone will ask if it may use the local network. Please choose Allow.")
             .multilineTextAlignment(.center)
         Button("Look for my frame", action: next).buttonStyle(.largeMain)
+        Button("I have an invite", action: invited).buttonStyle(.large)
     }
 }
 
@@ -263,7 +279,7 @@ private struct Digits: View {
         tried = code
         Task {
             do {
-                try await app.link.join(address, code: code)
+                try await app.join(address, code: code)
                 joined()
             } catch FrameError.wrongCode {
                 fail("Those are not the digits on the frame. Please look again.")
@@ -286,6 +302,7 @@ private struct Digits: View {
 /// What went wrong while joining, apart from the digits. Never with an address in it.
 private enum JoinProblem {
     static func text(_ error: Error) -> String {
+        if let waiting = error as? AppModel.PhotosWaiting { return waiting.text }
         if error as? FrameError == .noAnswer { return "Your frame does not answer. Is it on, and is this phone on the same Wi-Fi?" }
         return "Something went wrong. Switch the frame off and on, then try again."
     }
@@ -294,7 +311,8 @@ private enum JoinProblem {
 // MARK: Scan
 
 /// Always there next to typing. When the camera cannot be used it says so once, and typing goes on.
-private struct ScanButton: View {
+struct ScanButton: View {
+    var title = "Scan the code on the frame"
     /// What to do without a camera.
     let instead: String
     let scan: () -> Void
@@ -302,16 +320,21 @@ private struct ScanButton: View {
 
     var body: some View {
         Button { if CodeCamera.access == .no { app.noCamera = true } else { scan() } } label: {
-            Label("Scan the code on the frame", systemImage: "qrcode.viewfinder")
+            Label(title, systemImage: "qrcode.viewfinder")
         }
         .buttonStyle(.large)
         if app.noCamera { Notice(text: "The app can't use the camera. \(instead)") }
     }
 }
 
+/// Takes the code on a frame as well as an invite, so nobody has to know which is which.
 private struct Scan: View {
+    enum What { case frame, invite }
+    /// What the person went looking for. Only the words depend on it.
+    let what: What
     let back: () -> Void
     let joined: () -> Void
+    let invited: (Invite) -> Void
     @Environment(AppModel.self) private var app
     @State private var on = CodeCamera.access == .yes
     @State private var problem: String?
@@ -323,18 +346,18 @@ private struct Scan: View {
 
     var body: some View {
         Group {
-            Text("Scan the code on your frame").font(.title.bold()).multilineTextAlignment(.center)
+            Text(what == .frame ? "Scan the code on your frame" : "Scan the code").font(.title.bold()).multilineTextAlignment(.center)
             if on {
                 camera
                     .frame(height: 320)
                     .clipShape(.rect(cornerRadius: 14))
                     .overlay { if busy { ProgressView().controlSize(.large).tint(.white) } }
                     .accessibilityLabel("Camera")
-                if let problem { Notice(text: problem, icon: "exclamationmark.triangle") } else { Text("Hold the phone in front of your frame.").multilineTextAlignment(.center) }
+                if let problem { Notice(text: problem, icon: "exclamationmark.triangle") } else { Text(what == .frame ? "Hold the phone in front of your frame." : "Hold the phone in front of the code.").multilineTextAlignment(.center) }
                 if let unanswered, !busy { Button("Try again") { join(unanswered) }.buttonStyle(.largeMain) }
-                Button("Type the digits instead", action: back).buttonStyle(.large)
+                Button(what == .frame ? "Type the digits instead" : "Paste the link instead", action: back).buttonStyle(.large)
             } else {
-                Text("The camera is used only to scan the code on your frame.").multilineTextAlignment(.center)
+                Text(what == .frame ? "The camera is used only to scan the code on your frame." : "The camera is used only to scan the code of your invite.").multilineTextAlignment(.center)
                 Button("Continue") { Task { if await CodeCamera.ask() { on = true } else { giveUp() } } }.buttonStyle(.largeMain)
             }
         }
@@ -362,7 +385,8 @@ private struct Scan: View {
         guard !busy, text != last else { return }
         last = text
         unanswered = nil
-        guard let code = ScannedCode(text) else { return problem = "That is not the code on the frame." }
+        if let invite = Invite(text) { return invited(invite) }
+        guard let code = ScannedCode(text) else { return problem = what == .frame ? "That is not the code on the frame." : InviteWords.notForScan }
         join(code)
     }
 
@@ -371,7 +395,7 @@ private struct Scan: View {
         problem = nil
         Task {
             do {
-                try await app.link.join(await app.link.finder.address(for: code.address), code: code.digits)
+                try await app.join(await app.link.finder.address(for: code.address), code: code.digits)
                 joined()
             } catch FrameError.wrongCode, FrameError.codeChanged {
                 problem = "The frame shows a new code now. Scan it again."
@@ -409,6 +433,6 @@ private struct Connected: View {
         Image(systemName: "checkmark.circle.fill").font(.system(size: 72)).foregroundStyle(Color.accentColor).padding(.top, 40).accessibilityHidden(true)
         Text("You're connected to \(app.link.joined?.name ?? "your frame")").font(.title.bold()).multilineTextAlignment(.center)
         if again, !app.queue.waiting.isEmpty { Text("The photos that were waiting go to the frame now.").multilineTextAlignment(.center) }
-        Button(again ? "Done" : "Choose photos", action: next).buttonStyle(.largeMain)
+        Button(again ? "Done" : app.sharedPhotos > 0 ? "Show my photos" : "Choose photos", action: next).buttonStyle(.largeMain)
     }
 }

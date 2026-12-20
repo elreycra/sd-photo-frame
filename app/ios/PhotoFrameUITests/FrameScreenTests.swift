@@ -71,8 +71,13 @@ final class FrameScreenTests: PhoneTest {
 
     /// Everything can still be reached with the largest text there is.
     func testVeryLargeText() async throws {
+        _ = try await ownerConnectsTheMailbox()
         start(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         picture("large join")
+        press("I have an invite")
+        see(app.buttons["Scan the code"])
+        picture("large invite ways")
+        press("Back")
         join()
         picture("large connected")
         pick([1])
@@ -96,7 +101,29 @@ final class FrameScreenTests: PhoneTest {
         press("Photos on the frame")
         see(app.buttons["Landscape, chosen"])
         picture("large frame")
-        bring(app.buttons["Photo 1"])
+        bring(text("Sending from away"))
+        text("Sending from away").tap()
+        see(app.buttons["Share the invite"], 20)
+        picture("large mailbox on")
+        bring(app.buttons["Turn off"])
+        press("Share the invite")
+        see(app.buttons["Continue"])
+        picture("large question")
+    }
+
+    /// The frame prepares a card on its own screen. The app only says where to look.
+    func testACardToPrepare() async throws {
+        start()
+        join()
+        skipThePhotos()
+        try await trouble(["cardState": "wrong_format"])
+        press("Photos on the frame")
+        let words = text("The card in your frame has to be prepared. Look at the frame's screen, it shows what to do.")
+        see(words, 20)
+        XCTAssertLessThan(words.frame.minY, text("Which way is your frame turned?").frame.minY, "what needs attention comes first")
+        picture("card to prepare")
+        try await trouble(["cardState": "ok"])
+        see(text("free on the card"), 20)
     }
 
     private func start(_ more: [String]) { start(fresh: true, more) }

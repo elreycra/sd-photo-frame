@@ -9,7 +9,8 @@
 # a normal phone on the newest system, and the smallest phone on the oldest one.
 # KEEP_PHONES=1 uses two that stay, which makes the next run much quicker.
 #
-# Two runs on one Mac do not disturb each other: the second waits before it starts on the screens.
+# Only one run at a time uses simulators on this Mac. The Android app's tests take the same lock,
+# because a simulator and an emulator together are too much. The second one waits.
 set -euo pipefail
 cd "$(dirname "$0")"
 what=${1:-all}
@@ -45,25 +46,31 @@ for r, phone in new[-1:] + old[:1]:
     print(r["identifier"], phone)')
 [ -n "$runtimes" ] || { echo "No iOS simulator of version 17 or later is installed."; exit 1; }
 
-# Held until this script ends, also when it is stopped. The programs below get 9>&-, so that
-# none of them can hold it longer.
-exec 9> "${TMPDIR:-/tmp}/photoframe-screens.lock"
-if ! python3 -c 'import fcntl; fcntl.flock(9, fcntl.LOCK_EX | fcntl.LOCK_NB)' 2>/dev/null; then
-  echo "-- Another run is testing screens on this Mac. Waiting until it is done"
-  python3 -c 'import fcntl; fcntl.flock(9, fcntl.LOCK_EX)'
-fi
+# Both locks are held until this script ends, also when it is stopped. The programs below get
+# 8>&- 9>&-, so that none of them can hold one longer.
+hold() {
+  python3 -c "import fcntl; fcntl.flock($1, fcntl.LOCK_EX | fcntl.LOCK_NB)" 2>/dev/null && return
+  echo "-- Another run is $2. Waiting until it is done"
+  python3 -c "import fcntl; fcntl.flock($1, fcntl.LOCK_EX)"
+}
+mkdir -p DerivedData
+exec 8> DerivedData/run.lock
+hold 8 "using the app built in this folder"
 
 echo "-- Building the app"
 xcodebuild build-for-testing -project PhotoFrame.xcodeproj -scheme PhotoFrame -destination 'generic/platform=iOS Simulator' \
-  -derivedDataPath DerivedData > "$out/build.txt" 2>&1 9>&- || { grep -E "error" "$out/build.txt" | sort -u | head -20; exit 1; }
+  -derivedDataPath DerivedData > "$out/build.txt" 2>&1 8>&- || { grep -E "error" "$out/build.txt" | sort -u | head -20; exit 1; }
+
+exec 9> "$(getconf DARWIN_USER_TEMP_DIR)photoframe-screens.lock"
+hold 9 "testing screens on this Mac"
 
 echo "-- Screens"
 # Two phones at a time. More would be quicker, but starting new simulators is heavy work
 # and slowed down everything else on this Mac.
-jobs=() ; n=0
+jobs=() ; n=0 ; password="only for these tests"
 # The first phone also tries to find its frame by itself, so that one is announced. Not when
 # somebody else's fake frame is announced too, because then the app rightly asks which one.
-dns-sd -B _photoframe._tcp local > "$out/announced.txt" 2>&1 9>&- & browsing=$!
+dns-sd -B _photoframe._tcp local > "$out/announced.txt" 2>&1 8>&- 9>&- & browsing=$!
 sleep 3 ; kill $browsing ; wait $browsing 2>/dev/null || true
 alone=1
 if grep -q " Add " "$out/announced.txt"; then alone=0 ; echo "   Another fake frame is announced, so finding one by itself is NOT tested. Stop it and run this again."; fi
@@ -81,13 +88,16 @@ while read -r runtime type; do
   mkdir -p "$out/frame-$n"
   quiet=--no-announce
   if [ $n = 1 ] && [ $alone = 1 ]; then quiet= ; fi
-  python3 ../fake-frame/fake_frame.py --port 0 $quiet --code 123456 --card "$out/frame-$n/card" > "$out/frame-$n.txt" 2>&1 9>&- &
+  python3 ../fake-frame/fake_frame.py --port 0 $quiet --code 123456 --card "$out/frame-$n/card" \
+    --mailbox 0 --mailbox-password "$password" --check-every 3600 > "$out/frame-$n.txt" 2>&1 8>&- 9>&- &
   running+=($!)
-  for _ in $(seq 50); do grep -q ready "$out/frame-$n.txt" && break; sleep 0.1; done
+  for _ in $(seq 50); do grep -q "Its password" "$out/frame-$n.txt" && break; sleep 0.1; done
   port=$(sed -n 's/^Fake frame ready at .*://p' "$out/frame-$n.txt")
-  xcrun simctl bootstatus "$phone" -b > /dev/null 9>&-
-  TEST_RUNNER_FRAME_ANNOUNCED=$([ -z "$quiet" ] && echo 1 || echo 0) TEST_RUNNER_FRAME_PORT=$port xcodebuild test-without-building -project PhotoFrame.xcodeproj -scheme PhotoFrame -destination "id=$phone" \
-    -derivedDataPath DerivedData -collect-test-diagnostics never -resultBundlePath "$out/screens-$n.xcresult" > "$out/screens-$n.txt" 2>&1 9>&- &
+  mailbox=$(sed -nE 's/^Fake mailbox ready at http:..[0-9.]+:([0-9]+),.*/\1/p' "$out/frame-$n.txt")
+  xcrun simctl bootstatus "$phone" -b > /dev/null 8>&- 9>&-
+  TEST_RUNNER_FRAME_ANNOUNCED=$([ -z "$quiet" ] && echo 1 || echo 0) TEST_RUNNER_FRAME_PORT=$port TEST_RUNNER_MAILBOX_PORT=$mailbox TEST_RUNNER_MAILBOX_PASSWORD="$password" \
+    xcodebuild test-without-building -project PhotoFrame.xcodeproj -scheme PhotoFrame -destination "id=$phone" \
+    -derivedDataPath DerivedData -collect-test-diagnostics never -resultBundlePath "$out/screens-$n.xcresult" > "$out/screens-$n.txt" 2>&1 8>&- 9>&- &
   jobs+=($!)
   echo "   $n: ${type##*.} on ${runtime##*.}"
 done <<< "$runtimes"

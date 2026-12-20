@@ -164,7 +164,7 @@ final class FrameTests: XCTestCase {
         let frame = try FakeFrame(), folder = FileManager.default.temporaryDirectory.appending(path: "queue-\(UUID())")
         defer { try? FileManager.default.removeItem(at: folder) }
         let connection = Connection(try await frame.join())
-        let q = SendQueue(store: try QueueStore(folder: folder), routes: [HomeRoute { await connection.client }],
+        let q = SendQueue(store: try QueueStore(folder: folder), routes: [HomeRoute { .at(await connection.client) }],
                           sleep: { _ in try? await Task.sleep(for: .milliseconds(20)) })
         for type in [UTType.heic, .jpeg, .png] {
             let url = TestPhoto.file(PixelSize(1200, 900), rotation: 6, type: type)
@@ -250,7 +250,7 @@ final class ScanTests: XCTestCase {
     }
 }
 
-private actor Connection {
+actor Connection {
     private(set) var client: FrameClient
     init(_ c: FrameClient) { client = c }
     func set(_ c: FrameClient) { client = c }

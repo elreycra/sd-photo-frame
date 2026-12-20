@@ -9,7 +9,6 @@ struct SettingsView: View {
     @State private var failed = false
     /// The frame has never heard of this phone's time zone.
     @State private var strangeZone = false
-    @State private var leaving = false
 
     var body: some View {
         Form {
@@ -24,7 +23,9 @@ struct SettingsView: View {
                 ProgressView().frame(maxWidth: .infinity)
             }
             Section {
-                Button("Disconnect this phone", role: .destructive) { leaving = true }.frame(minHeight: Size.touch)
+                LeaveButton(question: "Disconnect this phone from the frame?", yes: "Disconnect", after: "To send photos again you will need the 6 digits on the frame.") { ask in
+                    Button("Disconnect this phone", role: .destructive, action: ask).frame(minHeight: Size.touch)
+                }
             } footer: {
                 Text("The photos on the frame stay there.").font(.body)
             }
@@ -40,14 +41,6 @@ struct SettingsView: View {
         .onDisappear { // a change made just before leaving
             guard let now, now != saved else { return }
             Task { await save(now) }
-        }
-        .confirmationDialog("Disconnect this phone from the frame?", isPresented: $leaving, titleVisibility: .visible) {
-            Button("Disconnect", role: .destructive) {
-                app.leave()
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("To send photos again you will need the 6 digits on the frame.")
         }
     }
 
