@@ -11,7 +11,7 @@ An edit is a small list of numbers. The photo itself is never touched until the 
 | `turns` | Quarter turns clockwise, 0 to 3 |
 | `tilt` | Straightening in degrees, -20 to 20. Positive turns the photo clockwise |
 | `shape` | `fill` (the frame's shape), `whole` (the whole photo) or `free` (any shape) |
-| `way` | `landscape` or `portrait`, how the frame in the preview hangs |
+| `way` | `landscape` or `portrait`, which way the frame in the preview is turned. `hangs` in the frame's settings is the same thing for the real one |
 | `box` | The part of the photo to keep: centre `cx, cy` and size `w, h`, as fractions of the photo after its quarter turns |
 | `light` | `brightness`, `contrast`, `colour`, each -100 to 100 |
 

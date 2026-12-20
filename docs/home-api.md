@@ -47,7 +47,7 @@ mDNS service `_photoframe._tcp`, host `photoframe.local`. TXT records: `id` (the
 
 - `card.state`: `ok`, `missing`, `wrong_format` (not FAT32), `unreadable`, `waiting_for_button`, `erasing`. Sizes are 0 when there is no usable card.
 - `skipped[].why`: `heic`, `png`, `other_type`, `damaged`, `unsupported_jpeg`, `too_large`, `name_too_long`, `unreadable`. Show an unknown one as "other".
-- `display.width` and `height` never swap. `hangs` says how the frame hangs.
+- `display.width` and `height` never swap. `hangs` says how the frame hangs or stands, `landscape` or `portrait`.
 
 ## `GET /api/v1/photos?after=<id>&limit=100`
 
@@ -83,6 +83,8 @@ Body: the JPEG, with `Content-Type: image/jpeg` and `Content-Length`. `X-Photo-M
 ```
 
 `PUT` takes any part of this and leaves the rest alone. The answer is always all settings. `seconds` is 5 to 86400, `order` is `shuffled` or `in_order`, `brightness` is 1 to 100. A wrong value gives `bad_request` and changes nothing. The app fills in `timeZone` from the phone.
+
+Changing `hangs` turns the picture on the frame right away, without a restart, and `status` shows the new value in its next answer. In portrait the USB-C side always points down, so two choices are enough.
 
 ## Not needed in the apps yet
 

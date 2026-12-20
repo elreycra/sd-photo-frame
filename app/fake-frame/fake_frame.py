@@ -577,7 +577,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, "text/html; charset=utf-8", fake_page(f).encode())
         if (method, path) == ("GET", "/fake/state"):
             with f.lock:
-                return self.send_json(200, {"code": f.code, "link": f.link(), "trouble": f.trouble, "cardState": f.card_state, "log": f.log,
+                return self.send_json(200, {"code": f.code, "link": f.link(), "hangs": f.settings["hangs"], "trouble": f.trouble, "cardState": f.card_state, "log": f.log,
                                             "photos": [p["id"] for p in f.ordered()]})
         if (method, path) == ("GET", "/fake/photo"):
             return self.send_photo(query.get("id", [""])[0], False)
@@ -663,7 +663,7 @@ def fake_page(f):
 .screen{{width:{w}px;height:{h}px;background:#000;max-width:100%}}img{{width:100%;height:100%;object-fit:contain;display:block}}
 figure{{margin:0 0 24px}}button{{font:inherit;padding:8px 12px;margin:0 6px 8px 0}}b.code{{font-size:40px;letter-spacing:.15em}}pre{{white-space:pre-wrap}}</style>
 <h1>{html.escape(f.settings["name"])}</h1><p>Code to join: <b class=code>{f.code}</b></p><p>{qr.svg(f.link())}<br>{html.escape(f.link())}</p>
-<p>Card: {f.card_state}, {len(f.photos)} photos. Now: {html.escape(json.dumps(f.trouble))}</p>
+<p>Turned to <b>{f.settings["hangs"]}</b>. Card: {f.card_state}, {len(f.photos)} photos. Now: {html.escape(json.dumps(f.trouble))}</p>
 <h2>Cause trouble</h2><p>
 {button("Frame off", {"offline": True})}{button("Frame on", {"offline": False})}{button("Slow Wi-Fi", {"bytesPerSecond": 300000})}{button("Normal Wi-Fi", {"bytesPerSecond": 0})}
 {button("Drop the next photo", {"dropNext": 1})}{button("Lose the next answer", {"loseAnswer": 1})}{button("Card full", {"freeBytes": 1000})}{button("Card not full", {"freeBytes": None})}
@@ -671,7 +671,9 @@ figure{{margin:0 0 24px}}button{{font:inherit;padding:8px 12px;margin:0 6px 8px 
 <button onclick='go("/fake/button",{{}})'>Press the button on the frame</button></p>
 <h2>On the screen, newest first</h2>{pictures or "<p>No photos yet."}
 <h2>Log</h2><pre>{html.escape(chr(10).join(reversed(f.log)))}</pre>
-<script>async function go(u,b){{await fetch(u,{{method:"POST",headers:{{"Content-Type":"application/json"}},body:JSON.stringify(b)}});location.reload()}}</script>"""
+<script>async function go(u,b){{await fetch(u,{{method:"POST",headers:{{"Content-Type":"application/json"}},body:JSON.stringify(b)}});location.reload()}}
+// Follows the frame by itself, so that a change made in the app shows at once.
+let seen;setInterval(async()=>{{try{{const s=await(await fetch("/fake/state")).text();if(seen&&s!==seen)location.reload();seen=s}}catch{{}}}},1000)</script>"""
 
 
 # --- Start ----------------------------------------------------------------------
