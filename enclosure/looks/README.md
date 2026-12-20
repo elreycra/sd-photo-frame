@@ -1,6 +1,8 @@
 # Three looks, landscape and portrait
 
-**These are sketches. Nothing has been printed or built, and no look has been chosen yet.** They show the outside, the main sizes and how the stand works. Ribs, catches and cable guides come after a look is chosen.
+**The owner chose Classic on 2026-12-20.** The other two stay here as ideas for later styles. The stand is not decided yet.
+
+**These are sketches. Nothing has been printed or built.** They show the outside, the main sizes and how the stand works. Ribs, catches and cable guides are not drawn yet.
 
 ![Three looks, both ways up](all-three.jpg)
 

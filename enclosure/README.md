@@ -2,7 +2,7 @@
 
 **Goal:** a picture frame for the screen that anyone can print and put together with one screwdriver. See [decision 6](../docs/decisions/0006-printed-kit.md).
 
-**State:** choosing between [three looks and two stands](looks/README.md), all for landscape and portrait. Only sketches so far, nothing has been printed yet.
+**State:** the owner chose the [Classic look](looks/README.md#classic) on 2026-12-20. The stand is still open: a [leg that turns or one that is pulled out](looks/README.md#turning-the-stand). Only sketches so far, nothing has been printed yet.
 
 ## Parts
 
@@ -12,7 +12,7 @@
 
 ## Order of work
 
-1. Choose a look
+1. Choose a look. Done: Classic
 2. Draw the chosen one in full, with every size as a named parameter
 3. Print it, fit the real screen and board, and improve it
 4. Offer more than one style
