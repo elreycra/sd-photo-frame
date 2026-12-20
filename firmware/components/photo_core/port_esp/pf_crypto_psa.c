@@ -1,7 +1,7 @@
 /* pf_crypto.h for the frame, with the PSA functions that ESP-IDF 5.5 and 6.x
  * both have. ESP-IDF sends AES and SHA to the chip's own hardware.
  *
- * NOT COMPILED YET: ESP-IDF was not installed when this was written. */
+ * Builds with ESP-IDF v6.0.3. NOT RUN ON A BOARD YET. */
 #include "pf_crypto.h"
 
 #include <stdlib.h>

@@ -14,6 +14,7 @@
 
 #include "pf_err.h"
 #include "pf_fs.h"
+#include "pf_view.h"
 
 /* A rectangle on the screen as the viewer sees it. */
 typedef struct {
@@ -27,14 +28,12 @@ typedef struct {
 pf_box pf_place(uint16_t width, uint16_t height, uint16_t screen_width, uint16_t screen_height);
 
 typedef struct {
-    /* The screen as the viewer sees it: 1280 x 800, or 800 x 1280 for a frame
-     * that hangs portrait. */
-    uint16_t screen_width, screen_height;
-    /* Clockwise degrees from the viewer to the panel: 0, 90, 180, 270.
-     * See PF_LCD_ROTATION_... in the board file. */
-    uint16_t panel_rotation;
+    pf_view view;
     /* Limit for multi-pass pictures, the same number the library was given. */
     size_t memory_limit;
+    /* Asked many times while decoding. true gives up at once. May be NULL. */
+    bool (*stop)(void *ctx);
+    void *stop_ctx;
 } pf_decode_options;
 
 typedef struct {
@@ -45,12 +44,12 @@ typedef struct {
     long warnings;           /* small faults that libjpeg-turbo worked around */
 } pf_decode_result;
 
-/* Fills out with screen_width * screen_height pixels, RGB565 in the byte order
- * of the CPU, rows packed without gaps, already turned for the panel. At 90 and
- * 270 degrees a row is therefore screen_height pixels long. After an error, or
- * if cut_off is set, out holds an unfinished picture.
+/* Fills out with view.width * view.height pixels, RGB565 in the byte order of
+ * the CPU, rows packed without gaps, already turned for the panel. At 90 and
+ * 270 degrees a row is therefore view.height pixels long. After an error, or if
+ * cut_off is set, out holds an unfinished picture.
  *
  * PF_ERR_NOT_SHOWABLE: not a JPEG we can decode. PF_ERR_TOO_LARGE: needs more
- * than memory_limit. PF_ERR_IO: the card failed. */
+ * than memory_limit. PF_ERR_IO: the card failed. PF_ERR_STOPPED: stop said so. */
 pf_err pf_decode_jpeg(const pf_source *src, const pf_decode_options *options,
                       uint16_t *out, pf_decode_result *result);

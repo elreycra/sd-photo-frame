@@ -1,0 +1,21 @@
+dependencies:
+  espressif/libjpeg-turbo:
+    component_hash: a146e0e06b3a978454804dfa34bc4dfc0165bdf80ad33ca358a3a7f393745a0e
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=5.0.0'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 3.2.0~1
+  idf:
+    source:
+      type: idf
+    version: 6.0.3
+direct_dependencies:
+- espressif/libjpeg-turbo
+- idf
+manifest_hash: 7688a065fcb009d100bfa21476b90d6b79688fac38cd2b0b71f9e2d8d1e342ad
+target: esp32p4
+version: 3.0.0

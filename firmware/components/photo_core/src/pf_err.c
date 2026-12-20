@@ -13,6 +13,7 @@ const char *pf_err_name(pf_err err)
     case PF_ERR_INCOMPLETE: return "incomplete";
     case PF_ERR_NOT_SHOWABLE: return "not_showable";
     case PF_ERR_TOO_LARGE: return "too_large";
+    case PF_ERR_STOPPED: return "stopped";
     case PF_ERR_TOO_SHORT: return "too_short";
     case PF_ERR_BAD_VERSION: return "bad_version";
     case PF_ERR_AUTH: return "auth_failed";

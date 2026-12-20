@@ -1,10 +1,35 @@
-/* NOT COMPILED YET, see README.md. */
+/* Builds with ESP-IDF v6.0.3. NOT RUN ON A BOARD YET. */
 #include "card.h"
 
 #include "board.h"
 #include "driver/sdmmc_host.h"
 #include "esp_vfs_fat.h"
+#include "sd_protocol_defs.h"
 #include "sd_pwr_ctrl_by_on_chip_ldo.h"
+
+/* The card and the Wi-Fi chip share one controller. Its interrupt handler looks
+ * up the slot that was used last, even when that slot is gone. After a failed
+ * mount that is the card's, and the next sign of life from the Wi-Fi chip then
+ * crashes the frame on ESP-IDF v6.0.3. Newer versions do not crash, but throw
+ * that sign away, and Wi-Fi may wait for it for ever.
+ *
+ * So use the Wi-Fi chip's slot once before letting go of the card's. This only
+ * reads a version number, and it does not matter whether the chip answers.
+ * ../test/sdmmc tries it with ESP-IDF's own driver. */
+static esp_err_t let_go_of_slot(int slot)
+{
+    sdmmc_host_state_t host = { 0 };
+    sdmmc_host_get_state(&host);
+    if (host.num_of_init_slots > 1) {
+        sdmmc_command_t read_version = {
+            .opcode = SD_IO_RW_DIRECT,
+            .flags = SCF_CMD_AC | SCF_RSP_R5,
+            .timeout_ms = 1000,
+        };
+        sdmmc_host_do_transaction(PF_C6_SLOT, &read_version);
+    }
+    return sdmmc_host_deinit_slot(slot);
+}
 
 esp_err_t pf_card_mount(sdmmc_card_t **card)
 {
@@ -19,6 +44,7 @@ esp_err_t pf_card_mount(sdmmc_card_t **card)
     host.slot = PF_SD_SLOT;
     host.max_freq_khz = PF_SD_MAX_FREQ_KHZ;
     host.pwr_ctrl_handle = power;
+    host.deinit_p = let_go_of_slot;  /* used by a failed mount and by unmount */
 
     sdmmc_slot_config_t slot = SDMMC_SLOT_CONFIG_DEFAULT();
     slot.width = PF_SD_BUS_WIDTH;
@@ -34,4 +60,9 @@ esp_err_t pf_card_mount(sdmmc_card_t **card)
         .max_files = 8,
     };
     return esp_vfs_fat_sdmmc_mount(PF_CARD_MOUNT, &host, &slot, &mount, card);
+}
+
+void pf_card_unmount(sdmmc_card_t *card)
+{
+    esp_vfs_fat_sdcard_unmount(PF_CARD_MOUNT, card);
 }

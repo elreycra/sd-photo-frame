@@ -1,0 +1,35 @@
+/* The ESP32-P4's card controller in memory, with a card on slot 0 and the Wi-Fi
+ * chip on slot 1, under ESP-IDF's own driver.
+ *
+ * Wi-Fi can do something at every moment at which the driver talks to the
+ * controller, waits, or leaves a part that may not be interrupted. It does what
+ * Espressif's ESP-Hosted does: sleep until the chip's interrupt, without a time
+ * limit, then fetch the data.
+ *
+ * Not copied: a controller that stays stuck after a broken off transfer. ESP-IDF
+ * v6.0.3 does not recover from that, see ../../docs/wifi-and-card.md. */
+#pragma once
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#define CARD_SECTORS (70 * 1024)
+
+/* The card. NULL is an empty slot. */
+extern uint8_t *card_in_slot;
+/* Pull the card out at this moment, 0 for never. */
+extern long pull_at;
+extern long card_writes;
+
+/* The Wi-Fi chip speaks up at this moment, and then every so many moments.
+ * 0 for never. */
+extern long speak_at, speak_every;
+extern bool wifi_sends;  /* the frame sends whenever it can */
+
+extern long moments;     /* since pretend_reset */
+extern long wifi_spoken, wifi_fetched, wifi_sent, wifi_errors, wrong_clock;
+
+void pretend_reset(void);
+bool wifi_start(void);
+/* Wi-Fi still works in both directions and did not miss anything. */
+bool wifi_alive(void);
