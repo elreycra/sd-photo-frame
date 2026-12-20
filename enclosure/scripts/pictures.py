@@ -3,7 +3,7 @@
   blender -b --factory-startup --python pictures.py -- PARTS PHOTO OUT [name ...]
 
 PARTS  folder from export.for_pictures(), made inside Fusion
-PHOTO  folder from sample_photo.py
+PHOTO  folder from sample_photo.py, plus hello.png, a copy of firmware/docs/screens/hello-landscape.png
 OUT    where the PNG files go. Names are the functions marked @picture
 Millimetres and axes as in ../params.py. These are drawings, nothing here is a photo.
 """
@@ -280,7 +280,7 @@ def screen(at=None):
     return out
 
 
-def photo(way, at):
+def photo(way, at, file=None, glow=1.15):
     """The picture on the screen, seen from the front."""
     w, h = P.PICTURE_W / 2, P.PICTURE_H / 2
     me = bpy.data.meshes.new("Photo")
@@ -293,10 +293,10 @@ def photo(way, at):
     m.use_nodes = True
     t, b = m.node_tree, m.node_tree.nodes["Principled BSDF"]
     im = t.nodes.new("ShaderNodeTexImage")
-    im.image = bpy.data.images.load(str(PHOTO / f"{way}.png"))
+    im.image = bpy.data.images.load(str(PHOTO / f"{file or way}.png"))
     b.inputs["Base Color"].default_value, b.inputs["Roughness"].default_value = (0.01, 0.01, 0.01, 1), 0.12
     t.links.new(im.outputs[0], b.inputs["Emission Color"])
-    b.inputs["Emission Strength"].default_value = 1.15
+    b.inputs["Emission Strength"].default_value = glow
     me.materials.append(m)
     o = bpy.data.objects.new("Photo", me)
     o.matrix_world = at
@@ -344,7 +344,7 @@ def frame(way, at=None, leg=True, cable=True, card=True, with_photo=True, leg_an
 
 # --- Building steps -----------------------------------------------------------------------
 @picture
-def step_01_disc():
+def step_1():
     """The disc snaps into the right half of the back, from the inside."""
     bench((48, 4, 12), (-0.15, -0.85, 1.0), 590)
     flip = Matrix.Translation((0.9, 0, 0)) @ Matrix.Rotation(math.pi, 4, "Y")        # lies on its outside
@@ -356,17 +356,17 @@ def step_01_disc():
 
 
 @picture
-def step_02_tray():
+def step_2():
     """The tray slides into the bottom rail from the inner side."""
     bench((4, -66, 5), (0.10, -0.60, 1.0), 640)
     part("Rail bottom")
     part("Board tray", shift(y=44), CREAM)
     for x in (-2, 52):
-        arrow([(x, -20, 8), (x, -54, 8)], 4.5)
+        arrow([(x, -16, 24), (x, -56, 24)], 4.5)
 
 
 @picture
-def step_03_screen():
+def step_3():
     """Both long rails lie face down, a little too far apart. The screen goes in, then push them together."""
     bench((0, -6, 12), (0.10, -0.62, 1.0), 960)
     part("Rail top", shift(y=9))
@@ -380,7 +380,7 @@ def step_03_screen():
 
 
 @picture
-def step_04_sides():
+def step_4():
     """The side rails slide in. Their tongues go into the long rails."""
     bench((0, -2, 0), far=990)
     part("Rail top")
@@ -413,7 +413,7 @@ def wires(angle):
 
 
 @picture
-def step_05_cables():
+def step_5():
     """Both cables are plugged in. The board goes into its tray at a slant, then folds down."""
     bench((24, -44, 14), (-0.62, -0.42, 0.80), 600)
     for n in RAILS:
@@ -426,7 +426,7 @@ def step_05_cables():
 
 
 @picture
-def step_06_back():
+def step_6():
     """Both halves of the back, then seven equal screws."""
     bench((0, 2, 26), far=880)
     for n in RAILS:
@@ -443,7 +443,7 @@ def step_06_back():
 
 
 @picture
-def step_07_card():
+def step_7():
     """Card and USB-C cable go into the open corner."""
     bench((66, -72, 14), (0.30, -0.50, 1.0), 470)
     frame("landscape", Matrix(), leg=False, cable=False, card=False, with_photo=False)
@@ -460,7 +460,7 @@ def step_07_card():
 
 
 @picture
-def step_08_leg():
+def step_8():
     """The hooks of the leg go into the two windows, then push it up until it clicks."""
     bench((25, 6, 50), (1.0, -0.72, 0.62), 760)
     frame("landscape", Matrix(), leg=False, cable=False, card=True, with_photo=False)
@@ -470,7 +470,22 @@ def step_08_leg():
 
 
 @picture
-def step_09_turn():
+def step_9():
+    """Standing on the table and switched on."""
+    bench((0, 0, 0), (0, -1, 1), 980)
+    for o in list(bpy.data.objects):        # the table is at height 0 here, because the frame stands
+        if o.type == "MESH":
+            o.location.z = 0
+        elif o.type == "CAMERA":
+            bpy.data.objects.remove(o)
+    light((-300, -900, 500), (0, 0, 90), 500, 60, (1.0, 0.98, 0.95))
+    camera((-300, -900, 330), (-6, 10, 92), 62)
+    frame("landscape", with_photo=False)
+    photo("landscape", upright("landscape"), "hello", 0.62)
+
+
+@picture
+def turn_leg():
     """Lift the frame and turn the leg a quarter, until it clicks again."""
     bench((6, 4, 24), (0.22, -0.62, 1.0), 800)
     frame("landscape", Matrix(), cable=False, with_photo=False, leg_angle=0)

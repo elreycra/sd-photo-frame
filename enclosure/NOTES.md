@@ -51,7 +51,8 @@ On a computer only. `scripts/check.py` runs inside Fusion, the others need only 
 | Card out with a 15 mm finger, plug in place | Free |
 | Turning the leg | Free. Only its springy tip presses on the back, on purpose |
 | Waveshare's own 3D models of screen and board | Free. A part put in the wrong place on purpose was found |
-| Print files | Closed, flat on the bed, within 220 x 220 mm. The widest bridge is 12 mm |
+| Plastic around each screw | Complete for all seven |
+| Print files | Closed, flat on the bed, within 220 x 220 mm. The longest bridge is 12 mm, held on all sides. Nothing hangs free by more than 0.7 mm |
 
 **Guessed and not measured:** the size of the USB-C plug, how far a card sticks out, how the ribbon bends, and the weight of the screen.
 
