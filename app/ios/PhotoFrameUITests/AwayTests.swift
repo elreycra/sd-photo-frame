@@ -44,9 +44,10 @@ final class AwayTests: PhoneTest {
         see(text("Give it only to people you trust"))
         press("Continue")
         let close = app.buttons.matching(NSPredicate(format: "label IN {'Close', 'header.closeButton'} OR identifier == 'header.closeButton'")).firstMatch
-        see(close, 20)
+        // A new system shows a small window without a cross. A tap beside it closes it.
+        let cross = close.waitForExistence(timeout: 8)
         picture("share")
-        close.tap()
+        if cross { close.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap() }
         press("Show a code to scan")
         see(app.images["The code to scan"])
         picture("invite code")
