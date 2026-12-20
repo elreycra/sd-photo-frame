@@ -153,7 +153,7 @@ static void draw(pf_frame *f)
     pthread_mutex_lock(&f->lock);
     pf_hangs hangs = f->options.hangs;
     memcpy(f->ui.code, f->code, sizeof f->ui.code);
-    snprintf(f->ui.link, sizeof f->ui.link, "http://%s.local/#c=%s", f->host, f->code);
+    snprintf(f->ui.link, sizeof f->ui.link, "http://%.30s.local/#c=%.6s", f->host, f->code);
     memcpy(f->ui.phone, f->phone, sizeof f->ui.phone);
     memcpy(f->ui.new_version, f->new_version, sizeof f->ui.new_version);
     f->ui.found = f->found;

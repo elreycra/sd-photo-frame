@@ -38,9 +38,15 @@ static void set_state(pf_frame *f, mailbox_state state)
 
 static void call(pf_frame *f, pf_web_call *c)
 {
+    char agent[48];
+    /* Of our own, because Cloudflare turns some usual ones away. */
+    snprintf(agent, sizeof agent, "photoframe/%.31s", f->port->version);
+    c->agent = agent;
+    if (!c->timeout_ms) c->timeout_ms = 20000;
     c->got = 0;
     c->status = 0;
     f->port->web(f->port->ctx, c);
+    c->agent = NULL;
 }
 
 static pf_err result(int status)

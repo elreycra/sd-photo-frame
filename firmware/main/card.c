@@ -2,6 +2,7 @@
 #include "card.h"
 
 #include "board.h"
+#include "driver/gpio.h"
 #include "driver/sdmmc_host.h"
 #include "esp_vfs_fat.h"
 #include "freertos/FreeRTOS.h"
@@ -33,9 +34,10 @@ static esp_err_t let_go_of_slot(int slot)
     return sdmmc_host_deinit_slot(slot);
 }
 
+/* Feeds the resistors that hold the card's lines up. It stays on. */
 static sd_pwr_ctrl_handle_t power;
 
-static esp_err_t power_on(void)
+static esp_err_t lines_on(void)
 {
     if (power) return ESP_OK;
     const sd_pwr_ctrl_ldo_config_t ldo = { .ldo_chan_id = PF_SD_LDO_CHANNEL };
@@ -43,28 +45,38 @@ static esp_err_t power_on(void)
 }
 
 /* A card that got stuck only listens again after its power was off, and a
- * restart of the frame does not do that. Where the chip feeds the card itself,
- * every mount therefore begins with the power off. The first call has to switch
- * it on before it can switch it off.
+ * restart of the frame does not do that. So every mount begins with the power
+ * off. The lines are held low meanwhile, or the card would go on living on what
+ * comes through them.
  *
- * The time was not measured yet. It has to be long enough for the capacitors at
- * the card, 21 uF on the Guition unit, to run empty. */
+ * The times were not measured yet. */
 #define POWER_OFF_MS 200
+#define POWER_ON_MS 20
 
 static esp_err_t fresh_power(void)
 {
-    esp_err_t err = power_on();
-#if PF_SD_LDO_POWERS_CARD
-    if (err == ESP_OK) err = sd_pwr_ctrl_del_on_chip_ldo(power);
-    if (err != ESP_OK) return err;
-    power = NULL;
-    vTaskDelay(pdMS_TO_TICKS(POWER_OFF_MS));
-    err = power_on();
-#endif
+    static const int lines[] = { PF_SD_CLK, PF_SD_CMD, PF_SD_D0, PF_SD_D1, PF_SD_D2, PF_SD_D3 };
+    const size_t n = sizeof lines / sizeof *lines;
+    esp_err_t err = lines_on();
+    if (err == ESP_OK) err = gpio_set_level(PF_SD_POWER_SWITCH, 1);  /* off */
+    if (err == ESP_OK) err = gpio_set_direction(PF_SD_POWER_SWITCH, GPIO_MODE_OUTPUT);
+    for (size_t i = 0; err == ESP_OK && i < n; i++) {
+        err = gpio_reset_pin(lines[i]);
+        if (err == ESP_OK) err = gpio_set_level(lines[i], 0);
+        if (err == ESP_OK) err = gpio_set_direction(lines[i], GPIO_MODE_OUTPUT_OD);
+    }
+    if (err == ESP_OK) vTaskDelay(pdMS_TO_TICKS(POWER_OFF_MS));
+    for (size_t i = 0; i < n; i++) gpio_reset_pin(lines[i]);
+    if (err == ESP_OK) err = gpio_set_level(PF_SD_POWER_SWITCH, 0);  /* on */
+    if (err == ESP_OK) vTaskDelay(pdMS_TO_TICKS(POWER_ON_MS));
     return err;
 }
 
-esp_err_t pf_card_mount(sdmmc_card_t **card)
+/* 32 KB pieces, as computers use on large cards. Small ones would make the list
+ * of pieces so long that the frame needs seconds to find free space. */
+#define PIECE_BYTES (32 * 1024)
+
+static esp_err_t mount_card(sdmmc_card_t **card, bool erase_if_wrong)
 {
     esp_err_t err = fresh_power();
     if (err != ESP_OK) return err;
@@ -83,13 +95,35 @@ esp_err_t pf_card_mount(sdmmc_card_t **card)
     slot.d1 = PF_SD_D1;
     slot.d2 = PF_SD_D2;
     slot.d3 = PF_SD_D3;
-    if (PF_SD_INTERNAL_PULLUPS) slot.flags |= SDMMC_SLOT_FLAG_INTERNAL_PULLUP;
 
     const esp_vfs_fat_sdmmc_mount_config_t mount = {
-        .format_if_mount_failed = false,  /* must stay false: it would erase the owner's photos */
+        .format_if_mount_failed = erase_if_wrong,
         .max_files = 8,
+        .allocation_unit_size = PIECE_BYTES,
     };
     return esp_vfs_fat_sdmmc_mount(PF_CARD_MOUNT, &host, &slot, &mount, card);
+}
+
+esp_err_t pf_card_mount(sdmmc_card_t **card)
+{
+    return mount_card(card, false);  /* must stay false: it would erase the owner's photos */
+}
+
+esp_err_t pf_card_erase(void)
+{
+    sdmmc_card_t *card;
+    esp_vfs_fat_mount_config_t format = { .max_files = 8, .allocation_unit_size = PIECE_BYTES };
+    esp_err_t err = mount_card(&card, false);
+    if (err == ESP_OK) {
+        err = esp_vfs_fat_sdcard_format_cfg(PF_CARD_MOUNT, card, &format);
+        /* After an error ESP-IDF has let go of the card in some cases only. To
+         * ask again does no harm. */
+        pf_card_unmount(card);
+    } else if (err == ESP_FAIL) {
+        err = mount_card(&card, true);  /* not FAT32 yet */
+        if (err == ESP_OK) pf_card_unmount(card);
+    }
+    return err;
 }
 
 void pf_card_unmount(sdmmc_card_t *card)

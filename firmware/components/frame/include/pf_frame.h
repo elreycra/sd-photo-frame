@@ -20,6 +20,8 @@ typedef enum { PF_WIFI_JOINED, PF_WIFI_WRONG_PASSWORD, PF_WIFI_NO_ANSWER, PF_WIF
 typedef struct {
     const char *method, *url, *token;
     const char *json;     /* body, or NULL */
+    const char *agent;    /* for the User-Agent header */
+    int timeout_ms;
     uint8_t *out;         /* room for the answer */
     size_t cap, got;
     int status;           /* 0 if there was no answer */
