@@ -159,6 +159,18 @@ private final class Waits: @unchecked Sendable {
         await until("done") { q[a]?.state == .done }
     }
 
+    func testSendingItSmallerAfterAll() async throws {
+        let frame = PretendFrame(), q = try queue([frame])
+        await frame.plan(answers: [.stop(.tooLarge)])
+        let a = try await q.add(photo(PixelSize(3200, 2000)), way: .landscape)
+        q.sendChosen(fullSize: true)
+        await until("stopped") { q[a]?.state == .failed(.tooLarge) }
+        q.tryAgain(a, smaller: true)
+        await until("sent") { q[a]?.state == .done }
+        let got = await frame.got
+        XCTAssertEqual(got.map { JPEGInfo($0)!.size.width }, [3200, 2560])
+    }
+
     func testAFullCardStopsAll() async throws {
         let frame = PretendFrame(), q = try queue([frame])
         await frame.plan(answers: [.stop(.cardFull)])
@@ -252,7 +264,7 @@ private final class Waits: @unchecked Sendable {
         var r = q[b]!.recipe
         r.tilt = 3
         q.edit(b, r)
-        q.frameHangs(.portrait)
+        q.frameIs(Screen(), hangs: .portrait)
         XCTAssertEqual(q[a]?.recipe, Geometry.suggest(PixelSize(800, 600), way: .portrait, screen: Screen()))
         XCTAssertEqual(q[b]?.recipe, r, "an edit is never thrown away")
     }

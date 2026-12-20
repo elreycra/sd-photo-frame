@@ -1,45 +1,31 @@
-import FrameKit
-import PhotosUI
 import SwiftUI
 
 @main struct PhotoFrameApp: App {
-    var body: some Scene { WindowGroup { FirstLook() } }
-}
+    @State private var app = AppModel()
 
-/// Only for trying the editor. Step 2 replaces it with the real screens.
-private struct FirstLook: View {
-    @State private var picked: PhotosPickerItem?
-    @State private var editing: EditorModel?
-    @State private var problem = false
-
-    var body: some View {
-        VStack(spacing: 16) {
-            PhotosPicker(selection: $picked, matching: .images, preferredItemEncoding: .current) {
-                Label("Choose a photo", systemImage: "photo.on.rectangle")
-            }
-            .buttonStyle(.largeMain)
-            if problem { Text("This photo could not be read.") }
-        }
-        .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.wall)
-        .onChange(of: picked) { _, item in
-            guard let item else { return }
-            picked = nil
-            Task {
-                do {
-                    guard let data = try await item.loadTransferable(type: Data.self) else { throw PictureError.notAPhoto }
-                    let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-                    try data.write(to: url)
-                    let source = try PhotoSource(url: url)
-                    let small = try await Task.detached { try source.load(longest: 2048) }.value
-                    let start = Geometry.suggest(source.size, way: .landscape, screen: Screen())
-                    editing = EditorModel(photo: source.size, small: small, screen: Screen(), hangs: .landscape, start: start, current: start)
-                } catch { problem = true }
-            }
-        }
-        .fullScreenCover(item: $editing) { model in EditorView(model: model) { _ in editing = nil } }
+    var body: some Scene {
+        WindowGroup { RootView().environment(app) }
     }
 }
 
-extension EditorModel: Identifiable {}
+private struct RootView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.scenePhase) private var phase
+
+    var body: some View {
+        Group {
+            if app.link.joined == nil { JoinView() } else { HomeView() }
+        }
+        // Never smaller than 17 points, however small the phone is set.
+        .dynamicTypeSize(.large...)
+        .task(id: Watching(open: phase == .active, frame: app.link.joined?.id)) {
+            guard phase == .active else { return }
+            app.queue.wake()
+            await app.link.watch()
+        }
+        // Sending stops when the phone goes to sleep, so it stays awake until it is done.
+        .onChange(of: app.queue.isSending) { _, on in UIApplication.shared.isIdleTimerDisabled = on }
+    }
+
+    private struct Watching: Equatable { var open: Bool, frame: String? }
+}

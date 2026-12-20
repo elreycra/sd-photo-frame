@@ -16,7 +16,8 @@ import Observation
 
     @ObservationIgnored public let store: QueueStore
     @ObservationIgnored private let routes: [any SendRoute]
-    @ObservationIgnored private let screen: Screen
+    /// The screen of the frame the photos go to.
+    public private(set) var screen: Screen
     @ObservationIgnored private let sleep: @Sendable (Duration) async -> Void
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var nap: Task<Void, Never>?
@@ -70,10 +71,12 @@ import Observation
         change(id) { if $0.state == .choosing { $0.recipe = recipe } }
     }
 
-    /// The frame was turned, or told us for the first time how it hangs. Photos nobody has
+    /// The frame was turned, or told us for the first time how it is. Photos nobody has
     /// edited get a new suggestion.
-    public func frameHangs(_ way: FrameWay) {
-        for p in choosing where !p.edited && p.suggested.way != way {
+    public func frameIs(_ newScreen: Screen, hangs way: FrameWay) {
+        let other = newScreen != screen
+        if other { screen = newScreen }
+        for p in choosing where !p.edited && (other || p.suggested.way != way) {
             let r = Geometry.suggest(p.size, way: way, screen: screen)
             change(p.id) { $0.suggested = r; $0.recipe = r }
         }
@@ -102,8 +105,15 @@ import Observation
         wake()
     }
 
-    public func tryAgain(_ id: UUID) {
-        change(id) { if case .failed = $0.state { $0.state = .waiting; $0.tries = 0 } }
+    /// - Parameter smaller: give up "keep full size" for this photo, because the person said so
+    public func tryAgain(_ id: UUID, smaller: Bool = false) {
+        guard case .failed = self[id]?.state else { return }
+        if smaller { try? FileManager.default.removeItem(at: store.finished(id)) }
+        change(id) {
+            $0.state = .waiting
+            $0.tries = 0
+            if smaller { $0.fullSize = false; $0.reduced = false }
+        }
         wake()
     }
 

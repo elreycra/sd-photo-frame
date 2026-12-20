@@ -29,6 +29,7 @@ enum Size {
 /// A large button. `main` is for the one thing a screen is about.
 struct LargeButton: ButtonStyle {
     var main = false
+    var colour = Color.accentColor
     @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -38,8 +39,8 @@ struct LargeButton: ButtonStyle {
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: 54)
-            .foregroundStyle(main ? Color.onAccent : Color.accentColor)
-            .background(main ? Color.accentColor : Color.accentColor.opacity(0.12), in: .rect(cornerRadius: 14))
+            .foregroundStyle(main ? Color.onAccent : colour)
+            .background(main ? colour : colour.opacity(0.12), in: .rect(cornerRadius: 14))
             .opacity(enabled ? (configuration.isPressed ? 0.75 : 1) : 0.4)
             .contentShape(.rect)
     }
@@ -48,6 +49,7 @@ struct LargeButton: ButtonStyle {
 extension ButtonStyle where Self == LargeButton {
     static var large: LargeButton { LargeButton() }
     static var largeMain: LargeButton { LargeButton(main: true) }
+    static var largeDelete: LargeButton { LargeButton(colour: .red) }
 }
 
 /// One of a few choices next to each other: an icon with its word, and clear when chosen.
