@@ -84,6 +84,8 @@ typedef struct {
 } large;
 
 static const large photos[] = {
+    { "small", { .width = 640, .height = 480, .quality = 85 }, MB, PF_OK },
+    { "app-filling", { .width = 2560, .height = 1600, .quality = 85 }, MB, PF_OK },
     { "app-5mp", { .width = 2560, .height = 1920, .quality = 85 }, MB, PF_OK },
     { "phone-12mp", { .width = 4032, .height = 3024, .quality = 92 }, MB, PF_OK },
     { "phone-12mp-upright", { .width = 4032, .height = 3024, .quality = 92, .orientation = 6 }, MB, PF_OK },
@@ -151,7 +153,7 @@ static void decode_files(void)
         char size[24], result[24], scale[8];
         snprintf(size, sizeof size, "%dx%d", p->s.width, p->s.height);
         if (err) snprintf(result, sizeof result, "%s", pf_err_name(err));
-        else snprintf(result, sizeof result, "%dx%d", r.width, r.height);
+        else snprintf(result, sizeof result, "%dx%d", r.box.width, r.box.height);
         snprintf(scale, sizeof scale, r.scale_eighths ? "%d/8" : "-", r.scale_eighths);
         printf("%-20s %11s %5.1f MB  %-14s %6s %7zu KB %10zu KB %4.0f ms\n", p->name, size, src.size / 1e6, result, scale,
                used / 1024, piece / 1024, (double)(b.tv_sec - a.tv_sec) * 1e3 + (double)(b.tv_nsec - a.tv_nsec) / 1e6);

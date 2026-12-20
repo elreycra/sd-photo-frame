@@ -1,4 +1,7 @@
-/* Waveshare ESP32-P4-WIFI6-Touch-LCD-10.1
+/* Waveshare ESP32-P4-WIFI6-Touch-LCD-10.1, the board and screen in one case.
+ *
+ * No longer the prototype: its card slot is inside the closed case, see
+ * docs/decisions/0004. Kept because it shares nearly every pin.
  *
  * NOT TESTED ON HARDWARE. Read from documents on 2026-12-20.
  *
@@ -48,14 +51,14 @@
 #define PF_LCD_DSI_LDO_CHANNEL 3   /* [S][B] */
 #define PF_LCD_DSI_LDO_MV 2500     /* [B] */
 #define PF_LCD_RESET 27            /* [S][B] */
-/* The panel is 800 wide and 1280 tall. The frame hangs sideways, so every
- * picture has to be turned a quarter before it is drawn. */
 #define PF_LCD_NATIVE_WIDTH 800
 #define PF_LCD_NATIVE_HEIGHT 1280
-/* Clockwise degrees from what the viewer sees to what the panel needs, 90 or
- * 270. Which one is right depends on which way round the board sits in the
- * frame. NOT KNOWN YET, check on the first board. */
-#define PF_LCD_ROTATION 90
+/* Clockwise degrees from what the viewer sees to what the panel needs, for a
+ * frame that hangs landscape (90 or 270) and portrait (0 or 180). Which ones
+ * are right depends on which way round the board sits in the frame.
+ * NOT KNOWN YET, check on the first board. */
+#define PF_LCD_ROTATION_LANDSCAPE 90
+#define PF_LCD_ROTATION_PORTRAIT 0
 /* Timing [J], 60 Hz. The start-up commands for this exact panel are in [B]. */
 #define PF_LCD_DPI_CLOCK_MHZ 80
 #define PF_LCD_HSYNC_PULSE 20

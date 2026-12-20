@@ -10,16 +10,19 @@ A 48 megapixel JPEG becomes a screen-sized picture with about **0.1 MB** of work
 
 | Photo | Size | File | Decoded at | Working memory | Largest single block | Time on the Mac |
 |---|---|---|---|---|---|---|
-| From our app, 5 MP | 2560x1920, 4:2:0 | 0.7 MB | 4/8 | 105 KB | 17 KB | 25 ms |
-| Phone, 12 MP | 4032x3024, 4:2:0 | 3.1 MB | 3/8 | 103 KB | 17 KB | 48 ms |
+| Small, made larger | 640x480, 4:2:0 | 0.0 MB | 8/8 | 108 KB | 17 KB | 8 ms |
+| From our app, fills the screen | 2560x1600, 4:2:0 | 0.6 MB | 4/8 | 109 KB | 17 KB | 17 ms |
+| From our app, 5 MP | 2560x1920, 4:2:0 | 0.7 MB | 4/8 | 105 KB | 17 KB | 24 ms |
+| Phone, 12 MP | 4032x3024, 4:2:0 | 3.1 MB | 3/8 | 103 KB | 17 KB | 47 ms |
 | Phone held upright, 12 MP | 4032x3024, 4:2:0 | 3.1 MB | 2/8 | 73 KB | 17 KB | 42 ms |
-| Camera, 24 MP | 6000x4000, 4:2:2 | 10.4 MB | 2/8 | 89 KB | 17 KB | 122 ms |
+| Camera, 24 MP | 6000x4000, 4:2:2 | 10.4 MB | 2/8 | 89 KB | 17 KB | 123 ms |
 | Phone, 48 MP | 8064x6048, 4:2:0 | 12.0 MB | 2/8 | 95 KB | 17 KB | 158 ms |
-| Camera, 48 MP | 8064x6048, 4:4:4 | 32.7 MB | 2/8 | 83 KB | 17 KB | 372 ms |
-| Progressive, 5 MP | 2560x1920, 4:2:0 | 0.7 MB | 4/8 | **14.2 MB** | 9.4 MB | 45 ms |
+| Camera, 48 MP | 8064x6048, 4:4:4 | 32.7 MB | 2/8 | 83 KB | 17 KB | 373 ms |
+| Progressive, 5 MP | 2560x1920, 4:2:0 | 0.7 MB | 4/8 | **14.2 MB** | 9.4 MB | 44 ms |
 | Progressive, 12 MP | 4032x3024, 4:2:0 | 1.7 MB | refused | would need 35 MB | | |
 
 - Working memory leaves out the finished picture, which is 2 MB at most.
+- The camera file of 32.7 MB is above the 30 MB that "keep full size" allows over home Wi-Fi, so those photos are covered.
 - Every normal photo was decoded with a hard limit of 1 MB, where `malloc()` fails like it would on the frame.
 - The photos are made up: shapes, fine detail and noise. No real camera file has been tried.
 - Times come from one run of an Intel program on an Apple chip, with libjpeg-turbo's fast paths for desktop processors switched off. Use them only to compare rows.
@@ -30,8 +33,10 @@ Run it again with `make -C firmware/test large`.
 
 1. **Look first.** `pf_image_probe()` reads the header and works out what the decoder will need. Files that do not fit are skipped with the reason `too_large`, before any work is done.
 2. **Shrink while decoding.** libjpeg-turbo can decode at 1/8 to 8/8 of the size. We take the smallest step that is not below the screen size.
-3. **Exact size.** Pixels are averaged one row at a time to the final size.
-4. **Turn while writing.** The EXIF direction and the sideways panel are handled as each pixel is written, so no second picture is needed.
+3. **Exact size.** Pixels are averaged one row at a time to the final size. A photo smaller than the screen is made larger by blending neighbouring pixels.
+4. **Turn while writing.** The EXIF direction and the sideways panel are handled as each pixel is written, so no second picture is needed. Everything around the photo is black.
+
+`pf_place()` decides the size and position. It is the same rule as in the app's preview: the whole photo, as large as the screen allows, centred. The tests use the app's own 16 examples, from `app/shared/vectors.json` on branch `app/phone-apps`.
 
 Checked against a slow, exact version: at least 32 dB for every JPEG variant tried, where the 16 bit colour of the screen already costs a large part of the difference.
 

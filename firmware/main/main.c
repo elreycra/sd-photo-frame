@@ -16,8 +16,7 @@
 static const char *TAG = "frame";
 
 #define DECODE_MEMORY ((size_t)CONFIG_PF_DECODE_MEMORY_MB * 1024 * 1024)
-#define VIEW_WIDTH 1280
-#define VIEW_HEIGHT 800
+#define SCREEN_PIXELS (PF_LCD_NATIVE_WIDTH * PF_LCD_NATIVE_HEIGHT)
 
 static int64_t ms_since(int64_t start) { return (esp_timer_get_time() - start) / 1000; }
 
@@ -25,7 +24,7 @@ static size_t free_psram(void) { return heap_caps_get_free_size(MALLOC_CAP_SPIRA
 
 static void try_photos(const pf_fs *fs, const pf_library *lib)
 {
-    uint16_t *picture = heap_caps_malloc(VIEW_WIDTH * VIEW_HEIGHT * sizeof *picture, MALLOC_CAP_SPIRAM);
+    uint16_t *picture = heap_caps_malloc(SCREEN_PIXELS * sizeof *picture, MALLOC_CAP_SPIRAM);
     if (!picture) {
         ESP_LOGE(TAG, "no memory for one picture");
         return;
@@ -33,7 +32,10 @@ static void try_photos(const pf_fs *fs, const pf_library *lib)
     size_t count = pf_library_count(lib);
     for (size_t i = 0; i < count && i < 30; i++) {
         const pf_photo *p = pf_library_at(lib, i);
-        const pf_decode_options options = { VIEW_WIDTH, VIEW_HEIGHT, PF_LCD_ROTATION, DECODE_MEMORY };
+        const pf_decode_options options = {
+            .screen_width = PF_LCD_NATIVE_HEIGHT, .screen_height = PF_LCD_NATIVE_WIDTH,  /* landscape */
+            .panel_rotation = PF_LCD_ROTATION_LANDSCAPE, .memory_limit = DECODE_MEMORY,
+        };
         pf_decode_result result;
         pf_file_source state;
         pf_source src;
@@ -45,7 +47,7 @@ static void try_photos(const pf_fs *fs, const pf_library *lib)
         }
         if (err) ESP_LOGW(TAG, "%s: %s", p->path, pf_err_name(err));
         else ESP_LOGI(TAG, "%s: %ux%u to %ux%u in %" PRId64 " ms%s", p->path, (unsigned)p->width,
-                      (unsigned)p->height, (unsigned)result.width, (unsigned)result.height,
+                      (unsigned)p->height, (unsigned)result.box.width, (unsigned)result.box.height,
                       ms_since(start), result.cut_off ? ", file is cut off" : "");
     }
     free(picture);

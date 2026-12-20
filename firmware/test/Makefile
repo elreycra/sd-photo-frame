@@ -1,6 +1,6 @@
 # Tests that run on a computer. From the top of the repo:
 #
-#   make -C firmware/test          everything, about a minute
+#   make -C firmware/test          everything, about 10 seconds
 #   make -C firmware/test quick    without the large photos
 #
 # Needs a C compiler, libjpeg-turbo and OpenSSL 3. Node is optional.

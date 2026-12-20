@@ -12,8 +12,13 @@ static const struct { const char *name; void (*run)(void); } tests[] = {
     { "encryption, shared test vectors", test_envelope },
     { "library", test_library },
     { "power cuts", test_power_cuts },
+    { "where photos go on the screen", test_placing },
+    { "turning photos", test_turning },
     { "decoder", test_decode },
-    { "damaged and hostile input", test_rubbish },
+    { "damaged photos, normal", test_damaged_photo },
+    { "damaged photos, progressive", test_damaged_progressive },
+    { "damaged photos, pass per colour", test_damaged_passes },
+    { "other damaged and hostile input", test_rubbish },
 };
 #define TESTS (sizeof tests / sizeof *tests)
 

@@ -10,22 +10,22 @@
 make -C firmware/test
 ```
 
-Takes under a minute. It needs a Mac with a C compiler, libjpeg-turbo and OpenSSL 3, and installs nothing. If a library is missing it says which. Not tried on Linux, and the large photo test uses memory functions that only a Mac has.
+Takes about 10 seconds. It needs a Mac with a C compiler, libjpeg-turbo and OpenSSL 3, and installs nothing. If a library is missing it says which. Not tried on Linux, and the large photo test uses memory functions that only a Mac has.
 
 | Part | What is tested |
 |---|---|
 | Encryption | All [shared test vectors](../docs/test-vectors/README.md) |
 | Library | Scanning, skipped files, names, duplicates, a full card, broken `library.json`, a card that is pulled out |
 | Power cuts | The power goes after every single write to a pretend FAT card |
-| Decoder | Size, colours and direction for all 8 EXIF values and 4 panel directions |
+| Decoder | Size, place, colours and direction for all 8 EXIF values, 4 panel directions and both ways to hang the frame. The place is checked with the app's own examples |
 | Damaged input | 78,000 broken photos and texts, with memory checks on |
-| Large photos | Memory for 5 to 48 megapixels, and a library of 20,000 photos |
+| Large photos | Memory for photos up to 48 megapixels, and a library of 20,000 photos |
 
 ## Where things are
 
 | Folder | What |
 |---|---|
-| `boards/` | One file per board with its pins and screen settings |
+| `boards/` | One file per board with its pins and screen settings. The prototype is the default, `idf.py menuconfig` has the choice |
 | `main/` | Start-up program. For now it reports on card, time and memory |
 | `components/photo_core/` | Library, encryption and decoder. Plain C, the same on frame and computer |
 | `components/photo_core/port_esp/`, `port_host/` | The few parts that differ: files and cryptography |
@@ -62,7 +62,8 @@ For a chip below revision 3.0, add this to both `idf.py` commands, right after `
 - Keep the next photo ready before it is needed.
 - The Wi-Fi password and mailbox key live on the chip, never on the card.
 - Treat every file on the card and everything from the network as possibly broken or hostile.
-- Pins and screen settings live in one file per board.
+- Pins and screen settings live in one file per board. Our own board does not have one yet, its pins are in `hardware/pinmap.md`, on branch `hardware/schematic-and-costs` until that is merged. It has 16 MB of flash, so the 32 MB in `sdkconfig.defaults` has to move there too.
+- `pf_place()` and the app's preview follow the same rule. Change both or neither.
 - The card is never formatted unless the owner asked. `format_if_mount_failed` stays false.
 
 ## Done when
