@@ -29,37 +29,36 @@ P = _module("frame_params", HERE.parent / "params.py")
 B = _module("frame_build", HERE.parent / "fusion" / "build.py")
 WIN_W, WIN_H = P.WINDOW_W, P.WINDOW_H
 
-# What makes each look. Millimetres.
+ST = _module("frame_stand", HERE / "stand.py")      # sizes of the stand, and the sums behind them
+SLOPE = math.tan(math.radians(ST.LEAN))
+
+# What makes each look. Millimetres. Border, depth and board place are in stand.py.
+INSIDE = dict(WALL=2.4, SPLIT_X=-24.0)
 LOOKS = {
-    "classic": dict(
-        BORDER=32.0,        # from the picture to the outside
-        FRONT=7.0,          # how far the front stands out before the glass
-        BACK_Z=17.0,        # back of the frame, behind the front of the glass
-        WALL=2.4, SPLIT_X=-24.0, BOARD=(-10.0, -95.6, 8.0), X=0.0,
-        FRAME_SCREWS=[(x, y) for y in (91.7,) for x in (-118, -42, 34, 118)]
-        + [(x, -91.7) for x in (-118, -42, -16, 118)] + [(x, y) for x in (-132.3, 132.3) for y in (-35, 35)]),
-    "slim": dict(
-        BORDER=18.8, FRONT=2.5, BACK_Z=20.3, EDGE_Z=8.5,   # EDGE_Z: the straight edge ends here
-        WALL=2.5, SPLIT_X=50.0, BOARD=(-113.5, -62.0, 12.3), X=420.0, CORNER_R=9.0,
-        FRAME_SCREWS=[(x, y) for y in (80, -80) for x in (-105, 36, 64, 105)] + [(x, y) for x in (-121.6, 121.6) for y in (-45, 45)]),
-    "corners": dict(
-        BORDER=34.0, FRONT=4.6, BACK_Z=17.0, OVERLAY=1.6, LEG=67.2, CORNER_R=9.0,
-        WALL=2.4, SPLIT_X=-24.0, BOARD=(-10.0, -95.6, 8.0), X=840.0,
-        FRAME_SCREWS=[(sx * (141.3 - a), sy * (100.7 - b)) for sx in (-1, 1) for sy in (-1, 1) for a, b in ((25, 9), (9, 25))]
-        + [(-60, 91.7), (40, 91.7), (-60, -91.7), (-16, -91.7), (-132.3, 0), (132.3, 0)]),
+    "classic": dict(INSIDE, X=0.0, FRONT=7.0,       # FRONT: how far the front stands out before the glass
+        FRAME_SCREWS=[(x, 89.0) for x in (-118, -42, 34, 119)] + [(x, -89.0) for x in (-118, -42, -16, 119)]
+        + [(x, y) for x in (-129.5, 129.5) for y in (-35, 35)]),
+    "slim": dict(WALL=2.5, SPLIT_X=56.0, X=420.0, FRONT=2.5, EDGE_Z=8.5, CORNER_R=9.0,      # EDGE_Z: from here the back slopes at 45 degrees
+        FRAME_SCREWS=[(x, y) for y in (77.5, -77.5) for x in (-105, 40, 72, 105)] + [(x, y) for x in (-118.6, 118.6) for y in (-30, 45)]),
+    "corners": dict(INSIDE, X=840.0, FRONT=4.6, OVERLAY=1.6, LEG=67.2, CORNER_R=9.0,
+        FRAME_SCREWS=[(sx * 119.0, sy * 89.0) for sx in (-1, 1) for sy in (-1, 1)] + [(sx * 129.5, sy * 78.0) for sx in (-1, 1) for sy in (-1, 1)]
+        + [(-60, 89.0), (40, 89.0), (-60, -89.0), (-16, -89.0), (-129.5, 0), (129.5, 0)]),
 }
-LEAN = 12.0             # degrees that a standing frame leans back
-REACH = 72.0            # how far the leg stands behind the frame
-LEG_AT = (P.WINDOW_W - P.WINDOW_H) / 4      # same distance to the table in landscape and portrait
-LEG_W = 40.0            # the whole leg is this wide, so it prints lying on its side
-SCREW_L = 8.0           # M2.5 x 8 everywhere
+for _n, _q in LOOKS.items():
+    _q["BORDER"], _q["FOOT_Z"], _q["BACK_Z"], _, _q["BOARD"] = ST.LOOKS[_n]
+LOOKS["pull-out"] = dict(LOOKS["corners"], X=1260.0)      # Photo corners again, with the other stand
+LEG_AT, LEG_W, REACH = ST.LEG_AT, ST.LEG_W, ST.REACH
+DISC_D = 56.0           # the turning stand
 COLOURS = {
-    "classic": {"Rail": (126, 78, 48), "Liner": (240, 234, 220), "Back": (112, 72, 46), "Leg": (126, 78, 48)},
-    "slim": {"Rail": (84, 90, 98), "Back": (104, 111, 120), "Leg": (84, 90, 98)},
-    "corners": {"Rail": (236, 233, 226), "Corner": (200, 84, 48), "Back": (236, 233, 226), "Leg": (200, 84, 48)},
-    "": {"Glass": (10, 10, 12), "Metal": (190, 194, 198), "Screw": (170, 172, 176), "Circuit board": (30, 110, 70), "Socket": (200, 202, 206),
+    "classic": {"Rail": (126, 78, 48), "Liner": (240, 234, 220), "Back": (112, 72, 46), "Leg": (126, 78, 48), "Disc": (126, 78, 48)},
+    "slim": {"Rail": (84, 90, 98), "Back": (104, 111, 120), "Leg": (84, 90, 98), "Disc": (84, 90, 98)},
+    "corners": {"Rail": (236, 233, 226), "Corner": (200, 84, 48), "Back": (236, 233, 226), "Leg": (200, 84, 48), "Disc": (200, 84, 48)},
+    "": {"Glass": (10, 10, 12), "Metal": (190, 194, 198), "Post": (190, 194, 198), "Screw": (170, 172, 176), "Circuit board": (30, 110, 70), "Socket": (200, 202, 206),
          "microSD card": (40, 90, 190), "Plug": (30, 30, 32), "Cable": (30, 30, 32), "Picture": (240, 240, 240), "Table": (222, 216, 208)},
 }
+
+
+COLOURS["pull-out"] = COLOURS["corners"]
 
 
 # --- Solids -------------------------------------------------------------------------
@@ -160,6 +159,32 @@ class Shop:
         return b
 
 
+    def sloped(self, w, h, r, z0, z1, off=0.0):
+        """A block that is straight up to z0 and then gets narrower on all sides, so that a
+        frame that leans back stands on its whole edge. off makes it smaller all around."""
+        hw, hh, d = w / 2 - off, h / 2 - off, (z1 - z0) * SLOPE
+        a = self.prism([(-hh, -20), (hh, -20), (hh, z0), (hh - d, z1), (-hh + d, z1), (-hh, z0)], -hw, hw, "x")
+        b = self.prism([(-hw, -20), (hw, -20), (hw, z0), (hw - d, z1), (-hw + d, z1), (-hw, z0)], -hh, hh, "y")
+        self.common(a, b)
+        r -= off
+        if r > d:
+            for sx in (-1, 1):
+                for sy in (-1, 1):
+                    x, y = sx * (hw - r), sy * (hh - r)
+                    self.cut(a, self.box(*sorted((x, sx * (hw + 1))), *sorted((y, sy * (hh + 1))), -21, z1 + 1))
+                    p = [core.Point3D.create(x / 10, y / 10, z / 10) for z in (-20, z0, z1)]
+                    self.join(a, self.tm.createCylinderOrCone(p[0], r / 10, p[1], r / 10),
+                              self.tm.createCylinderOrCone(p[1], r / 10, p[2], (r - d) / 10))
+        return a
+
+    def tube(self, pts, d):
+        """A cable through these points."""
+        out = self.rod(pts[0], pts[1], d)
+        for a, b in zip(pts[1:], pts[2:]):
+            self.join(out, self.ball(a, d), self.rod(a, b, d))
+        return out
+
+
 def size(q):
     return WIN_W + 2 * q["BORDER"], WIN_H + 2 * q["BORDER"]
 
@@ -171,65 +196,71 @@ def bought(s, q, name):
     bx, by, bz = q["BOARD"]
     out = [("Glass", s.box(-P.SCREEN_W / 2, P.SCREEN_W / 2, -P.SCREEN_H / 2, P.SCREEN_H / 2, 0, P.SCREEN_GLASS_T)),
            ("Metal", s.box(*P.SCREEN_METAL_X, -P.SCREEN_METAL_H / 2, P.SCREEN_METAL_H / 2, P.SCREEN_GLASS_T, P.SCREEN_BODY_T)),
+           *[("Post", s.rod((x, y, P.SCREEN_BODY_T), (x, y, P.SCREEN_T), 5)) for x, y in P.SCREEN_CORNER_POSTS + P.SCREEN_MIDDLE_POSTS],
            ("Circuit board", s.box(bx, bx + P.BOARD_L, by, by + P.BOARD_W, bz, bz + P.BOARD_PCB_T))]
     back, mid = bz + P.BOARD_PCB_T, by + P.BOARD_W / 2
     mouth = bx + P.CARD_MOUTH_Y
     out += [("Socket", s.box(mouth - 12, mouth, mid - 6, mid + 6, back, back + P.CARD_SLOT_T)),
             ("microSD card", s.box(mouth, mouth + P.CARD_L - P.CARD_INSERTED, mid - 5.5, mid + 5.5, back + 0.8, back + 1.8))]
     usb, uz = bx + P.BOARD_USB_END, bz - P.BOARD_USB_Z
-    out.append(("Plug", s.box(usb, usb + 24, mid - 6, mid + 6, uz - 3.5, uz + 3.5)))
-    x, z, d = usb + 32.5, q["BACK_Z"] - 3.2, 4.0
-    pts = [(usb + 24, mid, uz), (x, mid - 4, z), (x, -h / 2 - 6, z)]
-    cable = s.rod(pts[0], pts[1], d)
-    s.join(cable, s.ball(pts[1], d), s.rod(pts[1], pts[2], d))
-    out.append(("Cable", cable))
+    out.append(("Plug", s.box(usb, usb + ST.PLUG_L, mid - 6, mid + 6, uz - 3.5, uz + 3.5)))
+    for way in ("landscape", "portrait"):
+        out.append((f"Cable {way}", s.tube(ST.cable_path("corners" if name == "pull-out" else name, way), ST.CABLE_D)))
     return out
 
 
+def cable_grooves(s, q, name):
+    """Room for the cable: behind a standing frame, and towards the bottom edge on a wall."""
+    w, h = size(q)
+    z = q["BACK_Z"]
+    mid = q["BOARD"][1] + P.BOARD_W / 2
+    end = ST.cable("corners" if name == "pull-out" else name)["channel"]
+    start = q["BOARD"][0] + P.BOARD_USB_END + ST.PLUG_L
+    down = s.box(end - 7, end + 1, -h / 2 - 1, mid, z - 6, z + 1) if name == "slim" else \
+        s.box(start + 8, end + 4, -h / 2 - 1, mid, z - 6, z + 1)
+    return [s.box(start - 1, end, mid - 5, mid + 5, z - 14, z + 1), down, s.box(end - 1, w / 2 + 1, mid - 1.5, mid + 4, z - 5, z + 1)]
+
+
 def back_cuts(s, q, plate, name):
-    """Opening for card and plug, cable groove, slots, keyholes, leg socket. Returns the cut plate."""
+    """Opening for card and plug, cable grooves, slots, keyholes, place for the leg."""
     w, h = size(q)
     z2 = q["BACK_Z"]
     z1 = z2 - 8
     bx, by, bz = q["BOARD"]
-    x1, x2 = bx + P.CARD_MOUTH_Y - 2, bx + P.BOARD_USB_END + 35.5
+    x1, x2 = bx + P.CARD_MOUTH_Y - 2, bx + P.BOARD_USB_END + ST.PLUG_L + 8
     y1, y2 = by - 0.3, by + P.BOARD_W + 0.3
-    cuts = [s.box(x1, x2, y1, y2, z1 - 4, z2 + 1),
-            s.box(x2 - 5.6, x2, -h / 2 - 1, y1 + 1, z2 - 6, z2 + 1)]
+    cuts = [s.box(x1, x2, y1, y2, z1 - 4, z2 + 1), *cable_grooves(s, q, name)]
     a = LEG_AT
     slim = name == "slim"
     for row in (1, -1):
         for i in range(-13, 15):
             x = i * 8.0
-            if abs(x - q["SPLIT_X"]) < 5 or abs(x) > (104 if slim else 110):
+            if abs(x - q["SPLIT_X"]) < 5 or abs(x) > (104 if slim else 110) or row > 0 and abs(x - a) < DISC_D / 2 + 8:
                 continue
-            if row > 0 and a - LEG_W / 2 - 5 < x < a + LEG_W / 2 + 5:
-                continue
-            if slim and row < 0 and x < 4:
+            if slim and row < 0 and x < 12:
                 if x < x1 - 6:
                     cuts.append(s.box(x - 1.5, x + 1.5, by + 1, by + P.BOARD_W - 1, z1, z2 + 1))
                 continue
-            cuts.append(s.box(x - 1.5, x + 1.5, row * 44 - 18, row * 44 + 18, z1, z2 + 1))
+            cuts.append(s.box(x - 1.5, x + 1.5, row * 44 - 18, (-26 if row < 0 else 62) if not (slim and row < 0) else -20, z1, z2 + 1)
+                        if not (slim and row < 0) else s.box(x - 1.5, x + 1.5, -45, -18, z1, z2 + 1))
     if not slim:        # air for the main chip
         for i in range(5):
             x = bx + 10 + 8 * i
             cuts.append(s.box(x - 1.5, x + 1.5, by + 3, by + P.BOARD_W - 3, z1, z2 + 1))
-    top = h / 2 - (22 if slim else 28)
+    top = h / 2 - (20 if slim else 28)
     cuts += [s.rod((0, top - 8, z1), (0, top - 8, z2 + 1), 8.5), s.box(-2.1, 2.1, top - 8, top, z1, z2 + 1), s.rod((0, top, z1), (0, top, z2 + 1), 4.2)]
-    side = -(w / 2 - (22 if slim else 24))
+    side = -(w / 2 - (22 if slim else 28))
     cuts += [s.rod((side + 8, 0, z1), (side + 8, 0, z2 + 1), 8.5), s.box(side, side + 8, -2.1, 2.1, z1, z2 + 1), s.rod((side, 0, z1), (side, 0, z2 + 1), 4.2)]
-    s.cut(plate, *cuts)
-    # The socket goes right through and narrows at 45 degrees, so it prints without supports.
-    r = LEG_W / 2
-    s.join(plate, s.box(a - r - 2, a + r + 2, a - r - 2, a + r + 2, z2 - 4, z2))
-    return s.cut(plate, plug(s, a, r + 0.2, z2 + 1, 5.5, 1))
-
-
-def plug(s, a, r, z, deep, straight=0):
-    """A square plug that gets 1 mm narrower for every mm of depth."""
-    k = deep - straight
-    side = [(a - r, z), (a + r, z), (a + r, z - straight), (a + r - k, z - deep), (a - r + k, z - deep), (a - r, z - straight)]
-    return s.common(s.prism(side, a - r, a + r, "x"), s.prism(side, a - r, a + r, "y"))
+    if name == "pull-out":
+        r = LEG_W / 2 + 0.2
+        cuts.append(s.box(a - r, a + r, a - r, a + r, z1, z2 + 1))
+    else:
+        cuts.append(s.rod((a, a, z1), (a, a, z2 + 1), DISC_D + 0.4))
+    # The groove towards the side gets a floor, or it would cut the back into loose pieces.
+    end, mid = ST.cable("corners" if name == "pull-out" else name)["channel"], by + P.BOARD_W / 2
+    d = (z2 - q["FOOT_Z"]) * SLOPE + q["WALL"] + q.get("OVERLAY", 0) + 1 if not slim else 12
+    s.join(plate, s.box(end + 0.5, w / 2 - d, mid - 3.5, mid + 6, z2 - 6.5, z2 - (0 if not slim else 0.2)))
+    return s.cut(plate, *cuts)
 
 
 def screws(s, q, plate):
@@ -240,7 +271,8 @@ def screws(s, q, plate):
         top = q["BACK_Z"]
         if "EDGE_Z" in q:       # on the sloping edge the back is lower
             w, h = size(q)
-            top = min(top, q["EDGE_Z"] + min(w / 2 - abs(x), h / 2 - abs(y)) - 2.4)     # sunk, also on the low side
+            d = (q["EDGE_Z"] - q["FOOT_Z"]) * SLOPE
+            top = min(top, q["EDGE_Z"] + min(w / 2 - d - abs(x), h / 2 - d - abs(y)) - 2.4)     # sunk, also on the low side
         s.cut(plate, s.rod((x, y, top - 1.8), (x, y, q["BACK_Z"] + 1), 5.4))
         head = s.rod((x, y, top - 1.9), (x, y, top - 0.3), 4.6)
         s.cut(head, s.box(x - 1.4, x + 1.4, y - 0.35, y + 0.35, top - 1.1, top), s.box(x - 0.35, x + 0.35, y - 1.4, y + 1.4, top - 1.1, top))
@@ -255,15 +287,41 @@ def halves(s, q, plate):
             ("Back", s.common(plate, s.box(x + 0.1, 300, -300, 300, -50, 50)))]
 
 
-def leg(s, q):
-    """Plugs into the square socket. Turned a quarter for portrait, taken out on a wall."""
-    _, h = size(q)
+def foot_of(q, out):
+    """How high up the frame the table is, at this distance behind the front of the glass."""
+    return -size(q)[1] / 2 + (out - q["FOOT_Z"]) * SLOPE
+
+
+def blade(s, q, top):
+    """The leg itself, seen from the side. Same width everywhere, so it prints lying down."""
+    a, z, r = LEG_AT, q["BACK_Z"], LEG_W / 2
+    far = z + REACH
+    side = [(a + top, z), (a + top, z + 2.5), (a - 6, z + 2.5), (foot_of(q, far), far), (foot_of(q, far - 7), far - 7), (a - r, z + 2.5), (a - r, z)]
+    return s.prism(side, a - r, a + r, "x")
+
+
+def turning_stand(s, q):
+    """A disc that cannot fall out, because its rim is behind the back. The leg hooks onto it."""
     a, z = LEG_AT, q["BACK_Z"]
-    tip = lambda out: -h / 2 + out * math.tan(math.radians(LEAN))        # noqa: E731
-    r = LEG_W / 2
-    side = [(a + r, z), (a + r, z + 1.5), (a - 8, z + 1.5), (tip(REACH), z + REACH),
-            (tip(REACH - 7), z + REACH - 7), (a - r, z + 1.5), (a - r, z)]
-    return s.prism(side, a - r, a + r, "x"), plug(s, a, r, z, 4)
+    disc = s.rod((a, a, z - 2.6), (a, a, z), DISC_D)
+    s.join(disc, s.rod((a, a, z - 5), (a, a, z - 2.6), DISC_D + 6))
+    return [("Disc", disc), ("Leg", blade(s, q, LEG_W / 2))]
+
+
+def pull_out_stand(s, q):
+    """One part. The lower edge hooks under the back, the upper edge clicks in."""
+    a, z, r = LEG_AT, q["BACK_Z"], LEG_W / 2
+    b = blade(s, q, r)
+    s.join(b, s.box(a - r, a + r, a - r, a - r + 3, z - 5, z + 1), s.box(a - r, a + r, a - r - 3, a - r + 3, z - 5, z - 2.7),
+           s.box(a - r, a + r, a + r - 2, a + r, z - 5, z + 1), s.prism([(a + r - 1, z - 5), (a + r + 1.2, z - 3.8), (a + r - 1, z - 2.6)], a - r, a + r, "x"))
+    return [("Leg", b)]
+
+
+def turned(s, q, body, angle, lift=0.0):
+    """A copy, turned around the middle of the stand. 0 is landscape, 90 is portrait."""
+    a = LEG_AT
+    b = s.copy(body, x=-a, y=-a)
+    return s.move(s.move(b, turn=angle), x=a, y=a, z=lift)
 
 
 def four(s, make, w, h):
@@ -277,81 +335,103 @@ def mitre(s, w, h, b, gap=0.12):
 
 
 # --- The three looks --------------------------------------------------------------------
+def wall_lines(y, q, first, wall):
+    """Outer and inner line of a sloping wall, in the cross-section of a rail."""
+    f, z = q["FOOT_Z"], q["BACK_Z"]
+    return [(y(first + (z - f) * SLOPE), z), (y(first), f)], [(y(first + wall - f * SLOPE), 0), (y(first + wall + (z - f) * SLOPE), z)]
+
+
+def flat_back(s, q, r):
+    """The back goes in from behind, so it is as large as the opening there."""
+    w, h = size(q)
+    z = q["BACK_Z"]
+    d = (z - q["FOOT_Z"]) * SLOPE + q["WALL"] + q.get("OVERLAY", 0) + 0.3
+    if r:
+        return s.rounded(w - 2 * d, h - 2 * d, r, z - 2.5, z)
+    return s.box(-w / 2 + d, w / 2 - d, -h / 2 + d, h / 2 - d, z - 2.5, z)
+
+
 def classic(s, q):
     w, h = size(q)
-    b, wall, z = q["BORDER"], q["WALL"], q["BACK_Z"]
-    seam = 19.0         # the light inner part starts here. A change of filament while printing
+    b, seam = q["BORDER"], 20.0         # seam: the light inner part starts here. A change of filament while printing
 
     def rail(w, h, liner):
         y = lambda v: v - h / 2          # noqa: E731
         if liner:
             p = [(y(seam), -3.0), (y(b - 1.8), -3.0), (y(b), -1.2), (y(b), 0), (y(seam), 0)]
         else:
-            p = [(y(0), z), (y(0), -4.5), ("arc", (y(0.75), -6.25), (y(2.5), -7.0)), (y(8.5), -7.0), (y(8.5), -6.2),
-                 ("arc", (y(12.2), -4.35), (y(seam - 1.5), -3.7)), (y(seam), -3.7), (y(seam), 0), (y(wall), 0), (y(wall), z)]
+            outer, inner = wall_lines(y, q, 0, q["WALL"])
+            p = outer + [(y(0), -4.5), ("arc", (y(0.75), -6.25), (y(2.5), -7.0)), (y(9), -7.0), (y(9), -6.2),
+                         ("arc", (y(13), -4.35), (y(seam - 1.5), -3.7)), (y(seam), -3.7), (y(seam), 0)] + inner
         return s.common(s.prism(p, -w / 2, w / 2, "x"), mitre(s, w, h, b))
 
     out = [("Rail", r) for r in four(s, lambda a, c: rail(a, c, False), w, h)]
     out += [("Liner", r) for r in four(s, lambda a, c: rail(a, c, True), w, h)]
-    plate = s.box(-w / 2 + wall + 0.3, w / 2 - wall - 0.3, -h / 2 + wall + 0.3, h / 2 - wall - 0.3, z - 2.5, z)
-    return out, plate
+    return out, flat_back(s, q, 0)
 
 
 def slim(s, q):
     w, h = size(q)
-    b, wall, z, e = q["BORDER"], q["WALL"], q["BACK_Z"], q["EDGE_Z"]
-    whole = s.rounded(w, h, q["CORNER_R"], -20, 60)
+    b, wall, z, e, f = q["BORDER"], q["WALL"], q["BACK_Z"], q["EDGE_Z"], q["FOOT_Z"]
+    n = (e - f) * SLOPE                 # the edge is this much narrower where the back begins
 
     def rail(w, h):
         y = lambda v: v - h / 2          # noqa: E731
-        p = [(y(0), e), (y(0), -1.5), (y(1.0), -2.5), (y(b - 1.3), -2.5), (y(b), -1.2), (y(b), 0), (y(wall), 0), (y(wall), e)]
+        p = [(y(n), e), (y(0), f), (y(1.0), -2.5), (y(b - 1.3), -2.5), (y(b), -1.2), (y(b), 0), (y(wall), 0), (y(wall + n), e)]
         return s.common(s.prism(p, -w / 2, w / 2, "x"), mitre(s, w, h, b))
 
     def shell(off):
         """The sloping back, made smaller by off."""
-        hw, hh, t, d = w / 2 - off, h / 2 - off, z - off, z - e
+        hw, hh, t, d = w / 2 - n - off, h / 2 - n - off, z - off, z - e
         low = e - (1 if off else 0)
         a = s.prism([(-hh, low), (hh, low), (hh, e), (hh - d + off * 0.6, t), (-hh + d - off * 0.6, t), (-hh, e)], -w, w, "x")
         c = s.prism([(-hw, low), (hw, low), (hw, e), (hw - d + off * 0.6, t), (-hw + d - off * 0.6, t), (-hw, e)], -h, h, "y")
         return s.common(a, c)
 
+    whole = s.sloped(w, h, q["CORNER_R"], f, e)
     out = [("Rail", s.common(r, whole)) for r in four(s, rail, w, h)]
-    plate = s.cut(s.common(shell(0), whole), shell(wall))
+    plate = s.cut(s.common(shell(0), s.rounded(w - 2 * n, h - 2 * n, q["CORNER_R"] - n, -20, 60)), shell(wall))
     return out, plate
 
 
 def corners(s, q):
     w, h = size(q)
-    b, z, o, g = q["BORDER"], q["BACK_Z"], q["OVERLAY"], q["LEG"]
-    front = -q["FRONT"] + o             # front of the plain rails
-    inner = o + q["WALL"]
-    whole = s.rounded(w, h, q["CORNER_R"], -20, 60)
+    b, z, o, g, f = q["BORDER"], q["BACK_Z"], q["OVERLAY"], q["LEG"], q["FOOT_Z"]
+    front, r = -q["FRONT"] + o, q["CORNER_R"]             # front of the plain rails
+    whole = s.sloped(w, h, r, f, z)
 
     def rail(w, h):
         y = lambda v: v - h / 2          # noqa: E731
-        p = [(y(o + 0.15), z), (y(o + 0.15), front + 0.6), (y(o + 0.75), front), (y(b - 1.2), front), (y(b), front + 1.2), (y(b), 0), (y(inner), 0), (y(inner), z)]
+        outer, inner = wall_lines(y, q, o + 0.15, q["WALL"] - 0.15)
+        p = outer + [(y(o + 0.15), front + 0.6), (y(o + 0.75), front), (y(b - 1.2), front), (y(b), front + 1.2), (y(b), 0)] + inner
         return s.prism(p, -w / 2 + b + 0.1, w / 2 - b - 0.1, "x")
+
+    thin = s.cut(s.sloped(w, h, r, f, z), s.sloped(w, h, r, f, z + 1, o))                 # covers the ends of the rails
+    thick = s.cut(s.sloped(w, h, r, f, z), s.sloped(w, h, r, f, z + 1, o + q["WALL"]))
 
     def corner():
         """Bottom left, seen from the back. The triangle covers the ends of both rails."""
         x, y = -w / 2, -h / 2
         c = s.prism([(x, y), (x + g, y), (x, y + g)], -q["FRONT"], front)
-        s.join(c, s.box(x, x + b, y, y + b, front, 0), s.box(x, x + g, y, y + o, front, z), s.box(x, x + o, y, y + g, front, z),
-               s.box(x, x + b, y, y + inner, front, z), s.box(x, x + inner, y, y + b, front, z))
-        return s.common(c, whole)
+        s.join(c, s.box(x, x + b, y, y + b, front, 0),
+               s.common(s.tm.copy(thin), s.box(x, x + g, y, y + 12, front, z)), s.common(s.tm.copy(thin), s.box(x, x + 12, y, y + g, front, z)),
+               s.common(s.tm.copy(thick), s.box(x, x + b, y, y + b, front, z)))
+        return s.common(c, s.tm.copy(whole))
 
     one = corner()
     m = core.Matrix3D.create()
     m.setCell(0, 0, -1)                 # mirrored for the other diagonal
     two = s.tm.copy(one)
     s.tm.transform(two, m)
-    out = [("Rail", r) for r in four(s, rail, w, h)]
+    out = [("Rail", k) for k in four(s, rail, w, h)]
+    # The main board tucks into a shallow recess in the bottom rail.
+    bx, by, bz = q["BOARD"]
+    s.cut(out[0][1], s.box(bx - 1, bx + P.BOARD_L + 2, by - 0.5, by + 5, 3, bz + P.BOARD_PCB_T + 0.3))
     out += [("Corner", c) for c in (s.copy(one), s.copy(one, turn=180), s.copy(two), s.copy(two, turn=180))]
-    plate = s.common(s.box(-w / 2 + inner + 0.3, w / 2 - inner - 0.3, -h / 2 + inner + 0.3, h / 2 - inner - 0.3, z - 2.5, z), whole)
-    return out, plate
+    return out, flat_back(s, q, 3)
 
 
-SHAPES = {"classic": classic, "slim": slim, "corners": corners}
+SHAPES = {"classic": classic, "slim": slim, "corners": corners, "pull-out": corners}
 
 
 # --- Build ------------------------------------------------------------------------------
@@ -370,14 +450,13 @@ def build(names=None):
         parts, plate = SHAPES[name](s, q)
         plate = back_cuts(s, q, plate, name)
         heads = screws(s, q, plate)
-        bx = q["BOARD"][0] + P.BOARD_USB_END + 35.5
-        _, h = size(q)
-        groove = s.box(bx - 5.6, bx, -h / 2 - 1, -h / 2 + 8, q["BACK_Z"] - 6, q["BACK_Z"] + 1)
-        parts = [(n, s.cut(b, s.tm.copy(groove)) if n in ("Rail", "Corner") else b) for n, b in parts]
+        grooves = cable_grooves(s, q, name)
+        parts = [(n, s.cut(b, *(s.tm.copy(g) for g in grooves[1:])) if n in ("Rail", "Corner") else b) for n, b in parts]
         parts += halves(s, q, plate) + heads + bought(s, q, name)
-        blade, root = leg(s, q)
-        one = s.join(blade, root)
-        parts.append(("Leg", one))
+        stand = pull_out_stand(s, q) if name == "pull-out" else turning_stand(s, q)
+        lift = 45.0 if name == "pull-out" else 0.0
+        for n, b in stand:
+            parts += [(n, b), (f"Other {n} portrait", turned(s, q, b, 90)), (f"Other {n} between", turned(s, q, b, 45, lift))]
         m = core.Matrix3D.create()
         m.translation = core.Vector3D.create(q["X"] / 10, 0, 0)
         occ = d.rootComponent.occurrences.addNewComponent(m)
@@ -385,12 +464,9 @@ def build(names=None):
         for n, body in parts:
             b = occ.component.bRepBodies.add(body)
             b.name = n
-            b.appearance = paint(COLOURS[name].get(n) or COLOURS[""][n])
+            kind = n.replace("Other ", "").replace(" landscape", "").replace(" portrait", "").replace(" between", "")
+            b.appearance = paint(COLOURS[name].get(kind) or COLOURS[""][kind])
         _photos(s, occ.component, q, paint)
-        # The same leg turned a quarter, for the pictures in portrait. Not counted.
-        b = occ.component.bRepBodies.add(s.copy(one, turn=90, x=2 * LEG_AT))
-        b.name, b.isLightBulbOn = "Turned leg portrait", False
-        b.appearance = paint(COLOURS[name]["Leg"])
         for way in ("landscape", "portrait"):
             t = occ.component.bRepBodies.add(_table(s, q, way))
             t.name, t.isLightBulbOn = f"Table {way}", False
@@ -439,7 +515,7 @@ def _photos(s, c, q, paint):
 
 def _up(way):
     """Which way is up for a frame that leans back on its leg."""
-    c, n = math.cos(math.radians(LEAN)), math.sin(math.radians(LEAN))
+    c, n = math.cos(math.radians(ST.LEAN)), math.sin(math.radians(ST.LEAN))
     return (0, c, -n) if way == "landscape" else (-c, 0, -n)
 
 
@@ -447,8 +523,8 @@ def _table(s, q, way):
     w, h = size(q)
     b = s.box(-700, 700, -8, 0, -500, 500)
     m = core.Matrix3D.create()
-    m.setToRotation(math.radians(-LEAN), core.Vector3D.create(1, 0, 0), core.Point3D.create(0, 0, 0))
-    m.translation = core.Vector3D.create(0, -h / 20, q["BACK_Z"] / 10)
+    m.setToRotation(math.radians(-ST.LEAN), core.Vector3D.create(1, 0, 0), core.Point3D.create(0, 0, 0))
+    m.translation = core.Vector3D.create(0, -h / 20, q["FOOT_Z"] / 10)
     s.tm.transform(b, m)
     if way == "portrait":           # the side with the plug is down
         m = core.Matrix3D.create()
@@ -461,9 +537,12 @@ def _table(s, q, way):
 # --- Pictures ---------------------------------------------------------------------------
 # name: (way, looking from (right, up, towards the viewer behind the frame), distance, lens angle, leg, light)
 # One lens for all, and one distance per view, so that all looks appear at the same scale.
-VIEWS = {"front": ("landscape", (-0.42, 0.20, -1), 820, 21, True, 215), "portrait": ("portrait", (-0.42, 0.20, -1), 1050, 21, True, 215),
-         "back": ("landscape", (0.50, 0.42, 1), 820, 21, True, 35), "side": ("landscape", (1, 0.03, 0.0), 820, 21, True, 305),
-         "card": ("landscape", (0.22, 0.55, 1), 360, 21, True, 35)}
+FRONT, BACK = (-0.42, 0.20, -1), (0.50, 0.42, 1)
+VIEWS = {"front": ("landscape", FRONT, 1080, 21, "landscape", 215), "portrait": ("portrait", FRONT, 1080, 21, "portrait", 215),
+         "back": ("landscape", BACK, 1080, 21, "landscape", 35), "back-portrait": ("portrait", BACK, 1080, 21, "portrait", 35),
+         "side": ("landscape", (1, 0.03, 0.0), 1080, 21, "landscape", 305), "side-portrait": ("portrait", (1, 0.03, 0.0), 1080, 21, "portrait", 305),
+         "card": ("landscape", (0.45, 0.60, 1), 400, 21, "landscape", 35), "card-portrait": ("portrait", (-0.75, 0.55, 1), 400, 21, "portrait", 35),
+         "between": ("landscape", BACK, 1080, 21, "between", 35)}
 
 
 def aim(d, name, view, size_px=(1200, 900)):
@@ -479,9 +558,13 @@ def aim(d, name, view, size_px=(1200, 900)):
         for b in o.component.bRepBodies:
             n = b.name
             if n.startswith("Table"):
-                b.isLightBulbOn = n.endswith(way) and with_leg
-            elif n.startswith(("Leg", "Turned leg")):
-                b.isLightBulbOn = with_leg and n.startswith("Leg" if way == "landscape" else "Turned")
+                b.isLightBulbOn = n.endswith(way) and with_leg == way
+            elif n.startswith("Cable"):
+                b.isLightBulbOn = n.endswith(way)
+            elif n.startswith("Other"):
+                b.isLightBulbOn = n.endswith(with_leg)
+            elif n.startswith(("Leg", "Disc")):
+                b.isLightBulbOn = with_leg == "landscape"
     # Stand it upright in the scene, with z up. Fusion's light comes from there.
     up = _up(way)
     right = (1, 0, 0) if way == "landscape" else (0, 1, 0)
@@ -495,11 +578,11 @@ def aim(d, name, view, size_px=(1200, 900)):
         if o.component.name == name:
             o.transform2 = m
     n = math.sqrt(sum(v * v for v in eye))
-    at = (0, -40, -8) if view == "side" else (0, -12, 0)
-    if view == "card":
-        p = core.Point3D.create(q["BOARD"][0] + P.BOARD_USB_END + 4, q["BOARD"][1] + P.BOARD_W / 2, q["BACK_Z"])
+    at = (0, -50, -8) if view.startswith("side") else (0, -12, 0)
+    if view.startswith("card"):
+        p = core.Point3D.create((q["BOARD"][0] + P.BOARD_USB_END + 4) / 10, (q["BOARD"][1] + P.BOARD_W / 2) / 10, q["BACK_Z"] / 10)
         p.transformBy(m)
-        at = (p.x, p.y, p.z)
+        at = (p.x * 10, p.y * 10, p.z * 10)
     e = (eye[0], -eye[2], eye[1])
     up = (0, 0, 1)
     vp = core.Application.get().activeViewport
@@ -598,28 +681,63 @@ def numbers(d=None):
         total *= 1.12                                           # ribs, screw posts and catches still to come
         w, h = size(q)
         print(f"{name}: {w:.1f} x {h:.1f} x {q['FRONT'] + q['BACK_Z']:.1f} mm, parts {sum(count.values())} {count}, "
-              f"screws {len(q['FRAME_SCREWS']) + 4}, {total:.0f} cm3, {total * 1.27:.0f} g PETG, "
+              f"screws {len(q['FRAME_SCREWS']) + 4 + (3 if 'Disc' in count else 0)}, {total:.0f} cm3, {total * 1.27:.0f} g PETG, "
               f"needs a {worst:.0f} mm bed, {total * 1000 / 11 / 3600:.1f} h on a fast printer, {total * 1000 / 4.5 / 3600:.1f} h on an older one")
 
 
 def overlaps(d=None, least=1.0):
-    """Looks for parts that are in each other's way. Prints overlaps above `least` cubic mm."""
+    """Looks for parts in each other's way: standing in landscape, standing in portrait, and
+    with the leg at every 15 degrees in between. Prints overlaps above `least` cubic mm."""
     d, tm = d or fusion.Design.cast(core.Application.get().activeProduct), fusion.TemporaryBRepManager.get()
+    s = Shop(d)
+    kind = lambda n: n.split(" (")[0]               # noqa: E731
+    meant = ({"Back", "Screw"}, {"Plug", "Cable landscape"}, {"Plug", "Cable portrait"}, {"Metal", "Post"})
+
+    def compare(a_list, b_list):
+        found = []
+        for na, a in a_list:
+            for nb, b in b_list:
+                if a is b or {kind(na), kind(nb)} in meant or not a.boundingBox.intersects(b.boundingBox):
+                    continue
+                t = tm.copy(a)
+                if not tm.booleanOperation(t, b, fusion.BooleanTypes.IntersectionBooleanType):
+                    raise RuntimeError(f"could not compare {na} and {nb}")
+                v = t.volume * 1000 if t.faces.count else 0
+                if v > least:
+                    found.append((na, nb, round(v, 1)))
+        return found
+
     for o in d.rootComponent.occurrences:
         name = o.component.name
         if name not in LOOKS:
             continue
-        parts = [(b.name, b) for b in o.component.bRepBodies if not b.name.startswith(("Table", "Turned"))]
-        found = []
-        for i, (na, a) in enumerate(parts):
-            for nb, b in parts[i + 1:]:
-                if {na.split(" (")[0], nb.split(" (")[0]} in ({"Back", "Screw"}, {"Plug", "Cable"}):
-                    continue                            # these are meant to touch
-                if a.boundingBox.intersects(b.boundingBox):
-                    t = tm.copy(a)
-                    if not tm.booleanOperation(t, tm.copy(b), fusion.BooleanTypes.IntersectionBooleanType):
-                        raise RuntimeError(f"could not compare {na} and {nb}")
-                    v = t.volume * 1000 if t.faces.count else 0
-                    if v > least:
-                        found.append((na, nb, round(v, 1)))
-        print(name, "overlaps:", found or "none")
+        q = LOOKS[name]
+        # Copies from the component itself, so that it does not matter how the look stands.
+        every = [(b.name, tm.copy(b)) for b in o.component.bRepBodies]
+        leg = [(n, b) for n, b in every if kind(n) in ("Leg", "Disc")]
+        turned_leg = [(n, b) for n, b in every if n.startswith("Other") and kind(n).endswith("portrait")]
+        loose = ("Leg", "Disc", "Other", "Cable", "Table")
+        fixed = [(n, b) for n, b in every if not n.startswith(loose)]
+        cables = {w: [(n, b) for n, b in every if kind(n) == f"Cable {w}"] for w in ("landscape", "portrait")}
+        tables = {w: [(n, b) for n, b in every if kind(n) == f"Table {w}"] for w in ("landscape", "portrait")}
+        inner = [(a, b) for i, (a, b) in enumerate(fixed)]
+        found = [f for i, one in enumerate(inner) for f in compare([one], inner[i + 1:])]
+        print(name, "| frame itself:", found or "free")
+        torn = [(n, b.lumps.count) for n, b in every if b.lumps.count != 1 and kind(n) in COLOURS[name]]
+        print(name, "| printed parts in one piece:", f"NO {torn}" if torn else "yes")
+        for w, stand in (("landscape", leg), ("portrait", turned_leg)):
+            found = compare(stand + cables[w] + tables[w], fixed) + compare(stand, cables[w] + tables[w]) + compare(cables[w], tables[w])
+            print(name, "|", w, "standing, with cable and table:", found or "free")
+        card = [b for n, b in every if n == "microSD card"][0]
+        found, others = [], [(n, b) for n, b in fixed if n not in ("microSD card", "Socket")] + cables["landscape"] + cables["portrait"] + leg + turned_leg
+        # First 6 mm along the board, out of its slot, then straight out through the back.
+        for step in [(x, 0) for x in range(0, 7)] + [(6, z) for z in range(1, 31, 2)]:
+            found += compare([(f"card at {step}", s.copy(card, x=step[0], z=step[1]))], others)
+        print(name, "| taking the card out, cable still in:", found or "free")
+        if name != "pull-out":
+            found = []
+            for angle in range(0, 91, 15):
+                now = [(f"{n} at {angle}", turned(s, q, b, angle)) for n, b in leg]
+                found += compare(now, fixed + cables["landscape"] + cables["portrait"])
+            print(name, "| turning the leg, cable still in:", found or "free")
+    s.scratch.deleteMe()

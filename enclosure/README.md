@@ -2,13 +2,13 @@
 
 **Goal:** a picture frame for the screen that anyone can print and put together with one screwdriver. See [decision 6](../docs/decisions/0006-printed-kit.md).
 
-**State:** choosing between [three looks](looks/README.md). Nothing has been printed yet.
+**State:** choosing between [three looks and two stands](looks/README.md), all for landscape and portrait. Only sketches so far, nothing has been printed yet.
 
 ## Parts
 
 - **Front:** printed in pieces, because it is larger than most printers. The joints are hidden or part of the design
 - **Back:** holds the screen and the main board, lets heat out, and leaves the card and USB-C reachable
-- **Leg and wall mount:** for landscape and portrait
+- **Leg and wall mount:** for landscape and portrait. The owner picks the direction in the app and turns the leg to match
 
 ## Order of work
 
@@ -26,6 +26,7 @@
 - Nothing sticks out at the back when it hangs on a wall
 - The card comes out without tools
 - It can be taken apart again
+- It works just as well upright. The stand turns between landscape and portrait by hand in a few seconds, stands steady both ways, and leaves the card and the cable free both ways
 - Keep the source files, and export STEP and STL
 
 ## Done when

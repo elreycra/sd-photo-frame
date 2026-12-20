@@ -1,4 +1,4 @@
-"""Puts the renders of each look on one sheet. Needs Python with Pillow.
+"""Puts the renders on sheets that are easy to compare. Needs Python with Pillow.
 
 python3 sheets.py <folder with the renders>
 """
@@ -9,8 +9,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = pathlib.Path(__file__).resolve().parent
 TITLES = {"classic": "Classic", "slim": "Slim", "corners": "Photo corners"}
-TILES = [("front", "Front"), ("portrait", "Portrait"), ("back", "Back"), ("side", "Side"), ("card", "Card and USB-C")]
-ZOOM = {"front": 1.5, "portrait": 1.55, "back": 1.6, "side": 1.45, "card": 1.0}     # the same for every look
+W, H, PAD, TOP = 800, 600, 16, 84
+ZOOM = 1.5              # the same everywhere, so all frames appear at the same scale
 INK, PAPER = (40, 38, 36), (246, 245, 243)
 
 
@@ -23,47 +23,39 @@ def font(size):
     return ImageFont.load_default()
 
 
-def tile(folder, look, view, w, h):
-    im = Image.open(folder / f"{look}-{view}.png").convert("RGB")
-    k = max(w / im.width, h / im.height) * ZOOM[view]
+def tile(folder, name, zoom):
+    im = Image.open(folder / f"{name}.png").convert("RGB")
+    k = W / im.width * zoom
     im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
-    x, y = (im.width - w) // 2, (im.height - h) // 2
-    return im.crop((x, y, x + w, y + h))
+    x, y = (im.width - W) // 2, (im.height - H) // 2
+    return im.crop((x, y, x + W, y + H))
 
 
-def label(d, x, y, text):
-    f = font(22)
-    box = d.textbbox((x + 20, y + 14), text, font=f)
-    d.rounded_rectangle((box[0] - 10, box[1] - 7, box[2] + 10, box[3] + 7), 6, fill=PAPER)
-    d.text((x + 20, y + 14), text, font=f, fill=INK)
-
-
-def sheet(folder, look):
-    big, small, pad, top = (1000, 750), (492, 367), 16, 90
-    im = Image.new("RGB", (pad * 4 + big[0] + 2 * small[0], top + big[1] + pad), PAPER)
+def sheet(folder, out, title, rows, zoom=ZOOM):
+    """rows: lists of (render, label)."""
+    cols = len(rows[0])
+    im = Image.new("RGB", (PAD + cols * (W + PAD), TOP + len(rows) * (H + PAD)), PAPER)
     d = ImageDraw.Draw(im)
-    d.text((pad + 4, 22), TITLES[look], font=font(44), fill=INK)
-    spots = [(pad, top, *big)]
-    for i in range(4):
-        spots.append((pad * 2 + big[0] + (i % 2) * (small[0] + pad), top + (i // 2) * (small[1] + pad), *small))
-    for (view, text), (x, y, w, h) in zip(TILES, spots):
-        im.paste(tile(folder, look, view, w, h), (x, y))
-        label(d, x, y, text)
-    im.save(HERE / f"{look}.jpg", quality=88)
-
-
-def fronts(folder):
-    w, h = 800, 600
-    im = Image.new("RGB", (w * 3, h + 70), PAPER)
-    d = ImageDraw.Draw(im)
-    for i, look in enumerate(TITLES):
-        im.paste(tile(folder, look, "front", w, h), (w * i, 70))
-        d.text((w * i + 24, 16), TITLES[look], font=font(36), fill=INK)
-    im.save(HERE / "all-three.jpg", quality=88)
+    d.text((PAD + 4, 20), title, font=font(42), fill=INK)
+    for r, row in enumerate(rows):
+        for c, (name, text) in enumerate(row):
+            x, y = PAD + c * (W + PAD), TOP + r * (H + PAD)
+            im.paste(tile(folder, name, zoom), (x, y))
+            box = d.textbbox((x + 20, y + 16), text, font=font(26))
+            d.rounded_rectangle((box[0] - 10, box[1] - 8, box[2] + 10, box[3] + 8), 6, fill=PAPER)
+            d.text((x + 20, y + 16), text, font=font(26), fill=INK)
+    im.save(HERE / out, quality=86)
 
 
 if __name__ == "__main__":
     src = pathlib.Path(sys.argv[1])
-    for name in TITLES:
-        sheet(src, name)
-    fronts(src)
+    for k, t in TITLES.items():
+        sheet(src, f"{k}.jpg", t, [[(f"{k}-front", "Landscape"), (f"{k}-portrait", "Portrait")],
+                                   [(f"{k}-back", "Landscape, from behind"), (f"{k}-back-portrait", "Portrait, from behind")]])
+    sheet(src, "all-three.jpg", "Three looks, both ways up",
+          [[(f"{k}-front", t) for k, t in TITLES.items()], [(f"{k}-portrait", t) for k, t in TITLES.items()]])
+    sheet(src, "stands.jpg", "Two ways to turn the stand",
+          [[("corners-back", "A. Turning leg: landscape"), ("corners-between", "Turn it a quarter"), ("corners-back-portrait", "Click: portrait")],
+           [("pull-out-back", "B. Pull-out leg: landscape"), ("pull-out-between", "Pull out, turn, plug in"), ("pull-out-back-portrait", "Portrait")]])
+    sheet(src, "card-and-cable.jpg", "Card and cable, both ways up",
+          [[("corners-card", "Landscape"), ("corners-card-portrait", "Portrait")]], 1.0)
