@@ -68,7 +68,7 @@ Open your address in a browser. It looks like `https://photo-mailbox.your-name.w
 
 ## What to type into the app
 
-Do this at home, on your own Wi-Fi. In the app, go to the mailbox settings of your frame and type:
+Do this at home, on your own Wi-Fi. In the app, open the **Frame** screen, then under **Sending from away** choose **Connect my mailbox**, and type:
 
 | Field | What to type |
 |---|---|
@@ -168,7 +168,7 @@ To try it by hand, copy `.dev.vars.example` to `.dev.vars`, put in a password, a
 Tested on a computer, on 2026-12-20, with macOS and Node 24:
 
 - Every call, every error, every limit, and that the alarm deletes old photos
-- Uploads that break off, uploads that are too long, two at once, and five for the last free place
+- Uploads that break off, uploads that are too long, large photos with an old invite, two at once, and five for the last free place
 - A photo locked as in section 5, sent, searched for in the files on the disk, collected and opened again
 - The page in a desktop browser, in phone size, light and dark
 
