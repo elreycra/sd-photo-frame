@@ -13,7 +13,7 @@ struct JoinView: View {
     /// The frame this phone had before, when it joins again.
     @State private var before: String?
 
-    private enum Step: Equatable {
+    private enum Step: Hashable {
         case why, look, digits(FrameAddress, name: String?), scan, turn, connected
     }
 
@@ -39,6 +39,7 @@ struct JoinView: View {
                 .frame(maxWidth: 560)
                 .frame(maxWidth: .infinity)
             }
+            .id(steps.last) // each step starts at its top
             .background(Color.wall)
             .toolbar {
                 if steps.count > 1, !isJoined { ToolbarItem(placement: .topBarLeading) { Button("Back", action: back) } }

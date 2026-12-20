@@ -104,7 +104,7 @@ struct TurnChoice: View {
                 .frame(width: 104, height: 104) // square, so that both are drawn equally large
                 HStack(spacing: 6) {
                     if chosen { Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.onAccent, Color.accentColor) }
-                    Text(name).fontWeight(chosen ? .semibold : .regular)
+                    Text(name).fontWeight(chosen ? .semibold : .regular).lineLimit(1).minimumScaleFactor(0.5) // never broken in two
                 }
             }
             .padding(12)

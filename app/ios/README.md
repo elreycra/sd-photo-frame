@@ -18,7 +18,7 @@ The app finds it by itself and asks for the 6 digits. If it does not, wait 8 sec
 ./test.sh
 ```
 
-`./test.sh kit` runs only the part without screens, in about 10 seconds. The screen tests take about 10 minutes. They make two simulators for themselves and delete them afterwards. `KEEP_PHONES=1` keeps them, which makes the next run quicker, and `KEEP_RESULTS=<folder>` keeps the screenshots.
+`./test.sh kit` runs only the part without screens, in about 10 seconds. The screen tests take about 14 minutes. They make two simulators for themselves and delete them afterwards. `KEEP_PHONES=1` keeps them, which makes the next run quicker, and `KEEP_RESULTS=<folder>` keeps the screenshots.
 
 ## Parts
 
@@ -41,6 +41,7 @@ Change [`FrameLook.swift`](FrameKit/Sources/FrameKit/FrameLook.swift) and nothin
 - ImageIO does not turn some PNG files, even when asked. So photos are read as they are stored, and `draw` applies the rotation tag.
 - Asking `NWBrowser` for the text records of a service finds nothing that is only announced on this computer. `FrameFinder` reads them in a second step.
 - A simulator has no camera. The launch argument `-scanned <text> <text>…` plays what a camera would read, and only works in debug builds. The others are in `PhotoFrame/Trial.swift`.
+- The photo picker belongs to a view of its own in `HomeView.swift`. Do not move it to a screen that shows how the frame is: on iOS 17.5 it then forgets the chosen photos.
 - The waiting list is in *Application Support/Waiting*: a list, a copy of each photo, and the finished JPEG until the frame has confirmed it.
 - A photo that closes the app twice while it is being drawn is given up, so the app cannot get stuck on it.
 - `SendRoute` is the place for another way to send. The mailbox is not agreed, so it is not built.
