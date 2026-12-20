@@ -98,6 +98,7 @@ class FrameLink(private val context: Context, private val scope: CoroutineScope,
         finder.found.collect { follow(it) }
     }
 
+    @Synchronized // the waiting list tells about a refused invite while a status may come in
     private fun change(edit: (LinkState) -> LinkState) {
         val before = now.value
         now.update(edit)
