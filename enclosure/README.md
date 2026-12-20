@@ -1,43 +1,58 @@
-# Enclosure
+# The 3D printed frame
 
-**Goal:** a picture frame for the screen that anyone can print and put together with one screwdriver. See [decision 6](../docs/decisions/0006-printed-kit.md).
+**Not ready to print yet.** The first full version of Classic is drawn, but two faults are still open, see below. Nothing has been printed, and nobody in this project has held the screen or the board.
 
-**State:** on hold until the screen and board are settled. The owner chose the Classic look on 2026-12-20. The stand is not decided, we suggest the turning leg. Classic is sketched for both options: around the [Guition all-in-one unit](older-ideas/looks/README.md), and around the [Waveshare screen and board](older-ideas/looks-waveshare/README.md). Nothing has been printed.
+The look is Classic: like a wooden frame with a light inner edge. It stands in landscape and portrait on a leg that turns with a click, and it can hang on a wall both ways.
 
 ## Parts
 
-- **Front:** printed in pieces, because it is larger than most printers. The joints are hidden or part of the design
-- **Back:** replaces the back cover of the all-in-one unit, lets heat out, and leaves the card and USB-C reachable
-- **Leg and wall mount:** for landscape and portrait. The owner picks the direction in the app and turns the leg to match
+All sizes come from a computer drawing. Plastic and time are estimates, not from a slicer, and may be off by a third.
 
-## Order of work
+| File in [classic/stl](classic/stl) | Print | PETG | Fast printer | Older printer |
+|---|---|---|---|---|
+| rail-top, rail-bottom | 1 each | 43 g each | 0.9 h each | 2.1 h each |
+| rail-left, rail-right | 1 each | 33 g each | 0.7 h each | 1.6 h each |
+| back-left | 1 | 52 g | 1.0 h | 2.5 h |
+| back-right | 1 | 60 g | 1.2 h | 2.9 h |
+| board-tray | 1 | 6 g | 0.1 h | 0.3 h |
+| disc | 1 | 12 g | 0.2 h | 0.6 h |
+| leg | 1 | 49 g | 1.0 h | 2.4 h |
+| **Together** | **9 parts** | **331 g, 26 g of it light** | **6.6 h** | **16 h** |
 
-1. Choose a look. Done: Classic
-2. Measure the first unit and correct [unit.py](older-ideas/unit.py)
-3. Draw the chosen look in full, with every size as a named parameter
-4. Print it, fit the real unit, and improve it
-5. Offer more than one style
+- **Screws:** 7 of M2.5 x 10 with a pan head, all the same. They go into the metal threads of the screen. No glue, nuts or drilling.
+- **Printer:** 220 x 220 mm. The files already lie the right way round and need no supports. The two long rails lie from corner to corner and fill 214 x 214 mm.
+- **Light edge:** swap the filament of all four rails at a height of 19.1 mm. Without the swap the frame has one colour.
 
-## Rules
+Left and right are meant as seen from the back.
 
-- Outside within about 285 x 235 mm
-- Every part prints on a 220 x 220 mm printer without supports
-- One screwdriver. No soldering, glue, drilling or melted-in inserts
-- One or two screw sizes that are sold everywhere
-- Nothing sticks out at the back when it hangs on a wall
-- The card comes out without tools
-- It can be taken apart again
-- It works just as well upright. The stand turns between landscape and portrait by hand in a few seconds, stands steady both ways, and leaves the card and the cable free both ways
-- Keep the source files, and export STEP and STL
+## Still wrong
 
-## Done when
+1. **The board tray does not go straight into the bottom rail.** The rail leans inwards and gets narrower at the back. It may go in at an angle, but that is not checked.
+2. **A rib of the right back touches the bottom rail** on the way in, by 2.6 cubic mm.
 
-A first-time builder can print it, put it together in an hour or less and take it apart again. The card can be changed without tools, and it runs for 8 hours without getting too hot.
+## Still missing
 
-## The backup parts
+- The small fit test for corner, screw hole and click
+- Pictures of the building steps, the exploded view and the finished frame
+- A check against Waveshare's own 3D models, and with the cables in place
+- The building steps, how to take it apart, and the name plate for a gift
 
-If the all-in-one unit fails its tests or is out of stock, we go back to the Waveshare screen and board. Their sizes are in [params.py](params.py), and the sketches for them in [looks-waveshare](older-ideas/looks-waveshare/README.md).
+## What only a real print can show
 
-## The first version, for a store-bought frame
+- Whether the corners close without a gap
+- Whether the click feels right and lasts
+- Whether the disc snaps in and stays in
+- How warm it gets, and how good the Wi-Fi is
 
-Before decision 6, the parts were made to fit inside an ordinary 8x10 frame from a shop. That version stays as an extra. Its files are in `fusion/`, `step/`, `print/`, `holder/` and `mockup/`, and [NOTES.md](older-ideas/NOTES.md) describes it. The sizes of the screen, board and cables in those notes are still valid.
+## Files
+
+| File | What it is |
+|---|---|
+| [classic/classic.f3d](classic/classic.f3d) | Fusion model. Every size has a name under Modify > Change Parameters |
+| [classic/classic.step](classic/classic.step) | The whole frame, for other programs |
+| [params.py](params.py) | Every size, with where it comes from |
+| [scripts](scripts) | Draw, check and export the frame |
+| [NOTES.md](NOTES.md) | Why it is built this way, and the sources |
+| [older-ideas](older-ideas/README.md) | Earlier versions. Not needed |
+
+3D parts: CC BY 4.0. Scripts: MIT. See [decision 9](../docs/decisions/0009-licences.md).

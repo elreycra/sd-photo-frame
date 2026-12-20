@@ -1,0 +1,60 @@
+"""Saves the open model as files on this computer. Nothing goes to the Fusion cloud.
+
+Run inside Fusion, with the model from build.py open:
+  stls()     ../classic/stl/*.stl, every printed part, turned the way it lies on the printer
+  whole()    ../classic/classic.step and ../classic/classic.f3d, the whole frame
+Afterwards run  python3 stl.py  for the print checks. That one needs no Fusion.
+"""
+import importlib.util
+import os
+import pathlib
+import tempfile
+
+import adsk.core as core
+import adsk.fusion as fusion
+
+HERE = pathlib.Path(__file__).resolve().parent
+OUT = HERE.parent / "classic"
+
+
+def _module(name):
+    spec = importlib.util.spec_from_file_location(f"frame_{name}", HERE / f"{name}.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def _save(em, options, path):
+    if not em.execute(options) or not os.path.getsize(path):
+        raise RuntimeError(f"could not write {path}")
+
+
+def one(em, stl, component, part, path, turn=None):
+    if component.bRepBodies.count != 1 or component.bRepBodies.item(0).lumps.count != 1:
+        raise RuntimeError(f"{part} should be one body in one piece")
+    with tempfile.TemporaryDirectory() as tmp:
+        raw = os.path.join(tmp, "raw.stl")
+        o = em.createSTLExportOptions(component.bRepBodies.item(0), raw)
+        o.isBinaryFormat, o.sendToPrintUtility = True, False
+        o.meshRefinement = fusion.MeshRefinementSettings.MeshRefinementHigh
+        o.unitType = fusion.DistanceUnits.MillimeterDistanceUnits
+        _save(em, o, raw)
+        stl.write(stl.lay_down(part, stl.read(raw), turn), path)
+
+
+def stls(parts=None):
+    d = fusion.Design.cast(core.Application.get().activeProduct)
+    stl = _module("stl")
+    every = {c.name: c for c in d.allComponents}
+    (OUT / "stl").mkdir(parents=True, exist_ok=True)
+    for part in parts or stl.PARTS:
+        one(d.exportManager, stl, every[part], part, OUT / "stl" / f"{stl.file_name(part)}.stl")
+    print("saved", len(parts or stl.PARTS), "STL files")
+
+
+def whole():
+    d = fusion.Design.cast(core.Application.get().activeProduct)
+    em = d.exportManager
+    for o in (em.createSTEPExportOptions(str(OUT / "classic.step"), d.rootComponent), em.createFusionArchiveExportOptions(str(OUT / "classic.f3d"))):
+        _save(em, o, o.filename)
+    print("saved classic.step and classic.f3d")
