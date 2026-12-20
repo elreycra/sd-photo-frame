@@ -1,36 +1,12 @@
 menu "Photo frame"
 
-    choice PF_BOARD
-        prompt "Board"
-        default PF_BOARD_WAVESHARE_P4_WIFI6_DSI_TOUCH_A_10_1
-        help
-            Each board has one file in the boards folder with its pins and
-            screen settings.
-
-        config PF_BOARD_GUITION_JC8012P4A1
-            bool "Guition JC8012P4A1, all in one (on hold)"
-        config PF_BOARD_WAVESHARE_P4_WIFI6_DSI_TOUCH_A_10_1
-            bool "Waveshare ESP32-P4-WIFI6 with 10.1-DSI-TOUCH-A screen"
-        config PF_BOARD_WAVESHARE_P4_WIFI6_TOUCH_LCD_10_1
-            bool "Waveshare ESP32-P4-WIFI6-Touch-LCD-10.1"
-    endchoice
-
-    config PF_GUITION_SCREEN_FIRST
-        bool "The unit is of the first version, without V2 or V3 on its label"
-        depends on PF_BOARD_GUITION_JC8012P4A1 && ESP32P4_SELECTS_REV_LESS_V3
-        default n
-        help
-            The first version has another screen than V2 and V3. The wrong
-            choice gives a pale picture with a coloured line across it.
-            See docs/guition-versions.md.
-
     config PF_DECODE_MEMORY_MB
         int "Most memory one photo may need while decoding, in MB"
-        default 16
-        range 2 24
+        default 14
+        range 2 20
         help
             Only matters for progressive JPEGs, which have to be held in memory
-            whole. 16 MB is enough for about 5 megapixels. Normal JPEGs of any
+            whole. 14 MB is enough for about 4.5 megapixels. Normal JPEGs of any
             size need about 0.1 MB. See docs/large-photos.md.
 
 endmenu

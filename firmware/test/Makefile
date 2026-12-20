@@ -1,7 +1,9 @@
 # Tests that run on a computer. From the top of the repo:
 #
-#   make -C firmware/test          everything, about half a minute
-#   make -C firmware/test quick    without the large photos and ESP-IDF's code
+#   make -C firmware/test          everything, about five minutes
+#   make -C firmware/test quick    half a minute: without the large photos, ESP-IDF's
+#                                  code and the whole frame
+#   make -C firmware/test frame    the whole frame, with the app's tests
 #   make -C firmware/test fat-all  many more power cuts, a minute or more
 #
 # Needs a C compiler, libjpeg-turbo and OpenSSL 3. Node is optional. The power
@@ -53,8 +55,14 @@ vpath %.cpp $(NVS)/src
 # Drops what is never called, such as the encrypted storage.
 DROP_UNUSED := $(if $(filter Darwin,$(shell uname -s)),-Wl$(comma)-dead_strip,-Wl$(comma)--gc-sections)
 
-.PHONY: all quick vectors large fat fat-all nvs sdmmc clean
-all: quick large fat nvs sdmmc
+# The whole frame, with only the hardware pretended. Also needs Python 3 with the
+# package "cryptography", for the part of the phones that send from far away.
+FRAME := ../components/frame
+FRAME_SRC := $(wildcard $(FRAME)/src/*.c) $(CORE_SRC) frame/png.c
+FRAME_HEADERS := $(HEADERS) $(wildcard $(FRAME)/include/*.h $(FRAME)/src/*.h frame/*.h)
+
+.PHONY: all quick vectors large fat fat-all nvs sdmmc frame screens clean
+all: quick large fat nvs sdmmc frame
 	@echo "All tests passed$(SKIPPED). Tested on a computer only, not on a frame."
 
 quick: vectors $(BUILD)/tests
@@ -77,9 +85,8 @@ fat-all: $(BUILD)/fat_tests
 	$(BUILD)/fat_tests all
 nvs: $(BUILD)/nvs_tests
 	$(BUILD)/nvs_tests
-sdmmc: $(BUILD)/sdmmc_tests $(BUILD)/sdmmc_tests_backup
+sdmmc: $(BUILD)/sdmmc_tests
 	$(BUILD)/sdmmc_tests
-	$(BUILD)/sdmmc_tests_backup
 else
 SKIPPED := , except the skipped ones
 fat fat-all nvs sdmmc:
@@ -92,6 +99,19 @@ $(BUILD)/config.mk: find_libs.sh
 
 $(BUILD)/tests: $(TEST_SRC) $(CORE_SRC) $(HEADERS) $(BUILD)/config.mk Makefile
 	$(CC) $(ARCH_FLAGS) -g -O1 $(WARN) $(SANITIZE) $(INC) $(TEST_SRC) $(CORE_SRC) $(LIB_LDLIBS) -lm $(QUIET_LD) -o $@
+
+frame: $(BUILD)/frame_sim $(BUILD)/screens
+	$(BUILD)/screens
+	cd frame && FRAME_SIM=../$(BUILD)/frame_sim python3 -W ignore test_frame.py
+	cd frame && FRAME_SIM=../$(BUILD)/frame_sim python3 -W ignore test_setup.py
+
+# Draws the pictures for the guide again.
+screens: $(BUILD)/screens
+	@mkdir -p ../docs/screens
+	$(BUILD)/screens ../docs/screens
+
+$(BUILD)/frame_sim $(BUILD)/screens: $(BUILD)/%: frame/%.c $(FRAME_SRC) $(FRAME_HEADERS) $(BUILD)/config.mk Makefile
+	$(CC) $(ARCH_FLAGS) -g -O1 $(WARN) $(SANITIZE) -I$(FRAME)/include -I$(FRAME)/src $(INC) $< $(FRAME_SRC) $(LIB_LDLIBS) -lz -lm $(QUIET_LD) -o $@
 
 $(BUILD)/fat/%.o: %.c $(wildcard fat/include/*.h fat/include/*/*.h) $(BUILD)/config.mk Makefile
 	@mkdir -p $(BUILD)/fat
@@ -115,10 +135,8 @@ $(BUILD)/sdmmc/%.o: %.c $(SD_HEADERS) $(BUILD)/config.mk Makefile
 	@mkdir -p $(BUILD)/sdmmc
 	$(CC) $(ARCH_FLAGS) -std=gnu17 -g -O1 -w -fsanitize=address -fno-omit-frame-pointer -ffunction-sections $(SD_INC) -c $< -o $@
 
-# Once for the all-in-one unit and once for the backup board.
-$(BUILD)/sdmmc_tests_backup: BOARD := -DBACKUP_BOARD
-$(BUILD)/sdmmc_tests $(BUILD)/sdmmc_tests_backup: $(SD_SRC) $(SD_OBJ) $(SD_HEADERS) check.h $(BUILD)/config.mk Makefile
-	$(CC) $(ARCH_FLAGS) -std=gnu17 -g -O1 -Wall -Wextra -Werror $(SANITIZE) $(BOARD) $(SD_INC) -I../boards -I../main -I. $(SD_SRC) $(SD_OBJ) $(DROP_UNUSED) $(QUIET_LD) -o $@
+$(BUILD)/sdmmc_tests: $(SD_SRC) $(SD_OBJ) $(SD_HEADERS) check.h $(BUILD)/config.mk Makefile
+	$(CC) $(ARCH_FLAGS) -std=gnu17 -g -O1 -Wall -Wextra -Werror $(SANITIZE) $(SD_INC) -I../boards -I../main -I. $(SD_SRC) $(SD_OBJ) $(DROP_UNUSED) $(QUIET_LD) -o $@
 
 $(BUILD)/large_photos: large_photos.c samples.c $(CORE_SRC) $(HEADERS) $(BUILD)/config.mk Makefile
 	$(CC) $(ARCH_FLAGS) -g -O2 $(WARN) $(INC) large_photos.c samples.c $(CORE_SRC) $(LIB_LDLIBS) -lm $(QUIET_LD) -o $@
