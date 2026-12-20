@@ -2,6 +2,17 @@
 
 **Goal:** a KiCad 10 project for our own small board that replaces the ready-made ESP32-P4-WIFI6 board of the prototype. The first choice is to keep the same screen and connect to it the same way. See [decision 4](../docs/decisions/0004-screen-and-frame.md).
 
+## State
+
+Steps 1 to 4 have a first version, 2026-12-20. **Checked on a computer only. No board has been made and nothing was ordered.**
+
+| File | What it is |
+|---|---|
+| [screen-choice.md](screen-choice.md) | Screens compared, and which one to use |
+| [parts-and-cost.md](parts-and-cost.md) | Parts, prices, and our board against the ready-made ones |
+| [kicad/](kicad/README.md) | Schematic, check results, and what is open before layout |
+| [pinmap.md](pinmap.md) | Pins, for the firmware session |
+
 ## What it has
 
 - ESP32-P4, chip revision 3.x, with its memory and flash
