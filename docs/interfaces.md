@@ -1,6 +1,6 @@
 # Interfaces
 
-Version 0.4, 2026-12-20. This is what lets the parts be built separately. If your work needs a change here, change this file first, in its own commit, and say so in the commit message. Do not quietly work around it.
+Version 0.5, 2026-12-20. This is what lets the parts be built separately. If your work needs a change here, change this file first, in its own commit, and say so in the commit message. Do not quietly work around it.
 
 ## 1. Card layout
 
@@ -50,7 +50,7 @@ Plain HTTP at `http://photoframe.local`, also announced over mDNS as `_photofram
 | `POST /api/v1/invite/reset` | Makes a new key and new tokens, which blocks every old invite |
 | `POST /api/v1/card/format` | Erases the card. Needs `{"confirm":"ERASE"}` and a confirmation on the frame itself, by touch or by a button |
 
-`display` tells the app what to draw in the preview: `{"width":1280,"height":800,"hangs":"landscape"}`. `hangs` is `landscape` or `portrait`, and is a setting the owner chooses.
+`display` tells the app what to draw in the preview: `{"width":1280,"height":800,"hangs":"landscape"}`. `hangs` is `landscape` or `portrait`. The owner chooses it in the app, and the preview in the app follows it.
 
 How a photo is placed: if its shape matches the screen it fills it. Otherwise the whole photo is shown, centred, with black around it. A photo smaller than the screen is enlarged until it fits. The app uses the same rule in its preview. To fill the screen, the app crops the photo to the right shape before sending.
 
@@ -94,7 +94,7 @@ The frame makes the 32 byte key. It is shared only inside the invite link, after
 https://<mailbox address>/#b=<box>&t=<sender token>&k=<key, base64url>&d=1280x800
 ```
 
-`d` is the screen as it hangs, so `800x1280` for a portrait frame. The app accepts this link from the button on the mailbox page, as `photoframe://join#...`, or from a scanned code.
+`d` is the screen as it hangs, so `800x1280` for a portrait frame. An invite made before the frame was turned keeps the old shape. That only affects the preview, because the frame always shows the whole photo. The app accepts this link from the button on the mailbox page, as `photoframe://join#...`, or from a scanned code.
 
 What this protects: the mailbox host cannot read stored photos. What it does not: anyone with the invite can send photos, so it should be shared like a house key. Resetting it blocks everyone who had the old one.
 

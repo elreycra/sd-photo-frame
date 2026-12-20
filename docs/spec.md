@@ -1,6 +1,6 @@
 # Product spec
 
-Version 0.4, 2026-12-20. Items marked *(proposed)* are our suggestion and still need a yes from the project owner.
+Version 0.5, 2026-12-20. Items marked *(proposed)* are our suggestion and still need a yes from the project owner.
 
 ## The idea in one paragraph
 
@@ -100,7 +100,7 @@ Priority: **M** must, **S** should, **C** could, **W** not in version 1.
 | SH4 | Turn the screen off and on at set hours | S |
 | SH5 | Treat each folder on the card as an album | S |
 | SH6 | Pair two portrait photos side by side on the landscape screen | C |
-| SH7 | Work hanging in landscape or portrait, as set by the owner | M |
+| SH7 | Let the owner choose landscape or portrait in the app. The picture on the frame turns right away | M |
 
 ### Setup and care
 
@@ -124,6 +124,8 @@ Priority: **M** must, **S** should, **C** could, **W** not in version 1.
 | BD7 | Let the builder take it apart again for repairs | M |
 | BD8 | Offer more than one frame style, and files that others can change | S |
 | BD9 | Fit a small 180 x 180 mm printer | C |
+| BD10 | Turn the stand between landscape and portrait by hand, without tools, in a few seconds | M |
+| BD11 | Stand steady both ways, with the card and the cable free both ways | M |
 
 ### Not in version 1
 
