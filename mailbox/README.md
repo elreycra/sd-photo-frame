@@ -1,6 +1,6 @@
 # Mailbox
 
-**Goal:** a tiny relay that each owner runs on their own free Cloudflare account. It keeps encrypted photos until the frame collects them, and serves the web app.
+**Goal:** a tiny relay that each owner runs on their own free Cloudflare account. It keeps encrypted photos until the frame collects them. It also shows a small page that opens an invite in the app.
 
 It is optional. The frame works without it.
 

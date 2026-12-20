@@ -1,6 +1,6 @@
 # Plan
 
-Version 0.1, 2026-12-20. No dates yet, because we do not know how many hours a week go into this. The order matters more.
+Version 0.2, 2026-12-20. No dates yet, because we do not know how many hours a week go into this. The order matters more.
 
 ## Milestones
 
@@ -8,7 +8,7 @@ Version 0.1, 2026-12-20. No dates yet, because we do not know how many hours a w
 |---|---|---|---|
 | M0 | Spec agreed | Owner has answered the open questions in the spec | Nothing |
 | M1 | Photos on a screen | Prototype board plays a slideshow from its SD card | Board in hand |
-| M2 | Photos over home Wi-Fi | A phone sends 20 photos and they appear and survive a power cut | M1, app |
+| M2 | Photos over home Wi-Fi | The app sends 20 photos, edited ones look like their preview, and all survive a power cut | M1, app |
 | M3 | Photos from anywhere | A phone on mobile data sends a photo and it lands on the card, with the mailbox holding only encrypted bytes | M2, mailbox |
 | M4 | Looks like a picture frame | Prototype sits in a store-bought 8x10 frame with a printed back and mat | M1, enclosure |
 | M5 | Custom board works | Our own KiCad board runs the same firmware | M1, hardware |
@@ -36,7 +36,7 @@ flowchart LR
   M5 --> M6
 ```
 
-All four parts can start once the spec is agreed. The app and mailbox can be finished and tested without any hardware. Firmware can start on a computer, but **M1 needs a real board**, and almost everything waits for M1. Getting a prototype board early is the best way to save time.
+All four parts can start once the spec is agreed. The app, its editor and the mailbox can be built and tested without any hardware. Firmware can start on a computer, but **M1 needs a real board**, and almost everything waits for M1. Getting a prototype board early is the best way to save time.
 
 ## Stop and check points
 
@@ -55,6 +55,7 @@ Chance and impact from 1 to 5, biggest first.
 | High speed screen or card lines fail on the first board | 3 | 5 | 15 | Follow the reference design, 4 layers or more, plan for two board versions | Screen flickers, card only works slowly |
 | An existing frame already does enough of this | 3 | 4 | 12 | Check how Pexar stores received photos before spending money. Lean on open design and independence | Pexar saves straight to the card |
 | Remote setup is too hard for non-technical owners | 4 | 3 | 12 | Card and home Wi-Fi never need it. One-click deploy once the repo is public | Testers give up during setup |
+| The yearly Apple fee is not paid and iPhone senders lose the app | 3 | 4 | 12 | Decide before publishing who pays. Keep the mailbox rules open so others can publish an app | Renewal notice |
 | Power cut damages the card | 2 | 5 | 10 | Save to temp, then move. Pull the plug 100 times during saving as a test | Files with zero bytes |
 | Screen model is discontinued | 3 | 3 | 9 | Choose one with at least two sellers, keep the screen settings in one file | Long delivery times |
 | Free host changes its limits | 2 | 4 | 8 | Small documented mailbox, easy to move | Announcement from the host |
@@ -66,7 +67,9 @@ Chance and impact from 1 to 5, biggest first.
 | Item | Cost |
 |---|---|
 | GitHub, web installer, mailbox hosting | $0, each owner runs their own mailbox |
-| Prototype board | Roughly $75 to $117, depending on seller |
+| Prototype screen and plain board | Screen $54.99, board from about $29. To be confirmed in the shop |
+| Google Play, when publishing | $25 once |
+| Apple App Store, when publishing | $99 a year. The one running cost, still to be accepted |
 | 8x10 frame, SD card, USB-C supply, printing material | Not priced yet |
 | First custom boards | Not priced yet, decided at the check point above |
 
@@ -74,7 +77,7 @@ Chance and impact from 1 to 5, biggest first.
 
 ## Before going public
 
-1. Choose licences. Proposal: Apache-2.0 for firmware, app and mailbox, CERN-OHL-P-2.0 for the board and enclosure, CC BY 4.0 for the guides. All three let others sell kits. If that is not wanted, choose the share-alike CERN-OHL-S and GPL instead.
+1. Choose licences. Proposal: Apache-2.0 for firmware, apps and mailbox, CERN-OHL-P-2.0 for the board and enclosure, CC BY 4.0 for the guides. All three let others sell kits. If that is not wanted, choose the share-alike CERN-OHL-S and GPL instead.
 2. Check the whole git history for passwords, keys and personal details. Every commit also carries its author's email address, so consider publishing with a fresh history.
 3. Pick a real name and check that nobody else is using it.
 4. Add a safety note about power supplies, and a note that people who sell kits are responsible for the rules where they sell.

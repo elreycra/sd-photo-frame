@@ -19,7 +19,7 @@ One planning session owns `docs/`. Each part has its own session and stays in it
 
 ## Limits that always apply
 
-- The project owner pays nothing to run this. Do not add a service that bills them.
+- The project owner pays nothing to run this. Do not add a service that bills them. The only open exception is the app store fees in decision 5, and nobody pays those without the owner saying so.
 - Never delete or change an owner's photos unless they asked.
 - No passwords, keys or tokens in the repo or on the SD card.
 - Do not copy code from EspFrame. Its licence does not allow commercial use.
