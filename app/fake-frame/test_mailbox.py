@@ -317,6 +317,19 @@ class MailboxTest(Away):
                 for k in ("password", "sender", "frame", "key"):
                     self.assertNotIn(secret[k].encode(), path.read_bytes())
 
+    def test_a_body_nobody_wants(self):
+        """On one connection that stays open, what is not read would count as the next call."""
+        for port, paths in [(self.server.server_address[1], ("/fake/check", "/fake/button", "/api/v1/invite/reset")),
+                            (urlsplit(self.url).port, ("/nothing/here",))]:
+            c = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            self.addCleanup(c.close)
+            for path in paths:
+                for _ in range(2):
+                    c.request("POST", path, b'{"some": "body"}', {"Authorization": "Bearer " + self.token})
+                    r = c.getresponse()
+                    r.read()
+                    self.assertIn(r.status, (200, 401, 404), path)
+
     def test_the_pages(self):
         status, page = self.ask("GET", "/", None)
         self.assertEqual(status, 200)

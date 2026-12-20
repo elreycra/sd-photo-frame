@@ -113,7 +113,6 @@ class Handler(web.Handler):
         if path.startswith("/fake"):
             return self.fake(method, path)
         if m.trouble["wifiLogin"]:
-            self.skip_body()
             return self.send_page("<!doctype html><title>Hotel Wi-Fi</title><h1>Welcome! Please sign in to use the Wi-Fi.</h1>")
         # What comes after the # must never be sent. So a key in an address is a mistake in an app.
         if re.search(r"[?&#]k=", self.path):

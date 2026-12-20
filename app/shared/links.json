@@ -26,6 +26,8 @@
   {"link": "http://172.32.0.1/#c=123456", "why": "just outside the private range"},
   {"link": "http://192.169.1.1/#c=123456", "why": "just outside the private range"},
   {"link": "http://192.168.1.999/#c=123456", "why": "not a real address"},
+  {"link": "http://010.0.0.1/#c=123456", "why": "some programs read 010 as 8, which is a public address"},
+  {"link": "http://photoframe.local/#c=１２３４５６", "why": "digits of another script"},
   {"link": "http://photoframe.local/", "why": "no digits"},
   {"link": "http://photoframe.local/#c=12345", "why": "too few digits"},
   {"link": "http://photoframe.local/#c=1234567", "why": "too many digits"},
