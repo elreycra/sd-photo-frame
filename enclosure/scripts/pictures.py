@@ -394,7 +394,7 @@ def step_04_sides():
 
 
 def wires(angle):
-    """Both cables of the screen. The board stands up in its tray by this angle."""
+    """Both cables of the screen. The board is tilted in its tray by this angle."""
     hinge = around((0, P.BOARD_Y, P.PCB_BACK_Z), "X", angle)
     part("REF main board", hinge)
     at = lambda x, y, z: tuple((hinge @ (Vector((x, y, z)) * K)) / K)                        # noqa: E731
@@ -414,15 +414,15 @@ def wires(angle):
 
 @picture
 def step_05_cables():
-    """The board stands in its tray. Plug in both cables, then fold the board down."""
+    """Both cables are plugged in. The board goes into its tray at a slant, then folds down."""
     bench((24, -44, 14), (-0.62, -0.42, 0.80), 600)
     for n in RAILS:
         part(n)
     part("Board tray", colour=CREAM)
     screen()
-    wires(78)
+    wires(45)
     r, c = 37, (P.BOARD_Y, P.PCB_BACK_Z)
-    arrow([(-22, c[0] + r * math.cos(math.radians(q)), c[1] + r * math.sin(math.radians(q))) for q in range(84, 10, -6)], 3.4)
+    arrow([(-22, c[0] + r * math.cos(math.radians(q)), c[1] + r * math.sin(math.radians(q))) for q in range(58, 6, -4)], 3.4)
 
 
 @picture

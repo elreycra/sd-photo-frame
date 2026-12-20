@@ -1,58 +1,124 @@
-# The 3D printed frame
+# Print and build the frame
 
-**Not ready to print yet.** The first full version of Classic is drawn, but two faults are still open, see below. Nothing has been printed, and nobody in this project has held the screen or the board.
+![The finished frame in landscape](classic/pictures/finished-landscape.jpg)
 
-The look is Classic: like a wooden frame with a light inner edge. It stands in landscape and portrait on a leg that turns with a click, and it can hang on a wall both ways.
+A picture frame for your own photos, printed at home and held together by seven screws. It stands in landscape or portrait on a leg that clicks, and it can hang on a wall. No soldering, glue or drilling.
 
-## Parts
+**Nobody has printed it yet.** Everything was checked on a computer only, so print the [small fit test](#1-print-the-fit-test) first. All pictures here are computer drawings, not photos.
 
-All sizes come from a computer drawing. Plastic and time are estimates, not from a slicer, and may be off by a third.
+![All parts, pulled apart](classic/pictures/exploded.jpg)
 
-| File in [classic/stl](classic/stl) | Print | PETG | Fast printer | Older printer |
+## What you need
+
+- A 3D printer with a bed of 220 x 220 mm or more
+- About 340 g of PETG in the main colour and 30 g in a light colour
+- **7 screws, M2.5 x 10 mm**, pan head with a cross. Use exactly this length: shorter ones hardly grip, longer ones can damage the screen
+- A small Phillips screwdriver, size PH1
+- Screen, board, card and power supply from the [shopping list](../hardware/shopping-list.md)
+- Two strips of household tape
+
+PETG copes better with warmth than PLA. How warm the frame gets is not tested yet.
+
+## 1. Print the fit test
+
+![Four small test pieces](classic/pictures/fit-test.jpg)
+
+[fit-test.stl](classic/stl/fit-test.stl) takes about 20 minutes on a fast printer and 45 on an older one. It shows whether your printer is exact enough before you spend a day on the big parts.
+
+| Try this | Good | If not |
+|---|---|---|
+| Push the two corner pieces together | They slide in by hand and close without a gap | Too tight: turn down the flow a little, or sand the tongue |
+| Put the hooks of the leg piece into the two windows and push | It clicks and stays in | Check that the first layer is not squeezed too wide |
+| Put a screw through the hole | It drops through | Turn a 3 mm drill bit in it by hand |
+
+## 2. Print the parts
+
+Print each file once. They already lie the right way round and **need no supports**.
+
+| File | Walls | PETG | Fast printer | Older printer |
 |---|---|---|---|---|
-| rail-top, rail-bottom | 1 each | 43 g each | 0.9 h each | 2.1 h each |
-| rail-left, rail-right | 1 each | 33 g each | 0.7 h each | 1.6 h each |
-| back-left | 1 | 52 g | 1.0 h | 2.5 h |
-| back-right | 1 | 60 g | 1.2 h | 2.9 h |
-| board-tray | 1 | 6 g | 0.1 h | 0.3 h |
-| disc | 1 | 12 g | 0.2 h | 0.6 h |
-| leg | 1 | 49 g | 1.0 h | 2.4 h |
-| **Together** | **9 parts** | **331 g, 26 g of it light** | **6.6 h** | **16 h** |
+| [rail-top](classic/stl/rail-top.stl) | 2 | 43 g | 0.9 h | 2.1 h |
+| [rail-bottom](classic/stl/rail-bottom.stl) | 2 | 43 g | 0.8 h | 2.1 h |
+| [rail-left](classic/stl/rail-left.stl) | 3 | 44 g | 0.9 h | 2.1 h |
+| [rail-right](classic/stl/rail-right.stl) | 3 | 44 g | 0.9 h | 2.1 h |
+| [back-left](classic/stl/back-left.stl) | 2 | 52 g | 1.0 h | 2.5 h |
+| [back-right](classic/stl/back-right.stl) | 2 | 60 g | 1.2 h | 2.9 h |
+| [board-tray](classic/stl/board-tray.stl) | 2 | 6 g | 0.1 h | 0.3 h |
+| [disc](classic/stl/disc.stl) | 3 | 14 g | 0.3 h | 0.7 h |
+| [leg](classic/stl/leg.stl) | 3 | 63 g | 1.2 h | 3.0 h |
+| **Together** | | **368 g** | **7.3 h** | **18 h** |
 
-- **Screws:** 7 of M2.5 x 10 with a pan head, all the same. They go into the metal threads of the screen. No glue, nuts or drilling.
-- **Printer:** 220 x 220 mm. The files already lie the right way round and need no supports. The two long rails lie from corner to corner and fill 214 x 214 mm.
-- **Light edge:** swap the filament of all four rails at a height of 19.1 mm. Without the swap the frame has one colour.
+These are estimates from the shapes, not from a slicer. They may be off by a third.
 
-Left and right are meant as seen from the back.
+- **Settings:** layers of 0.2 mm, 15 percent filling, no supports
+- **Long rails:** they lie from corner to corner and fill 214 x 214 mm. Keep them at that angle
+- **Corners that lift off the bed:** add a thin brim. Next to the long rails there is only room for 2 mm
 
-## Still wrong
+### The light inner edge
 
-1. **The board tray does not go straight into the bottom rail.** The rail leans inwards and gets narrower at the back. It may go in at an angle, but that is not checked.
-2. **A rib of the right back touches the bottom rail** on the way in, by 2.6 cubic mm.
+![Where to swap the filament](classic/pictures/colour-swap.jpg)
 
-## Still missing
+Swap to the light colour **at a height of 19.1 mm** in all four rails. Slicers call this a colour change or a filament change. It also works by hand, with a pause. Skip it for a frame in one colour.
 
-- The small fit test for corner, screw hole and click
-- Pictures of the building steps, the exploded view and the finished frame
-- A check against Waveshare's own 3D models, and with the cables in place
-- The building steps, how to take it apart, and the name plate for a gift
+### A message for a gift
+
+The left half of the back has a large empty area. With the text tool of your slicer you can press a few words into its outside, about 0.6 mm deep, for example "For Grandma, with love". To change the text later, print only this part again. We have not tried this yet.
+
+## 3. Build it
+
+Plan about an hour. Install the software on the board before you start, because its small buttons are hard to reach later. Work on a soft cloth. Left and right are meant as seen from the back.
+
+| | |
+|---|---|
+| **1.** Press the disc into the ring of the right back until it snaps in. The flat side with the two windows goes through the hole | ![Step 1](classic/pictures/step-01-disc.jpg) |
+| **2.** Slide the tray into the bottom rail, between the two ribs | ![Step 2](classic/pictures/step-02-tray.jpg) |
+| **3.** Lay both long rails face down, a few millimetres too far apart. Lay the screen in, face down, with its two sockets on the right. Then push the rails together | ![Step 3](classic/pictures/step-03-screen.jpg) |
+| **4.** Slide in the side rails. Their tongues go into the long rails, and their holes end up over the screw posts of the screen | ![Step 4](classic/pictures/step-04-sides.jpg) |
+| **5.** Hold the board in your hand and plug in both cables. **Red goes to V and black to G**, see [the note on cables](NOTES.md#cables). Fold the wide cable flat and tape it to the screen. Slide the lower edge of the board into the tray at a slant, under the lip, then fold it flat | ![Step 5](classic/pictures/step-05-cables.jpg) |
+| **6.** Put on both halves of the back. Start all seven screws by hand, then tighten them gently | ![Step 6](classic/pictures/step-06-back.jpg) |
+| **7.** Push in the card and the USB-C plug | ![Step 7](classic/pictures/step-07-card.jpg) |
+| **8.** Put the hooks of the leg into the two windows and push it up until it clicks | ![Step 8](classic/pictures/step-08-leg.jpg) |
+
+## 4. Use it
+
+**Landscape or portrait:** lift the frame and turn the leg a quarter, until it clicks again. In portrait the side with the cable is down.
+
+| ![Turning the leg](classic/pictures/step-09-turn.jpg) | ![The finished frame in portrait](classic/pictures/finished-portrait.jpg) |
+|---|---|
+
+**The card** comes out with your fingers, standing or hanging, with the cable plugged in.
+
+**On a wall:** slide the leg down and take it out. The frame hangs on one screw with a head of up to 8.5 mm and a shaft of up to 4 mm. Leave the head 6 mm away from the wall. There is one keyhole for landscape and one for portrait, and a gap in the edge for the cable.
+
+## 5. Take it apart
+
+1. Unplug the cable and take the card out
+2. Push the top of the leg towards the frame, slide it down and lift it out
+3. Turn out the seven screws and lift off both halves of the back
+4. Tilt the board out of its tray and unplug both cables
+5. Pull the side rails off to the left and right, then the long rails
+
+No part is glued, so you can print a broken one again and swap it.
 
 ## What only a real print can show
 
 - Whether the corners close without a gap
-- Whether the click feels right and lasts
+- Whether the click feels right, and still does after many turns
 - Whether the disc snaps in and stays in
-- How warm it gets, and how good the Wi-Fi is
+- How warm the frame gets, and how good the Wi-Fi is
+- Whether the real screen, board and cables have the sizes we were given
 
-## Files
+If you build one, please tell us how it went.
+
+## Change it
 
 | File | What it is |
 |---|---|
-| [classic/classic.f3d](classic/classic.f3d) | Fusion model. Every size has a name under Modify > Change Parameters |
-| [classic/classic.step](classic/classic.step) | The whole frame, for other programs |
+| [classic.f3d](classic/classic.f3d) | The Fusion model. Every size has a name under Modify > Change Parameters |
+| [classic.step](classic/classic.step) | The whole frame, for other programs |
 | [params.py](params.py) | Every size, with where it comes from |
-| [scripts](scripts) | Draw, check and export the frame |
-| [NOTES.md](NOTES.md) | Why it is built this way, and the sources |
+| [scripts](scripts) | Draw, check, export and picture the frame. Each one says at the top how to run it |
+| [NOTES.md](NOTES.md) | Why it is built this way, what was checked, and the sources |
 | [older-ideas](older-ideas/README.md) | Earlier versions. Not needed |
 
-3D parts: CC BY 4.0. Scripts: MIT. See [decision 9](../docs/decisions/0009-licences.md).
+3D parts and pictures: CC BY 4.0. Scripts: MIT. See [decision 9](../docs/decisions/0009-licences.md).

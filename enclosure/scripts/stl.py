@@ -1,7 +1,8 @@
 """Turns the STL files the way they should be printed, checks them, and estimates the plastic.
 Plain Python, no Fusion needed. Run  python3 stl.py  to check every file in ../classic/stl.
 
-The estimate assumes walls of 0.9 mm all around and 15 percent filling. It is not a slicer.
+The estimate assumes two walls (three for the parts in STRONG) and 15 percent filling.
+It is not a slicer.
 """
 import importlib.util
 import math
@@ -43,6 +44,7 @@ def _rail(side, across=True):
 
 PARTS = {"Rail top": _rail("top"), "Rail bottom": _rail("bottom"), "Rail left": _rail("left"), "Rail right": _rail("right"),
          "Back left": BACK_DOWN, "Back right": BACK_DOWN, "Board tray": FRONT_DOWN, "Disc": BACK_DOWN, "Leg": ON_ITS_SIDE}
+STRONG = ("Rail left", "Rail right", "Disc", "Leg")        # printed with three walls, because they carry the load
 TESTS = {"Test corner A": _rail("top", False), "Test corner B": _rail("right"), "Test leg": ON_ITS_SIDE, "Test block": FRONT_DOWN}
 SWAP = P.SEAM * C - (P.COVE_Z - P.FOOT_Z) * S        # height of the line where the light edge starts
 
@@ -106,9 +108,9 @@ def volume(triangles, above=None):
     return total
 
 
-def plastic(triangles):
-    """Plastic that a printer would use, in cm3: walls of 0.9 mm and 15 percent filling."""
-    v, skin = volume(triangles), sum(_normal(t)[1] for t in triangles) * 0.9
+def plastic(triangles, strong=False):
+    """Plastic that a printer would use, in cm3: two or three walls and 15 percent filling."""
+    v, skin = volume(triangles), sum(_normal(t)[1] for t in triangles) * (1.3 if strong else 0.9)
     return (min(v, skin) + 0.15 * max(0.0, v - skin)) / 1000
 
 
@@ -168,7 +170,7 @@ def check(path, bed, quiet=False):
         bridges.append((round(span, 1), round(low, 1), round(high - low, 1), tuple(round(sum(p[i] for p in pts) / len(pts)) for i in range(2))))
     bridges.sort(reverse=True)
     if not quiet:
-        print(f"{path.name:22} {size[0]:6.1f} x {size[1]:6.1f} x {size[2]:5.1f}  {plastic(tri):5.1f} cm3 of plastic  "
+        print(f"{path.name:22} {size[0]:6.1f} x {size[1]:6.1f} x {size[2]:5.1f}  {v / 1000:5.1f} cm3 if solid  "
               f"{flat / 100:6.1f} cm2 on the bed  {'; '.join(bad) or 'closed, flat, fits'}")
     return bad, bridges
 
@@ -178,7 +180,7 @@ def table(density=1.27):
     total = defaultdict(float)
     for part in PARTS:
         tri = read(FILES / f"{file_name(part)}.stl")
-        all_of_it = plastic(tri)
+        all_of_it = plastic(tri, part in STRONG)
         light = all_of_it * volume(tri, SWAP) / volume(tri) if part.startswith("Rail") else 0.0
         total["all"] += all_of_it
         total["light"] += light

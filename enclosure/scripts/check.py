@@ -115,44 +115,45 @@ def still(least=0.5):
 
 def moves():
     k = Kit()
-    k.path("1 Tray into the bottom rail, from the inside", "Board tray", [dict(y=y) for y in range(0, 31, 3)], ("Rail bottom",))
-    # The board goes in slanted: first its lower edge under the lip, then flat.
-    pivot = (k.size["BOARD_Y"], k.size["PCB_BACK_Z"])
-    worst = {}
-    for angle in range(0, 31, 3):
-        c, s = math.cos(math.radians(angle)), math.sin(math.radians(angle))
-        y0, z0 = (q / 10 for q in pivot)
-        m = _matrix([[1, 0, 0, 0], [0, c, -s, y0 - c * y0 + s * z0], [0, s, c, z0 - s * y0 - c * z0]])
-        for n, b in k.parts["REF main board"]:
-            b = k.tm.copy(b)
-            k.tm.transform(b, m)
-            for o in ("Board tray", "Rail bottom", "REF screen"):
-                v = k.clash([(n, b)], k.parts[o])
-                if v > 0.5 and v > worst.get((o, n), (0,))[0]:
-                    worst[(o, n)] = (round(v, 1), angle)
-    print("2 Board hooks into the tray:", worst or "free")
-    low = ("Rail bottom", "Board tray", "REF main board")
+    k.path("2 Tray into the bottom rail, from the inside", "Board tray", [dict(y=y) for y in range(0, 31, 3)], ("Rail bottom",))
+    low = ("Rail bottom", "Board tray")
     k.path("3 Screen goes into the long rails, which lie 2 mm too far apart", "REF screen", [dict(y=2, z=z) for z in range(0, 25, 2)], low)
     k.path("3 Rails pushed together", "REF screen", [dict(y=y / 4) for y in range(0, 9)], low)
     for side, s in (("right", 1), ("left", -1)):
         k.path(f"4 Rail {side} slides in", f"Rail {side}", [dict(x=s * x) for x in range(0, 45, 3)], ("REF screen", "Rail top", "Rail bottom", "Board tray"))
-    k.path("5 Disc into the right back, the three nubs give way", "Disc", [dict(z=-z / 2) for z in range(0, 12)], ("Back right",), 0.1)
+    # All rails are in place. The board slides in at a slant of 45 degrees, its lower edge under the lip, then folds down.
+    # Above about 55 degrees it would hit the tray and the bottom rail.
+    pivot = (k.size["BOARD_Y"], k.size["PCB_BACK_Z"])
+    worst = {}
+    for angle, out in [(45, d) for d in range(16, 0, -2)] + [(a, 0) for a in range(45, -1, -3)]:
+        c, s = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+        y0, z0 = (q / 10 for q in pivot)
+        m = _matrix([[1, 0, 0, 0], [0, c, -s, y0 - c * y0 + s * z0 + c * out / 10], [0, s, c, z0 - s * y0 - c * z0 + s * out / 10]])
+        for n, b in k.parts["REF main board"]:
+            b = k.tm.copy(b)
+            k.tm.transform(b, m)
+            for o in ("Board tray", *RAILS, "REF screen"):
+                v = k.clash([(n, b)], k.parts[o])
+                if v > 0.5 and v > worst.get((o, n), (0,))[0]:
+                    worst[(o, n)] = (round(v, 1), angle, out)
+    print("5 Board slides into the tray at a slant and folds down, all rails in place:", worst or "free")
+    k.path("1 Disc into the right back, the three nubs give way", "Disc", [dict(z=-z / 2) for z in range(0, 12)], ("Back right",), 0.1)
     fixed = ("REF screen", *RAILS, "Board tray", "REF main board", "card")
     for side in ("left", "right"):
         k.path(f"6 Back {side} goes on", f"Back {side}", [dict(z=z) for z in range(0, 25, 2)], fixed)
     down = k.size["SLIDE"] - 0.1
-    k.path("7 Leg goes into the disc", "Leg", [dict(y=-down, z=z / 2) for z in range(0, 20)], ("Disc",), 0.1)
-    k.path("7 Leg slides up, over the catch", "Leg", [dict(y=-down * q / 8) for q in range(0, 9)], ("Disc",), 0.1)
+    k.path("8 Leg goes into the disc", "Leg", [dict(y=-down, z=z / 2) for z in range(0, 20)], ("Disc",), 0.1)
+    k.path("8 Leg slides up, over the catch", "Leg", [dict(y=-down * q / 8) for q in range(0, 9)], ("Disc",), 0.1)
     every = tuple(q for q in k.parts if q not in ("Leg", "Disc"))
-    k.path("8 Disc turns", "Disc", [dict(turn=a) for a in range(0, 91, 10)], every)
-    k.path("8 Leg turns, only its tip presses on the back", "Leg", [dict(turn=a) for a in range(0, 91, 10)], every)
-    k.path("9 Card comes out, plug in place", "card", [dict(x=x) for x in range(0, 7)] + [dict(x=6, z=z) for z in range(2, 20, 2)], tuple(q for q in k.parts if q not in ("card", "REF main board")))
+    k.path("9 Disc turns", "Disc", [dict(turn=a) for a in range(0, 91, 10)], every)
+    k.path("9 Leg turns, only its tip presses on the back", "Leg", [dict(turn=a) for a in range(0, 91, 10)], every)
+    k.path("Card comes out, plug in place", "card", [dict(x=x) for x in range(0, 7)] + [dict(x=6, z=z) for z in range(2, 20, 2)], tuple(q for q in k.parts if q not in ("card", "REF main board")))
     s = k.size
     x, y, z = s["BOARD_X"] + s["CARD_MOUTH_Y"] + 5, s["BOARD_MID_Y"], s["CARD_Z"] + 0.5
     for what, tip in (("card in", 0), ("card pulled out 6 mm", 6)):
         finger = [("finger", k.tube([(x + tip, y, z + 7.5), (x + tip + 12, y + 2, z + 25), (x + tip + 30, y + 4, z + 60)], 15)[i]) for i in range(3)]
         found = {o: round(k.clash(finger, k.parts[o]), 1) for o in OURS[:7]}
-        print(f"9 Finger of 15 mm on the {what}:", {o: v for o, v in found.items() if v > 0.5} or "free")
+        print(f"Finger of 15 mm on the {what}:", {o: v for o, v in found.items() if v > 0.5} or "free")
 
 
 def _load(path, m, cache):

@@ -30,7 +30,7 @@ WAYS = ("landscape", "portrait")
 def weights():
     """(gram, x, y, z) of everything."""
     out = [(SCREEN_G, 0, 0, 4.0), (BOARD_G, P.BOARD_X + P.BOARD_L / 2, P.BOARD_MID_Y, P.BOARD_Z)]
-    g = {p: STL.plastic(STL.read(STL.FILES / f"{STL.file_name(p)}.stl")) * 1.27 for p in STL.PARTS}
+    g = {p: STL.plastic(STL.read(STL.FILES / f"{STL.file_name(p)}.stl"), p in STL.STRONG) * 1.27 for p in STL.PARTS}
     mid, side = (P.BACK_IN_Z + P.BACK_Z) / 2, P.BORDER / 2
     return out + [(g["Rail top"], 0, P.OUT_H / 2 - side, 1), (g["Rail bottom"], 0, side - P.OUT_H / 2, 1), (g["Rail left"], side - P.OUT_W / 2, 0, 2),
                   (g["Rail right"], P.OUT_W / 2 - side, 0, 2), (g["Back left"], -75, 0, mid), (g["Back right"], 55, 10, mid),
