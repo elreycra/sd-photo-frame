@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The frame speaks plain HTTP, so that is allowed for this one name and nothing else. Which
+     number the name means is worked out in HomeDns, which refuses numbers outside the home. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">photoframe.local</domain>
+    </domain-config>
+</network-security-config>
