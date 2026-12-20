@@ -37,7 +37,19 @@ A photo that is cut off in the middle passes the header check. The decoder notic
 
 A rename on FAT can leave the old and the new name on the same data. Deleting the old one would then destroy the saved photo later. How the clean-up avoids that is explained at the top of `pf_library.c`.
 
-The tests cut the power after every single write, during saving and during up to two clean-ups after it. They also let one write fail while the card goes on working. That makes 1,948 combinations, and none harmed a photo. They use a model of a FAT card, not the real FatFs and not a real card.
+**Never delete a file in `/photos` during a clean-up.** FAT deletes a long name in parts. If the power goes in between, the file stays under a short name such as `202612~1.JPG`, and the clean-up does not recognise it. Empty the file instead, which is a single write.
+
+The tests cut the power after every single write, during saving and again during the clean-up. They also let one write fail while the card goes on working. None of these harmed a photo:
+
+| Card | Ways to fail | Command |
+|---|---|---|
+| A simple model, works without ESP-IDF | 16,868 | `make -C firmware/test quick` |
+| The FAT code of ESP-IDF v6.0.3 and the frame's own layer on it | 32,276 | `make -C firmware/test fat` |
+| The same, with every position of the names in their sectors | 484,247 | `make -C firmware/test fat-all`, a minute on a fast Mac |
+
+The second and third also cover an almost full card, larger clusters, and a sector that is only half written. Tested on a computer only. A real card can do worse when its power goes, for example damage data it is not writing. Only pulling the plug on a real frame can show that.
+
+A power cut can leave some space on the card marked as used, about as much as one or two photos. Repairing the card on a computer frees it again.
 
 ## Limits
 

@@ -6,6 +6,8 @@
  *    a moment both point at the same data
  *  - f_unlink: the name goes first, then the space is marked free piece by
  *    piece, stopping early if a piece is already free
+ *  - a long name is removed in parts, and in between the file has a short one
+ *  - emptying a file happens in one write, before its space is marked free
  *  - a file's size and start are only written by sync and close
  *  - the first piece of a file is read without checking that it is in use
  * Free space is always taken from the lowest number, so space that was freed

@@ -61,7 +61,7 @@ static pf_err f_fs_read(void *ctx, void *file, void *buf, size_t n, size_t *got)
 {
     (void)ctx;
     UINT r = 0;
-    pf_err err = from_read(f_read(file, buf, n, &r));
+    pf_err err = from_read(f_read(file, buf, (UINT)n, &r));
     *got = r;
     return err;
 }
@@ -70,7 +70,7 @@ static pf_err f_fs_write(void *ctx, void *file, const void *buf, size_t n)
 {
     (void)ctx;
     UINT w = 0;
-    FRESULT r = f_write(file, buf, n, &w);
+    FRESULT r = f_write(file, buf, (UINT)n, &w);
     if (r != FR_OK) return from_fresult(r);
     return w == n ? PF_OK : PF_ERR_CARD_FULL;
 }

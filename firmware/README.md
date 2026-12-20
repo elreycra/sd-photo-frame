@@ -10,13 +10,13 @@
 make -C firmware/test
 ```
 
-Takes about 10 seconds. It needs a Mac with a C compiler, libjpeg-turbo and OpenSSL 3, and installs nothing. If a library is missing it says which. Not tried on Linux, and the large photo test uses memory functions that only a Mac has.
+Takes about half a minute. It needs a Mac with a C compiler, libjpeg-turbo and OpenSSL 3, and installs nothing. If a library is missing it says which. One part also needs [ESP-IDF](#install-esp-idf) and is skipped without it. Not tried on Linux, and the large photo test uses memory functions that only a Mac has.
 
 | Part | What is tested |
 |---|---|
 | Encryption | All [shared test vectors](../docs/test-vectors/README.md) |
 | Library | Scanning, skipped files, names, duplicates, a full card, broken `library.json`, a card that is pulled out |
-| Power cuts | The power goes after every single write to a pretend FAT card |
+| Power cuts | The power goes after every single write to a card in memory. Once with a simple model of a FAT card, and once with the FAT code the frame really uses, taken from ESP-IDF |
 | Decoder | Size, place, colours and direction for all 8 EXIF values, 4 panel directions and both ways to hang the frame. The place is checked with the app's own examples |
 | Damaged input | 78,000 broken photos and texts, with memory checks on |
 | Large photos | Memory for photos up to 48 megapixels, and a library of 20,000 photos |

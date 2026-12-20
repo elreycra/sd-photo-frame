@@ -72,6 +72,19 @@ static pf_err free_chain(memfat *m, uint32_t c)
     return PF_OK;
 }
 
+/* A long name takes several entries, which can lie in two sectors. If only the
+ * first of them is gone, FatFs shows the file under its short name. */
+static pf_err drop_name(memfat *m, int i)
+{
+    char *name = strrchr(m->entries[i].path, '/') + 1, *dot = strrchr(name, '.'), type[4] = "";
+    if (dot) snprintf(type, sizeof type, "%.3s", dot + 1);
+    STEP(m);
+    snprintf(name, 13, "%.*s~%d.%s", dot && dot - name < 4 ? (int)(dot - name) : 4, name, i, type);
+    STEP(m);
+    m->entries[i].used = false;
+    return PF_OK;
+}
+
 static pf_err m_open(void *ctx, const char *path, pf_open_mode mode, void **file)
 {
     memfat *m = ctx;
@@ -225,9 +238,7 @@ static pf_err m_rename(void *ctx, const char *from, const char *to)
     if (i < 0 || !parent_exists(m, to)) return PF_ERR_NOT_FOUND;
     if (find(m, to) >= 0) return PF_ERR_EXISTS;
     if (new_entry(m, to, m->entries[i]) < 0) return PF_ERR_IO;
-    STEP(m);  /* a cut here leaves both names */
-    m->entries[i].used = false;
-    return PF_OK;
+    return drop_name(m, i);  /* a cut here leaves both names */
 }
 
 static pf_err m_remove(void *ctx, const char *path)
@@ -236,9 +247,8 @@ static pf_err m_remove(void *ctx, const char *path)
     ALIVE(m);
     int i = find(m, path);
     if (i < 0) return PF_ERR_NOT_FOUND;
-    STEP(m);
-    m->entries[i].used = false;
-    return free_chain(m, m->entries[i].start);
+    pf_err err = drop_name(m, i);
+    return err ? err : free_chain(m, m->entries[i].start);
 }
 
 static pf_err m_mkdir(void *ctx, const char *path)
