@@ -43,8 +43,8 @@ final class SendingTests: PhoneTest {
         picture("sent")
         XCTAssertEqual(app.staticTexts.matching(identifier: "On the frame").count, 2)
         let after = try await state()
-        XCTAssertEqual(after.photos.count, before.photos.count + 2)
-        XCTAssertTrue(after.log.contains { $0.contains("Saved 1600x2560") || $0.contains("Saved 1200x1920") || $0.contains("x2560") }, "\(after.log.suffix(6))")
+        XCTAssertEqual(after.arrivals, before.arrivals + 2)
+        XCTAssertEqual(after.saved.suffix(2).filter { abs($0.width * 8 - $0.height * 5) <= 8 }.count, 1, "one portrait picture that fills the screen: \(after.log.suffix(6))")
         press("Done")
         see(text("Your frame is ready"))
     }
@@ -58,12 +58,12 @@ final class SendingTests: PhoneTest {
         press("Send")
         see(text("Your frame is out of reach"))
         app.terminate()
-        let before = try await state().photos.count
+        let before = try await state().arrivals
         try await trouble(["offline": false])
         start(fresh: false)
         see(app.buttons["Photos on the frame"])
         for _ in 0..<40 {
-            if try await state().photos.count == before + 1 { return }
+            if try await state().arrivals == before + 1 { return }
             try await Task.sleep(for: .milliseconds(500))
         }
         XCTFail("the photo never arrived")

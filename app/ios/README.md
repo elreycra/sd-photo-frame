@@ -42,4 +42,4 @@ New files in `PhotoFrame/` belong to the app by themselves, because the project 
 
 ## Not tested
 
-Nothing has run on a real iPhone or against a real frame. Still to try there: the phone's question about the local network, a 48 megapixel photo on a phone with little memory, a photo that has to come from iCloud, and real Wi-Fi.
+Nothing has run on a real iPhone or against a real frame. Still to try there: the phone's question about the local network, plain HTTP to a numeric address, a 48 megapixel photo on a phone with little memory, a photo that has to come from iCloud, and real Wi-Fi.

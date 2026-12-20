@@ -14,7 +14,18 @@ import XCTest
 
     // MARK: The fake frame
 
-    struct State: Decodable { var log: [String]; var photos: [String] }
+    struct State: Decodable {
+        var log: [String], photos: [String]
+        /// Photos that came in. One that the frame has already is kept once, so counting the
+        /// photos on the card is not enough.
+        var arrivals: Int { log.filter { $0.contains("Saved ") || $0.contains("kept once") }.count }
+        /// The size of each photo that was saved, the newest last.
+        var saved: [(width: Int, height: Int)] {
+            log.compactMap { line in
+                line.firstMatch(of: #/Saved (\d+)x(\d+)/#).flatMap { m in Int(m.1).flatMap { w in Int(m.2).map { (w, $0) } } }
+            }
+        }
+    }
 
     func state() async throws -> State {
         try await JSONDecoder().decode(State.self, from: URLSession.shared.data(from: frame.appending(path: "fake/state")).0)
@@ -46,6 +57,12 @@ import XCTest
         see(b, 2, file: file, line: line)
         for _ in 0..<8 where !b.isHittable { app.swipeUp(velocity: .slow) }
         b.tap()
+    }
+
+    /// Scrolls until it can be touched. A list only knows the rows that are on the screen.
+    func bring(_ e: XCUIElement, down: Bool = true, file: StaticString = #filePath, line: UInt = #line) {
+        for _ in 0..<8 where !(e.exists && e.isHittable) { down ? app.swipeUp(velocity: .slow) : app.swipeDown(velocity: .slow) }
+        see(e, file: file, line: line)
     }
 
     func text(_ part: String) -> XCUIElement {

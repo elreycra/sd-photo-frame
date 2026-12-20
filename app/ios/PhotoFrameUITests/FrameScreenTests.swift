@@ -33,11 +33,19 @@ final class FrameScreenTests: PhoneTest {
         press("Settings")
         let name = app.textFields["frameName"]
         see(name)
-        app.switches["Switch the screen off at night"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
-        see(app.staticTexts["Off at"])
+        let night = app.switches["Switch the screen off at night"].firstMatch
+        bring(night)
+        night.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        bring(app.staticTexts["Off at"])
         let log = try await waitForLog("\"enabled\": true")
         XCTAssertTrue(log.contains("timeZone"), "the app fills in the time zone: \(log)")
         picture("settings")
+        // Leaving at once must not lose the change.
+        bring(night, down: false)
+        night.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        _ = try await waitForLog("\"enabled\": false")
+        press("Settings")
 
         try await trouble(["offline": true])
         see(text("Settings can only be changed at home"), 25)

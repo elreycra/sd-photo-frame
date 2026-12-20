@@ -73,8 +73,8 @@ import SwiftUI
     /// Asks every few seconds for as long as the app is open.
     func watch() async {
         guard joined != nil else { return }
-        finder.start()
         while !Task.isCancelled {
+            finder.start() // does nothing while it is looking already
             await check()
             try? await Task.sleep(for: .seconds(atHome ? 10 : 5))
         }

@@ -35,6 +35,10 @@ struct SettingsView: View {
             guard let now, now != saved, (try? await Task.sleep(for: .milliseconds(500))) != nil else { return }
             await save(now)
         }
+        .onDisappear { // a change made just before leaving
+            guard let now, now != saved else { return }
+            Task { await save(now) }
+        }
         .confirmationDialog("Disconnect this phone from the frame?", isPresented: $leaving, titleVisibility: .visible) {
             Button("Disconnect", role: .destructive) {
                 app.path = []

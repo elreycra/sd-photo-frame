@@ -29,6 +29,7 @@ struct HomeView: View {
                         Label("Choose photos", systemImage: "photo.on.rectangle.angled")
                     }
                     .buttonStyle(.largeMain)
+                    .disabled(app.copying != nil)
 
                     if !app.queue.choosing.isEmpty {
                         NavigationLink(value: AppModel.Place.toSend) {
