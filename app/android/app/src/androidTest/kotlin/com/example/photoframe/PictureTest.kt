@@ -10,11 +10,11 @@ import com.example.photoframe.kit.FrameWay
 import com.example.photoframe.kit.Geometry
 import com.example.photoframe.kit.JpegInfo
 import com.example.photoframe.kit.Light
+import com.example.photoframe.kit.PictureError
 import com.example.photoframe.kit.PixelSize
 import com.example.photoframe.kit.Recipe
 import com.example.photoframe.kit.Screen
 import com.example.photoframe.photo.PhotoSource
-import com.example.photoframe.photo.PictureError
 import com.example.photoframe.photo.PictureMaker
 import java.io.File
 import java.time.ZoneId

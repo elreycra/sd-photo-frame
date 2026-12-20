@@ -10,6 +10,7 @@ import com.example.photoframe.kit.Affine
 import com.example.photoframe.kit.ColourMatrix
 import com.example.photoframe.kit.Geometry
 import com.example.photoframe.kit.Light
+import com.example.photoframe.kit.PictureError
 import com.example.photoframe.kit.PixelSize
 import com.example.photoframe.kit.Recipe
 import com.example.photoframe.kit.Screen
