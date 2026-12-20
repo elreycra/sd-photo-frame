@@ -8,6 +8,8 @@ import com.google.zxing.ReaderException
 import com.google.zxing.common.GlobalHistogramBinarizer
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import com.google.zxing.qrcode.encoder.Encoder
 
 /** What the code on the frame holds: http://<host of the frame>/#c=<the 6 digits>. */
 data class ScannedCode(val address: FrameAddress, val digits: String) {
@@ -42,4 +44,10 @@ class CodeReader {
     } finally {
         reader.reset()
     }
+}
+
+/** A code to scan, drawn by the app itself, so that an invite never goes to a website. True is black. */
+fun codeFor(text: String): List<BooleanArray> {
+    val code = Encoder.encode(text, ErrorCorrectionLevel.M).matrix
+    return List(code.height) { y -> BooleanArray(code.width) { x -> code[x, y] == 1.toByte() } }
 }
