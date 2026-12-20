@@ -656,7 +656,7 @@ static void send_mailbox(pf_frame *f, pf_request *r)
 
 static void set_up_mailbox(pf_frame *f, pf_request *r)
 {
-    char url[PF_URL_MAX + 2] = "", password[130] = "";
+    char url[PF_URL_MAX + 2] = "", password[202] = "";
     const want wants[] = { { "url", url, sizeof url }, { "password", password, sizeof password } };
     size_t n;
     char *json = read_json(r, &n);
@@ -666,7 +666,7 @@ static void set_up_mailbox(pf_frame *f, pf_request *r)
     free(json);
     pf_err err = good ? pf_mailbox_set_up(f, url, password) : PF_ERR_BAD_ARG;
     pf_wipe(password, sizeof password);
-    if (err == PF_ERR_BAD_ARG) fail(r, 400, "bad_request", "needs an https address without a path, and a password");
+    if (err == PF_ERR_BAD_ARG) fail(r, 400, "bad_request", "needs an https address without a path, and the password of the mailbox");
     else if (err == PF_ERR_AUTH) fail(r, 403, "mailbox_password", "the mailbox refused the password");
     else if (err) fail(r, 502, "mailbox_unreachable", "nothing answered like a mailbox at this address");
     else send_mailbox(f, r);

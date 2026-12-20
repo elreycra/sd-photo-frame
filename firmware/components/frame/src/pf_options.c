@@ -319,21 +319,23 @@ pf_err pf_wifi_save(const pf_store *store, const pf_wifi_login *w)
 
 #define MAILBOX_FIELDS(m) { { "url", (m)->url, sizeof (m)->url }, { "password", (m)->password, sizeof (m)->password }, \
     { "box", (m)->box, sizeof (m)->box }, { "sender", (m)->sender, sizeof (m)->sender }, \
-    { "frame", (m)->frame, sizeof (m)->frame }, { "key", (m)->key, sizeof (m)->key } }
+    { "frame", (m)->frame, sizeof (m)->frame }, { "key", (m)->key, sizeof (m)->key }, \
+    { "old", (m)->old_key, sizeof (m)->old_key } }
 
-pf_err pf_mailbox_load(const pf_store *store, pf_mailbox_login *m)
+pf_err pf_mailbox_load(const pf_store *store, const char *which, pf_mailbox_login *m)
 {
+    memset(m, 0, sizeof *m);
     const field f[] = MAILBOX_FIELDS(m);
-    pf_err err = load_fields(store, "mailbox", f, 6);
+    pf_err err = load_fields(store, which, f, 7);
     return err ? err : m->url[0] ? PF_OK : PF_ERR_NOT_FOUND;
 }
 
-pf_err pf_mailbox_save(const pf_store *store, const pf_mailbox_login *m)
+pf_err pf_mailbox_save(const pf_store *store, const char *which, const pf_mailbox_login *m)
 {
-    if (!m->url[0]) return store->set(store->ctx, "mailbox", "");
+    if (!m->url[0]) return store->set(store->ctx, which, "");
     pf_mailbox_login copy = *m;
     const field f[] = MAILBOX_FIELDS(&copy);
-    pf_err err = save_fields(store, "mailbox", f, 6);
+    pf_err err = save_fields(store, which, f, 7);
     pf_wipe(&copy, sizeof copy);
     return err;
 }

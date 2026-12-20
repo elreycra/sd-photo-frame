@@ -21,7 +21,8 @@ typedef struct {
     const char *method, *url, *token;
     const char *json;     /* body, or NULL */
     const char *agent;    /* for the User-Agent header */
-    int timeout_ms;
+    int timeout_ms;       /* for each step: connecting, sending, each part of the answer */
+    const atomic_int *stop;  /* give up as soon as this is not 0 any more. May be NULL */
     uint8_t *out;         /* room for the answer */
     size_t cap, got;
     int status;           /* 0 if there was no answer */

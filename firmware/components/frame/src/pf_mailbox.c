@@ -19,6 +19,10 @@
 #define LIST_MAX 32768
 #define AT_ONCE 10      /* photos before library.json is written and they are deleted */
 #define ROUNDS 20
+/* The frame answers PUT /api/v1/mailbox within 25 seconds. That can be a step of
+ * the download it has to wait for, and then connecting, sending and hearing. */
+#define STEP_MS 6000
+#define OLD_TRIES 300    /* with 15 minutes between them that is three days */
 
 const char *pf_mailbox_word(mailbox_state state)
 {
@@ -26,13 +30,14 @@ const char *pf_mailbox_word(mailbox_state state)
     return words[state];
 }
 
-static void set_state(pf_frame *f, mailbox_state state)
+/* checked: this is the result of looking into it. */
+static void set_state(pf_frame *f, mailbox_state state, bool checked)
 {
     int64_t now = pf_now(f);
     pthread_mutex_lock(&f->lock);
     f->mailbox = state;
-    if (state == MAILBOX_OK && now) f->mailbox_checked = now;
-    if (state == MAILBOX_OFF) f->mailbox_checked = 0;
+    if (checked) f->mailbox_checked = state == MAILBOX_OK && now ? now : f->mailbox_checked;
+    else f->mailbox_checked = 0;
     pthread_mutex_unlock(&f->lock);
 }
 
@@ -40,19 +45,20 @@ static void call(pf_frame *f, pf_web_call *c)
 {
     char agent[48];
     /* Of our own, because Cloudflare turns some usual ones away. */
-    snprintf(agent, sizeof agent, "photoframe/%.31s", f->port->version);
+    snprintf(agent, sizeof agent, "SDPhotoFrame/%.31s", f->port->version);
     c->agent = agent;
-    if (!c->timeout_ms) c->timeout_ms = 20000;
+    c->timeout_ms = STEP_MS;
     c->got = 0;
     c->status = 0;
     f->port->web(f->port->ctx, c);
     c->agent = NULL;
 }
 
+/* Everything that is neither success nor a refusal may pass: no internet, too
+ * many calls today, or a mailbox without a password of its own. */
 static pf_err result(int status)
 {
     if (status >= 200 && status < 300) return PF_OK;
-    /* "Every call needs a token": the mailbox does not know ours, or the box is gone. */
     return status == 401 || status == 403 ? PF_ERR_AUTH : status == 404 ? PF_ERR_NOT_FOUND : PF_ERR_IO;
 }
 
@@ -117,68 +123,114 @@ static void publish(pf_frame *f)
     pthread_mutex_unlock(&f->mailbox_lock);
 }
 
+/* A mailbox has room for four boxes. If nobody heard whether ours was made or
+ * removed, its name is kept here, so that the next try does not use up another
+ * one: "https://host box" */
+static void keep_name(pf_frame *f, const pf_mailbox_login *m)
+{
+    char text[PF_URL_MAX + PF_TOKEN_TEXT + 2] = "";
+    if (m) snprintf(text, sizeof text, "%s %s", m->url, m->box);
+    f->port->store->set(f->port->store->ctx, "box_name", text);
+}
+
+static void choose_name(pf_frame *f, pf_mailbox_login *m)
+{
+    char text[PF_URL_MAX + PF_TOKEN_TEXT + 2];
+    size_t n = strlen(m->url);
+    pf_new_token(f, m->box);
+    if (f->port->store->get(f->port->store->ctx, "box_name", text, sizeof text)) return;
+    if (strlen(text) == n + PF_TOKEN_TEXT && !strncmp(text, m->url, n) && text[n] == ' ') strcpy(m->box, text + n + 1);
+}
+
 pf_err pf_mailbox_set_up(pf_frame *f, const char *url, const char *password)
 {
     pf_mailbox_login m = { 0 };
+    size_t n = strlen(password);
     for (const char *p = password; *p; p++)
         if (*p < ' ' || *p > '~') return PF_ERR_BAD_ARG;  /* could not go into a header */
-    if (!password[0] || strlen(password) >= sizeof m.password || !clean_url(url, m.url, f->port->http_test != NULL))
+    if (!n || n >= sizeof m.password || password[0] == ' ' || password[n - 1] == ' ' ||
+        !clean_url(url, m.url, f->port->http_test != NULL))
         return PF_ERR_BAD_ARG;
-    strcpy(m.password, password);
     lock_mailbox(f);
-    if (!strcmp(m.url, f->login.url)) {
-        /* The same mailbox, perhaps with a new password. Keep the box, so that
-         * photos in it still arrive and invites go on working. */
-        strcpy(m.box, f->login.box);
-        strcpy(m.sender, f->login.sender);
-        strcpy(m.frame, f->login.frame);
-        strcpy(m.key, f->login.key);
+    bool same = !strcmp(m.url, f->login.url), back = !same && !strcmp(m.url, f->old.url);
+    if (same || back) {
+        /* Perhaps with a new password. Box, tokens and key stay, so that photos in
+         * it still arrive and invites go on working. */
+        m = same ? f->login : f->old;
+        strcpy(m.password, password);
     } else {
-        pf_new_token(f, m.box);
+        strcpy(m.password, password);
+        choose_name(f, &m);
         pf_new_token(f, m.sender);
         pf_new_token(f, m.frame);
         pf_new_token(f, m.key);
+        keep_name(f, &m);
     }
+    const pf_store *store = f->port->store;
     pf_err err = register_tokens(f, &m);
-    if (!err) err = pf_mailbox_save(f->port->store, &m);
-    if (!err) f->login = m;
+    if (!err && !same && f->login.url[0]) {
+        /* The mailbox before this one is emptied and removed later. */
+        err = pf_mailbox_save(store, "mailbox_old", &f->login);
+        if (!err) f->old = f->login;
+    }
+    if (!err) err = pf_mailbox_save(store, "mailbox", &m);
+    if (!err) {
+        f->login = m;
+        if (back && !strcmp(f->old.url, m.url)) {
+            pf_wipe(&f->old, sizeof f->old);
+            pf_mailbox_save(store, "mailbox_old", &f->old);
+        }
+        if (!same && !back) keep_name(f, NULL);
+    }
     pthread_mutex_unlock(&f->mailbox_lock);
     pf_wipe(&m, sizeof m);
     if (err) return err;
     publish(f);
-    set_state(f, MAILBOX_OK);
+    set_state(f, MAILBOX_OK, false);
     pf_sign_give(&f->mail_sign);
     return PF_OK;
 }
 
-void pf_mailbox_remove(pf_frame *f)
+static pf_err remove_box(pf_frame *f, const pf_mailbox_login *m)
 {
     char url[PF_URL_MAX + 80];
     uint8_t answer[256];
-    lock_mailbox(f);
-    if (f->login.url[0]) {
-        snprintf(url, sizeof url, "%s/v1/box/%s", f->login.url, f->login.box);
-        pf_web_call c = { .method = "DELETE", .url = url, .token = f->login.password, .out = answer, .cap = sizeof answer };
-        call(f, &c);
-    }
-    pf_wipe(&f->login, sizeof f->login);
-    pf_mailbox_save(f->port->store, &f->login);
-    pthread_mutex_unlock(&f->mailbox_lock);
-    publish(f);
-    set_state(f, MAILBOX_OFF);
+    snprintf(url, sizeof url, "%s/v1/box/%s", m->url, m->box);
+    pf_web_call c = { .method = "DELETE", .url = url, .token = m->password, .out = answer, .cap = sizeof answer };
+    call(f, &c);
+    return result(c.status);
 }
 
+void pf_mailbox_remove(pf_frame *f)
+{
+    lock_mailbox(f);
+    if (f->login.url[0] && remove_box(f, &f->login)) keep_name(f, &f->login);
+    if (f->old.url[0]) {
+        remove_box(f, &f->old);
+        pf_wipe(&f->old, sizeof f->old);
+        pf_mailbox_save(f->port->store, "mailbox_old", &f->old);
+    }
+    pf_wipe(&f->login, sizeof f->login);
+    pf_mailbox_save(f->port->store, "mailbox", &f->login);
+    pthread_mutex_unlock(&f->mailbox_lock);
+    publish(f);
+    set_state(f, MAILBOX_OFF, false);
+}
+
+/* Photos that wait in the mailbox were closed with the key until now. To fetch
+ * all of them first could take minutes, so the frame remembers that key too. */
 pf_err pf_mailbox_reset(pf_frame *f)
 {
     lock_mailbox(f);
     pf_mailbox_login m = f->login;
     pf_err err = PF_OK;
     if (m.url[0]) {
+        strcpy(m.old_key, m.key);
         pf_new_token(f, m.sender);
         pf_new_token(f, m.frame);
         pf_new_token(f, m.key);
         err = register_tokens(f, &m);
-        if (!err) err = pf_mailbox_save(f->port->store, &m);
+        if (!err) err = pf_mailbox_save(f->port->store, "mailbox", &m);
         if (!err) f->login = m;
     }
     pthread_mutex_unlock(&f->mailbox_lock);
@@ -270,32 +322,54 @@ static outcome save_item(pf_frame *f, const pf_envelope *e)
     return !err ? SAVED : err == PF_ERR_NOT_SHOWABLE ? HOPELESS : STOP;
 }
 
+/* Opens an item in place. Tries the key from before the last reset as well, for
+ * which the bytes are needed a second time. */
+static pf_err open_item(const pf_mailbox_login *m, uint8_t *buf, size_t n, pf_envelope *e)
+{
+    const char *const keys[] = { m->key, m->old_key };
+    uint8_t *copy = m->old_key[0] ? malloc(n) : NULL;
+    if (m->old_key[0] && !copy) return PF_ERR_NO_MEMORY;
+    if (copy) memcpy(copy, buf, n);
+    pf_err err = PF_ERR_AUTH;
+    for (int i = 0; i < 2 && err == PF_ERR_AUTH && keys[i][0]; i++) {
+        uint8_t key[PF_KEY_SIZE];
+        size_t len;
+        if (i) memcpy(buf, copy, n);
+        err = pf_base64url_decode(keys[i], strlen(keys[i]), key, sizeof key, &len);
+        if (err || len != sizeof key) err = PF_ERR_BAD_ARG;  /* our own memory, not the item's fault */
+        else err = pf_envelope_open(key, buf, n, e);
+        pf_wipe(key, sizeof key);
+    }
+    free(copy);
+    return err;
+}
+
 static outcome fetch_item(pf_frame *f, const pf_mailbox_login *m, const item *it, pf_err *web_error)
 {
     char url[PF_URL_MAX + 160];
-    uint8_t key[PF_KEY_SIZE];
-    size_t key_len;
     pf_envelope e;
     if (it->bytes > PF_ENVELOPE_MAX || it->bytes < PF_ENVELOPE_OVERHEAD) return HOPELESS;
     /* One more byte shows if the mailbox sends more than it said. */
     uint8_t *buf = malloc(it->bytes + 1);
     if (!buf) return STOP;
     snprintf(url, sizeof url, "%s/v1/box/%s/items/%s", m->url, m->box, it->id);
-    pf_web_call c = { .method = "GET", .url = url, .token = m->frame, .out = buf, .cap = it->bytes + 1 };
+    pf_web_call c = { .method = "GET", .url = url, .token = m->frame, .out = buf, .cap = it->bytes + 1, .stop = &f->mailbox_waiting };
     call(f, &c);
+    outcome o = STOP;
     *web_error = result(c.status);
-    outcome o = LATER;
-    if (!*web_error && c.got != it->bytes) *web_error = PF_ERR_IO;
-    if (*web_error) {
-        o = *web_error == PF_ERR_NOT_FOUND ? LATER : STOP;  /* it is gone, fine */
-        if (o == LATER) *web_error = PF_OK;
-    } else if (pf_base64url_decode(m->key, strlen(m->key), key, sizeof key, &key_len) || key_len != sizeof key) {
-        o = STOP;
-    } else {
-        pf_err err = pf_envelope_open(key, buf, c.got, &e);
-        o = err == PF_ERR_NO_MEMORY ? STOP : err ? HOPELESS : save_item(f, &e);
+    if (*web_error == PF_ERR_NOT_FOUND) {
+        *web_error = PF_OK;  /* it is gone, fine */
+        o = LATER;
+    } else if (!*web_error && c.got != it->bytes) {
+        *web_error = PF_ERR_IO;
+    } else if (!*web_error) {
+        /* Only what is wrong with the item itself may lead to its removal. */
+        switch (open_item(m, buf, c.got, &e)) {
+        case PF_OK: o = save_item(f, &e); break;
+        case PF_ERR_AUTH: case PF_ERR_TOO_SHORT: case PF_ERR_BAD_VERSION: case PF_ERR_BAD_FORMAT: o = HOPELESS; break;
+        default: break;
+        }
     }
-    pf_wipe(key, sizeof key);
     free(buf);
     return o;
 }
@@ -333,32 +407,34 @@ static bool may_collect(pf_frame *f)
     return yes;
 }
 
-/* One look into the mailbox. *more is set if there may be more items. */
-static pf_err collect_round(pf_frame *f, const pf_mailbox_login *m, bool *more)
+/* One look into a mailbox. *left is how many items are still there, as far as
+ * this look can say, and *again whether to look again at once, because the list
+ * ended at its limit of 100. */
+static pf_err collect_round(pf_frame *f, const pf_mailbox_login *m, int *left, bool *again)
 {
     char url[PF_URL_MAX + 80];
     item *items = malloc(100 * sizeof *items);
     uint8_t *list = malloc(LIST_MAX);
     pf_err err = items && list ? PF_OK : PF_ERR_NO_MEMORY;
-    int n = 0;
-    *more = false;
+    int n = 0, removed = 0;
     if (!err) {
         snprintf(url, sizeof url, "%s/v1/box/%s/items", m->url, m->box);
-        pf_web_call c = { .method = "GET", .url = url, .token = m->frame, .out = list, .cap = LIST_MAX };
+        pf_web_call c = { .method = "GET", .url = url, .token = m->frame, .out = list, .cap = LIST_MAX, .stop = &f->mailbox_waiting };
         call(f, &c);
         err = result(c.status);
-        if (err == PF_ERR_NOT_FOUND) err = PF_ERR_AUTH;  /* our box is gone */
         n = err ? 0 : read_list(list, c.got, items, 100);
-        if (n < 0) err = PF_ERR_IO;
+        if (err == PF_ERR_NOT_FOUND || n < 0) err = PF_ERR_IO;  /* there is something else at this address */
     }
     free(list);
     bool stop = false;
-    int removed = 0;
     for (int i = 0; !err && !stop && i < n;) {
         int from = i;
         bool done[AT_ONCE] = { false };
         for (; !err && !stop && i < n && i < from + AT_ONCE; i++) {
-            if (!may_collect(f) || atomic_load(&f->mailbox_waiting)) { stop = true; break; }
+            if (!may_collect(f) || atomic_load(&f->mailbox_waiting)) {
+                stop = true;
+                break;
+            }
             outcome o = fetch_item(f, m, &items[i], &err);
             if (o == STOP) stop = true;
             done[i - from] = o == SAVED || (o == HOPELESS && failed_before(f, items[i].id));
@@ -367,13 +443,36 @@ static pf_err collect_round(pf_frame *f, const pf_mailbox_login *m, bool *more)
         for (int k = 0; k < AT_ONCE && from + k < n; k++) {
             if (!done[k]) continue;
             pf_err gone = delete_item(f, m, items[from + k].id);
-            if (gone && !err) err = gone;
-            if (!gone) removed++;
+            if (gone) {
+                if (!err) err = gone;
+                break;  /* they stay in the mailbox and are recognised next time */
+            }
+            removed++;
         }
     }
     free(items);
-    *more = !err && !stop && removed > 0 && n == 100;
+    *left = n - removed;
+    *again = removed > 0 && !stop && n == 100;
     return err;
+}
+
+/* The mailbox the owner had before: fetch what is there and remove the box. If
+ * it does not know us any more, or stays silent for days, forget it. */
+static void empty_old_mailbox(pf_frame *f)
+{
+    int left = 0;
+    bool again = false;
+    pthread_mutex_lock(&f->mailbox_lock);
+    if (f->old.url[0]) {
+        pf_err err = collect_round(f, &f->old, &left, &again);
+        if (!err && !left) err = remove_box(f, &f->old) ? PF_ERR_IO : PF_OK;
+        bool done = (!err && !left) || err == PF_ERR_AUTH || (err && ++f->old_failures > OLD_TRIES);
+        if (done) {
+            pf_wipe(&f->old, sizeof f->old);
+            pf_mailbox_save(f->port->store, "mailbox_old", &f->old);
+        }
+    }
+    pthread_mutex_unlock(&f->mailbox_lock);
 }
 
 bool pf_mailbox_collect(pf_frame *f)
@@ -381,26 +480,32 @@ bool pf_mailbox_collect(pf_frame *f)
     pf_err err = PF_OK;
     bool more = true;
     for (int i = 0; i < ROUNDS && !err && more; i++) {
+        int left;
+        bool interrupted;
         pthread_mutex_lock(&f->mailbox_lock);
         if (!f->login.url[0]) {
             pthread_mutex_unlock(&f->mailbox_lock);
-            return true;
+            break;
         }
-        err = collect_round(f, &f->login, &more);
+        err = collect_round(f, &f->login, &left, &more);
+        interrupted = atomic_load(&f->mailbox_waiting) > 0;
         pthread_mutex_unlock(&f->mailbox_lock);
-        set_state(f, !err ? MAILBOX_OK : err == PF_ERR_AUTH ? MAILBOX_WRONG_PASSWORD : MAILBOX_UNREACHABLE);
+        if (interrupted) return true;  /* someone changes the mailbox right now */
+        set_state(f, !err ? MAILBOX_OK : err == PF_ERR_AUTH ? MAILBOX_WRONG_PASSWORD : MAILBOX_UNREACHABLE, true);
     }
+    empty_old_mailbox(f);
     return !err;
 }
 
 void pf_mailbox_start(pf_frame *f)
 {
     pthread_mutex_lock(&f->mailbox_lock);
-    bool there = !pf_mailbox_load(f->port->store, &f->login);
+    bool there = !pf_mailbox_load(f->port->store, "mailbox", &f->login);
     if (!there) memset(&f->login, 0, sizeof f->login);
+    if (pf_mailbox_load(f->port->store, "mailbox_old", &f->old)) memset(&f->old, 0, sizeof f->old);
     pthread_mutex_unlock(&f->mailbox_lock);
     publish(f);
-    set_state(f, there ? MAILBOX_OK : MAILBOX_OFF);
+    set_state(f, there ? MAILBOX_OK : MAILBOX_OFF, false);
 }
 
 void *pf_mailbox_thread(void *frame)
