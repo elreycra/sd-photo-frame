@@ -70,12 +70,12 @@ HTTPS. It only ever sees encrypted bytes. A small page at `/` has a button that 
 | `PUT /v1/box/<box>/tokens` | Owner | Sets the hashes of the valid sender and frame tokens. Makes the box if it is new |
 | `DELETE /v1/box/<box>` | Owner | Removes the box and everything in it |
 
-- Every call needs `Authorization: Bearer <token>`. For the owner's calls the token is the mailbox password, which the owner chooses when setting up the mailbox. At least 16 characters, kept as a secret at the host. Without one the mailbox refuses to work.
+- Every call needs `Authorization: Bearer <token>`. For the owner's calls the token is the mailbox password, which the owner chooses when setting up the mailbox. 16 to 200 characters, only letters without accents, digits, signs and spaces from a US keyboard (ASCII 32 to 126), and no space at either end, because it travels in a header. Kept as a secret at the host. Without one the mailbox refuses to work.
 - `PUT .../tokens` takes `{"sender":"<hash>","frame":"<hash>"}`. A hash is the SHA-256 of the token as 64 hex digits. It replaces the old ones, which blocks every old invite.
 - `<box>`, like a token, is random: 16 bytes or more as base64url. The frame makes the box name, both tokens and the key, and makes the owner's calls itself. The app only hands over the address and the password.
 - `POST` answers `201 {"id":"…"}`. The list is `{"items":[{"id":"…","bytes":812345,"addedAt":"2026-12-20T15:30:12Z"}]}`, at most 100 at a time. `DELETE` answers `204`, also when the item is already gone. Errors look like the frame's: `bad_token` 401, `not_found` 404, `too_large` 413, `box_full` 507.
 - Sender tokens can only add. Frame tokens can only list, download and delete. The mailbox stores hashes of tokens, not the tokens.
-- One item: 5 MB at most. One box: 1 GB or 1,000 items. Over that it answers `507`.
+- One item: 5 MB at most, that is 5,000,000 bytes. One box: 1 GB or 1,000 items. Over that it answers `507`.
 - Items nobody collects are deleted after 30 days. The app tells the sender this.
 - Store items in pieces of 1 MB or less.
 - The frame checks once a minute, and slows down to every 15 minutes after repeated errors.
@@ -100,7 +100,13 @@ The frame makes the 32 byte key. It is shared only inside the invite link, after
 https://<mailbox address>/#b=<box>&t=<sender token>&k=<key, base64url>&d=1280x800
 ```
 
-`d` is the screen as it hangs, so `800x1280` for a portrait frame. An invite made before the frame was turned keeps the old shape. That only affects the preview, because the frame always shows the whole photo. The app accepts this link from the button on the mailbox page, as `photoframe://join#...`, or from a scanned code.
+`d` is the screen as it hangs, so `800x1280` for a portrait frame. An invite made before the frame was turned keeps the old shape. That only affects the preview, because the frame always shows the whole photo. The app accepts this link when it is scanned or pasted. A phone opens an `https` link in its browser, so the button on the mailbox page turns it into a link for the app. That one has to name the mailbox as well, in `u`, because the address is no longer in front:
+
+```
+photoframe://join#u=<mailbox host>&b=<box>&t=<sender token>&k=<key, base64url>&d=1280x800
+```
+
+The page makes it with `"photoframe://join#u=" + encodeURIComponent(location.host) + "&" + location.hash.slice(1)`. The order of the fields does not matter, and unknown ones are ignored.
 
 What this protects: the mailbox host cannot read stored photos. What it does not: anyone with the invite can send photos, so it should be shared like a house key. Resetting it blocks everyone who had the old one.
 
