@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The first part of the address: https://photo-mailbox.<your name>.workers.dev
+  "name": "photo-mailbox",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-15",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Cloudflare keeps no log of who called, and wrangler sends no usage numbers.
+  "observability": { "enabled": false },
+  "send_metrics": false,
+  "durable_objects": {
+    "bindings": [
+      { "name": "BOX", "class_name": "Box" },
+      { "name": "DESK", "class_name": "Desk" }
+    ]
+  },
+  "exports": {
+    "Box": { "type": "durable-object", "storage": "sqlite" },
+    "Desk": { "type": "durable-object", "storage": "sqlite" }
+  }
+}

@@ -27,7 +27,7 @@ This also starts a fake mailbox on port 8090 and prints its address and password
 <http://127.0.0.1:8090/fake> shows what is waiting and causes trouble: no internet, a full box, a dropped item, a lost answer, a hotel Wi-Fi that wants a login, 31 days later.
 
 - The fake mailbox speaks plain HTTP. Only debug builds of the apps accept that, and only for `127.0.0.1` and `10.0.2.2`. So a real phone cannot use it. Use a real mailbox there.
-- The fake frame also works with a real mailbox. Type its `https://` address into the app instead.
+- The fake frame also works with a real mailbox. Type its `https://` address into the app instead, or `http://127.0.0.1:8787` for the [real one running on your computer](../../mailbox/README.md#run-the-tests).
 - It forgets everything when it stops. Then set it up again in the app with the same address, and old invites work again.
 
 ## For automatic tests
@@ -44,9 +44,9 @@ This also starts a fake mailbox on port 8090 and prints its address and password
 | Call to the mailbox | Does |
 |---|---|
 | `GET /fake/state` | Number of boxes, items waiting, the log, the trouble that is switched on |
-| `POST /fake/set` | Any of `{"offline":true, "bytesPerSecond":300000, "dropNext":1, "loseAnswer":1, "full":true, "wifiLogin":true, "days":31, "forgetBoxes":true, "password":"another one, 16 or more"}` |
+| `POST /fake/set` | Any of `{"offline":true, "bytesPerSecond":300000, "dropNext":1, "loseAnswer":1, "busy":1, "full":true, "wifiLogin":true, "days":31, "forgetBoxes":true, "password":"another one, 16 or more"}` |
 
-**A test should fail when a log has a line with `PROBLEM`.** The fakes write it when an app makes a mistake that a real frame or mailbox would not notice: a picture that breaks section 2, an item that is not sealed, an IV that was used twice, a key in an address.
+**A test should fail when a log has a line with `PROBLEM`.** The fakes write it when an app makes a mistake that a real frame or mailbox would not notice: a picture that breaks section 2, an item that is not sealed, an IV that was used twice, a key in an address, a missing `User-Agent` of our own.
 
 ## Different from the real ones
 
@@ -54,7 +54,7 @@ This also starts a fake mailbox on port 8090 and prints its address and password
 - It does not know how much memory or time a real frame needs.
 - It looks into the mailbox every 5 seconds, not once a minute.
 - The mailbox keeps everything in memory, and refuses what is not sealed. A real one takes any bytes.
-- Neither has been compared with the real firmware or the real mailbox yet.
+- The frame has not been compared with the real firmware yet.
 
 ## Parts
 

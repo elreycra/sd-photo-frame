@@ -38,7 +38,7 @@ def call(box, method, path, token, body=None):
     # An Android emulator calls this computer 10.0.2.2. The computer itself does not.
     c = kind("127.0.0.1" if url.hostname == "10.0.2.2" else url.hostname, url.port, timeout=TIMEOUT)
     try:
-        headers = {"Authorization": "Bearer " + token}
+        headers = {"Authorization": "Bearer " + token, "User-Agent": "SD-Photo-Frame/0.1.0 (fake frame)"}
         if body is not None:
             body, headers["Content-Type"] = json.dumps(body).encode(), "application/json"
         c.request(method, f"/v1/box/{box['box']}{path}", body, headers)
@@ -153,7 +153,7 @@ class Collector:
                 self.told = None
                 return count
             except Refused as e:
-                self.state = "wrong_password" if e.status in (401, 403, 404) else "unreachable"
+                self.state = "wrong_password" if e.status == 401 else "unreachable"
                 self.tell(str(e))
             except OSError as e:
                 self.state = "unreachable"
