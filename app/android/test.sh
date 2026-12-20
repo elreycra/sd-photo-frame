@@ -102,10 +102,10 @@ echo "== In the emulator $serial, with the fake frame on port $frame_port"
 lint=$!
 "$ADB" -s "$serial" install -r -t app/build/outputs/apk/debug/app-debug.apk >/dev/null
 "$ADB" -s "$serial" install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk >/dev/null
-"$ADB" -s "$serial" shell pm clear com.example.photoframe >/dev/null
+"$ADB" -s "$serial" shell pm clear io.github.elreycra.sdphotoframe >/dev/null
 "$ADB" -s "$serial" shell settings put global animator_duration_scale 0
 "$ADB" -s "$serial" shell am instrument -w -e frame "10.0.2.2:$frame_port" \
-  com.example.photoframe.test/androidx.test.runner.AndroidJUnitRunner | tee "$WORK/tests.log"
+  io.github.elreycra.sdphotoframe.test/androidx.test.runner.AndroidJUnitRunner | tee "$WORK/tests.log"
 # The command above always says that it went well, so its words are what counts.
 grep -q "^OK (" "$WORK/tests.log" || stop "Tests failed in the emulator."
 

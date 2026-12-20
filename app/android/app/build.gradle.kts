@@ -10,7 +10,8 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.example.photoframe" // placeholder, the name is not chosen yet
+        // From the address of the project. Changing it would make a second app on every phone.
+        applicationId = "io.github.elreycra.sdphotoframe"
         minSdk = 28 // the first with HEIC and ImageDecoder
         targetSdk = 36
         versionCode = 1
@@ -22,6 +23,8 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            // The key that Android's tools make on each computer. There is no key in this project.
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
     compileOptions {

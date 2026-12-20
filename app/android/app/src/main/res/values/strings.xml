@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- A placeholder. The name is not chosen yet. -->
-    <string name="app_name">Photo frame</string>
+    <string name="app_name">SD Photo Frame</string>
+    <!-- Under the icon, where phones cut longer names off. -->
+    <string name="app_name_short">Photo Frame</string>
     <string name="cancel">Cancel</string>
     <string name="done">Done</string>
     <!-- Editor -->

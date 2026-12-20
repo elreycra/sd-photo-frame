@@ -4,7 +4,7 @@ import kotlin.math.min
 
 /**
  * How the frame around the picture is drawn: app/shared/frame-look.json, with the same numbers.
- * The look is a placeholder until the owner has chosen the printed frame. A new one is put in
+ * Classic, chosen by the owner: a brown wooden rail with a light inner edge. A change is put in
  * here and nowhere else. Millimetres, landscape.
  */
 object FrameLook {
@@ -16,8 +16,9 @@ object FrameLook {
 
     /** Drawn from first to last, each on top of the one before. There may be any number, also none. */
     val layers = listOf(
-        Layer("frame", Shape(284.0, 233.0), light = 0x2E2824, dark = 0x15120F),
-        Layer("mat", Shape(241.3, 190.3), light = 0xF8F5EE, dark = 0xF8F5EE),
+        Layer("rail", Shape(282.58, 201.36, corner = 0.75), light = 0x7E4E30, dark = 0x7E4E30),
+        Layer("inner slope", Shape(264.58, 183.36), light = 0x6B4128, dark = 0x6B4128),
+        Layer("liner", Shape(242.58, 161.36), light = 0xF0EADC, dark = 0xF0EADC),
     )
 
     /** What can be seen of the screen. */
