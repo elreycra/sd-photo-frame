@@ -2,7 +2,7 @@
 
 **Goal:** the program that runs on the frame, written with ESP-IDF in C.
 
-**State on 2026-12-20, version 0.9.0:** everything in version 1 is written and builds for the Waveshare [ESP32-P4-WIFI6 with the 10.1-DSI-TOUCH-A screen](../docs/decisions/0008-waveshare-parts-and-version-1.md). It is tested on a computer only. **Nothing has run on a real board.** If you have one, follow [the first board](docs/first-board.md). It becomes 1.0.0 when someone has done that.
+**State on 2026-12-20, version 0.9.1:** everything in version 1 is written and builds for the Waveshare [ESP32-P4-WIFI6 with the 10.1-DSI-TOUCH-A screen](../docs/decisions/0008-waveshare-parts-and-version-1.md). It is tested on a computer only. **Nothing has run on a real board.** If you have one, follow [the first board](docs/first-board.md). It becomes 1.0.0 when someone has done that.
 
 ## The microphone
 
@@ -30,7 +30,7 @@ make -C firmware/test frame    the whole frame with its screens, web server and 
 make -C firmware/test screens  draws docs/screens again
 ```
 
-They need a Mac with a C compiler, libjpeg-turbo and OpenSSL 3, and install nothing. If a library is missing the tests say which. The whole frame also needs Python 3 with the package `cryptography`, and Node for one of its tests. Some parts need [ESP-IDF](#install-esp-idf) and are skipped without it. Not tried on Linux, and the large photo test uses memory functions that only a Mac has.
+They need a Mac with a C compiler, libjpeg-turbo, OpenSSL 3 and Python 3, and install nothing. If a library is missing the tests say which. The whole frame also needs the Python package `cryptography`, and Node for one of its tests. Some parts need [ESP-IDF](#install-esp-idf) and are skipped without it. Not tried on Linux, and the large photo test uses memory functions that only a Mac has.
 
 | Part | What is tested |
 |---|---|
@@ -46,9 +46,10 @@ They need a Mac with a C compiler, libjpeg-turbo and OpenSSL 3, and install noth
 | Damaged input | 78,000 broken photos and texts, and thousands of broken requests, settings, mailbox answers and update files, with memory checks on |
 | Breaking in | Every call without a token and with wrong ones, lengths around every limit, ids that are really paths, guessing the digits, connections that are slow on purpose, joining during a reset |
 | Tables | Every time zone until 2036 and 354 codes to scan, compared with Python |
+| Start of the screen | The start-up commands and the timing are the same as in Waveshare's own driver, as the C compiler reads it |
 | Large photos | Memory for photos up to 48 megapixels, and a library of 20,000 photos |
 
-Not covered by any test, because only a board can: the files in `main/` except `card.c`, and the chip's encryption in `pf_crypto_psa.c`.
+Not covered by any test, because only a board can: the files in `main/` except `card.c` and the table in `screen_table.c`, and the chip's encryption in `pf_crypto_psa.c`.
 
 Where the frame has to differ from the fake frame, `test/frame/test_frame.py` has its own version of the app's test and says why. The main one: the fake frame refuses photos that break section 2 of the interfaces, to find mistakes in the apps. The frame shows what it can.
 
@@ -61,7 +62,7 @@ Where the frame has to differ from the fake frame, `test/frame/test_frame.py` ha
 | `components/frame/` | The frame itself: screens, web server, settings, clock, mailbox, updates. Plain C, the same on frame and computer. Start reading at `include/pf_frame.h` |
 | `components/photo_core/` | Library, encryption, decoder, slideshow. Plain C too |
 | `test/` | The tests, and in `test/frame/` the frame with pretend hardware |
-| `tools/` | Makes the installer images, the letters and the table of time zones |
+| `tools/` | Makes the files for the installer, the letters, the table of time zones and the start-up table of the panel |
 | `third_party/` | Licences and the font |
 | `docs/` | [First board](docs/first-board.md), [large photos](docs/large-photos.md), [library and `library.json`](docs/library.md), [slideshow and turning](docs/slideshow.md), [Wi-Fi and the card](docs/wifi-and-card.md) |
 
@@ -171,6 +172,7 @@ Three things this does not protect against:
 - `pf_place()` and the app's preview follow the same rule. Change both or neither.
 - Only `pf_card_erase()` may erase a card, and only after a yes on the screen.
 - A new screen goes into `pf_ui.c`. Say one thing on it, in words a grandparent knows, and look at its picture in both directions.
+- Never take numbers out of somebody's code with a text search. It also finds lines that are commented out and parts for other screens. Let the compiler read it, as `tools/make_screen_table.py` does.
 - Countries change their clocks. Run `tools/make_zones.py` with each release.
 
 ## Code and fonts from others
@@ -179,7 +181,7 @@ Ours is MIT, see [LICENSE](../LICENSE). In this folder:
 
 | What | Where | Licence |
 |---|---|---|
-| Start-up table of the panel, 201 commands copied from [waveshare/esp_lcd_jd9365](https://components.espressif.com/components/waveshare/esp_lcd_jd9365) 2.0.0, (c) Espressif Systems | `main/screen_table.c` | Apache-2.0, [text](third_party/esp_lcd_jd9365/LICENSE) |
+| Start-up table of the panel, 200 commands made from [waveshare/esp_lcd_jd9365](https://components.espressif.com/components/waveshare/esp_lcd_jd9365) 2.0.0, (c) Espressif Systems. The original is here too, only to compare | `main/screen_table.c`, `third_party/esp_lcd_jd9365/` | Apache-2.0, [text](third_party/esp_lcd_jd9365/LICENSE) |
 | [Atkinson Hyperlegible Next](https://github.com/google/fonts/tree/main/ofl/atkinsonhyperlegiblenext) 2.001, by the Braille Institute and others, as the font and as ready-made letters | `third_party/atkinson-hyperlegible-next/`, `components/frame/src/pf_font_data.c` | SIL OFL 1.1, [text](third_party/atkinson-hyperlegible-next/OFL.txt) |
 | [Time zone database](https://www.iana.org/time-zones) 2026f, the rules only | `components/frame/src/pf_zones.c` | Public domain |
 

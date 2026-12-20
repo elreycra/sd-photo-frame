@@ -48,7 +48,7 @@ In this order. Stop at the first thing that fails and look at the last column.
 
 | | What you should see | If not |
 |---|---|---|
-| 1 | After about 3 seconds: "Hello!" on a light background | The log says "the screen does not answer": the red and black cable. Light but no picture: the ribbon. Nothing at all: try register `0x86` instead of `0x96` for `PF_LCD_CONTROL_BRIGHTNESS` in the [board file](../boards/waveshare_p4_wifi6_dsi_touch_a_10_1.h), because Waveshare's [web page](https://www.waveshare.com/wiki/10.1-DSI-TOUCH-A) and its code disagree |
+| 1 | After about 3 seconds: "Hello!" on a light background | The log says "the screen does not answer": check both cables, the red and black one for power and the ribbon for everything else. Light but no picture: the ribbon. **Plain test colours instead of "Hello!"**: tell us, the start-up commands of the panel are wrong. No light, but the log has no complaint: try register `0x86` instead of `0x96` for `PF_LCD_CONTROL_BRIGHTNESS` in the [board file](../boards/waveshare_p4_wifi6_dsi_touch_a_10_1.h), because Waveshare's [web page](https://www.waveshare.com/wiki/10.1-DSI-TOUCH-A) and its code disagree |
 | 2 | Colours right, no stripes, no flicker | Write down what is wrong. The numbers are in the board file |
 | 3 | The picture is the right way up with the screen lying as in the holder, which is 180 degrees turned from Waveshare's drawing | Change `PF_LCD_ROTATION_LANDSCAPE` from 90 to 270 |
 | 4 | A touch presses the button under the finger, also in the corners | The log names the touch chip. If it does not, the ribbon |
