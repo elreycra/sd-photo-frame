@@ -14,6 +14,7 @@ Checked on a computer only. Sizes are in [params.py](params.py).
 | Tray goes in from the inner side | The rails lean inwards, so it cannot drop in from behind |
 | Disc and leg are two parts | Both print flat. On a wall the leg comes off and the disc keeps the hole closed |
 | No separate name plate | A text pressed into the left back needs no extra part |
+| 29.5 mm deep, not 27 mm | The ribbon cable needs the room for two loose loops, see [below](#the-way-of-the-ribbon) |
 | Click is a springy arm on the leg | It also presses out the play |
 
 ## Cables
@@ -22,32 +23,48 @@ The frame uses the two cables that come with the screen.
 
 | Cable | Length | Needs | Spare |
 |---|---|---|---|
-| Ribbon, 22 pins | About 200 mm | 163 mm in loose bends, in a deeper frame | 37 mm |
+| Ribbon, 22 pins | About 200 mm | 179 mm in loose loops | 21 mm, the first loop takes it up |
 | Power, 2-pin to 4-pin | About 150 mm | 104 mm | 46 mm |
 
 - **Red must go to V and black to G.** The wrong way round could damage the screen. Check it before you switch on
 - **Do not fold the ribbon and do not pull it tight.** Waveshare says so in the [safety notes of the screen](https://www.waveshare.com/wiki/10.1-DSI-TOUCH-A)
-- Which side its contacts have to face at the board is not checked
 
-### Not solved yet: the way of the ribbon
+### The way of the ribbon
 
-Our first plan folded the ribbon flat. That was wrong. It also ran through a screw post of the screen, because only its length had been checked.
+Both sockets stand upright, so the ribbon needs a loose bend at each end and two loose loops in between. The smallest bend has a radius of 2.5 mm, so a loop is 5.3 mm high. With 0.1 mm of air on both sides it needs:
 
-Both sockets stand upright, so the ribbon needs a loose bend at each end and two loose loops in between. A loop with a bend radius of 2.5 mm is 5.3 mm high. With 0.1 mm of air on both sides, the least it needs is:
+| Place | Room | Needs |
+|---|---|---|
+| Between the screen and the ring of the disc | 6.3 mm | 5.5 mm |
+| Under the two ribbon sockets of the board | 6.1 mm | 5.5 mm |
+| Above the ribbon socket of the screen, with 3 mm of straight cable | 7.5 mm | 5.8 mm |
 
-| Place | Room now | Needs | Missing |
-|---|---|---|---|
-| Between the screen and the ring of the disc | 3.8 mm | 5.5 mm | **1.7 mm** |
-| Under the two ribbon sockets of the board | 3.6 mm | 5.5 mm | **1.9 mm** |
-| Above the ribbon socket of the screen, with 3 mm of straight cable | 5.0 mm | 5.8 mm | 0.8 mm |
+`scripts/ribbon.py` works out the way, and `ribbon()` in `scripts/check.py` compares it with every part, once as drawn and once with the whole cable used up. The radius is our choice. Waveshare gives no number.
 
-A trial frame that is 2.5 mm deeper (29.5 mm instead of 27 mm) has room for it, with 0.6 mm to spare at the tightest place. The ribbon was compared there with our parts and with Waveshare's models of screen and board, on a computer only. That frame needs screws of 12 mm instead of 10 mm.
+### Which side the contacts are on
 
-Waveshare's model also shows a raised plate on the back of the screen, 2.6 mm high, and a ridge near its lower edge, 1.7 mm high. The trial counts both.
+**Not proven. The test on the table decides.** The circuit diagram and the 3D models do not show it. Waveshare's photos show the same kind of socket on both, with a gold comb on one side and a dark latch on the other:
+
+| Socket | The gold comb is on the side towards | Source |
+|---|---|---|
+| Screen | The middle of the screen | [Photo of the back](https://www.waveshare.com/media/catalog/product/1/0/10.1-dsi-touch-a-4_4.jpg) |
+| Board, DISPLAY | The USB-C socket | [Photos of the board](https://docs.waveshare.com/ESP32-P4-WIFI6) |
+
+In the frame these two sides point in opposite directions. The ribbon has its contacts on opposite faces ("opposite sides" on the [product page](https://www.waveshare.com/10.1-dsi-touch-a.htm)), and our way does not turn it over. So it should fit as drawn. If the table test shows something else, the way of the ribbon has to change.
 
 ### USB-C cable
 
-The smallest bend is 19 mm, standing and on a wall.
+The smallest bend is 20 mm, standing and on a wall.
+
+## Screws
+
+All seven are M2.5 x 12 mm and go through the same thickness of plastic, 9.2 mm. `grip()` in `scripts/check.py` measures it at each screw.
+
+| Case | In the thread | Left to the bottom of the 4.2 mm thread |
+|---|---|---|
+| As drawn | 2.8 mm | 1.4 mm |
+| Back and tab both print 0.2 mm too thin, and 0.1 mm of play closes | 3.3 mm | 0.9 mm |
+| The same, and the screw is 0.35 mm too long, a guess | 3.65 mm | 0.55 mm |
 
 ## Standing
 
@@ -55,8 +72,8 @@ Worked out with `python3 scripts/stand.py`. The screen counts as 400 g, a guess.
 
 | | Landscape | Portrait |
 |---|---|---|
-| Push on the picture that tips it, worst spot | 4.6 N | 3.1 N |
-| Push from behind at the top that tips it | 1.5 N | 1.3 N |
+| Push on the picture that tips it, worst spot | 4.7 N | 3.2 N |
+| Push from behind at the top that tips it | 1.5 N | 1.4 N |
 
 A swipe is about 0.8 to 1.2 N ([13 people](https://pubmed.ncbi.nlm.nih.gov/28314216/), read through a search result). The frame needs about 14 cm of shelf.
 
@@ -71,10 +88,12 @@ On a computer only. `scripts/check.py` runs inside Fusion, the others need only 
 | Card out with a 15 mm finger, plug in place | Free |
 | Turning the leg | Free. Only its springy tip presses on the back, on purpose |
 | Waveshare's own 3D models of screen and board | Free. A part put in the wrong place on purpose was found |
+| Ribbon cable on its way, against all our parts and Waveshare's models | Free, as drawn and with the whole cable used up. A back placed 5 mm too close on purpose was found |
 | Plastic around each screw | Complete for all seven |
+| Room below each screw | At least 0.9 mm when the plastic prints 0.2 mm too thin |
 | Print files | Closed, flat on the bed, within 220 x 220 mm. The longest bridge is 12 mm, held on all sides. Nothing hangs free by more than 0.7 mm |
 
-**Guessed and not measured:** the size of the USB-C plug, how far a card sticks out, how the ribbon bends, and the weight of the screen.
+**Guessed and not measured:** the size of the USB-C plug, how far a card sticks out, how stiff the ribbon is and how tightly it may bend, and the weight of the screen.
 
 ## Sources
 

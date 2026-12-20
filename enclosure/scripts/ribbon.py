@@ -2,7 +2,8 @@
 
 The cable is a band that bends but does not stretch. It leaves the screen's socket to the right,
 makes a loose loop, runs down to the tray, makes a second loop under the board and goes up into
-the DISPLAY socket. Two turned sides cancel out, so the contacts face the right way at both ends.
+the DISPLAY socket. The same face of it points the same way at both ends. Its contacts are on opposite
+faces, so the two sockets must have theirs on opposite sides. See NOTES.md, "Cables".
 """
 import importlib.util
 import math
@@ -101,11 +102,11 @@ def _solve(f, v):
     raise RuntimeError("the cable does not reach the board")
 
 
-def way():
-    """The cable in the finished frame."""
+def way(x1=P.RIBBON_X1):
+    """The cable in the finished frame. x1 is the middle of the first loop."""
     r, x = P.RIBBON_R, P.SCREEN_SLOT_X
     quarter = r * math.pi / 2
-    first = P.RIBBON_END + quarter + P.RIBBON_X1 - x - r
+    first = P.RIBBON_END + quarter + x1 - x - r
     side = P.BOARD_Z - P.BOARD_RIBBON_Z                                     # open end of the board's socket
     over = P.RIBBON_LOW_Z + 2 * r                                           # height where it enters the tray
     ridge = P.SCREEN_RIDGE_Z + P.RIBBON_T / 2 + 2 * P.RIBBON_AIR + 0.1      # height where it crosses the ridge
@@ -129,6 +130,15 @@ def way():
     b.end = side - b.at(end)[0][2]                                          # straight piece left at the board
     b.length = end + b.end
     return b
+
+
+def full():
+    """The same way with no cable left over: the first loop reaches further out. 3 mm sit in each socket."""
+    low, high, want = P.RIBBON_X1, P.RIBBON_X1 + 30, P.RIBBON_L - 2 * 3
+    while high - low > 0.01:
+        middle = (low + high) / 2
+        low, high = (middle, high) if way(middle).length < want else (low, middle)
+    return way(low)
 
 
 if __name__ == "__main__":

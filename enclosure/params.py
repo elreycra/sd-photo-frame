@@ -39,7 +39,7 @@ POST_MIDDLE_Y = 24.5                # SOURCE
 SCREEN_RIBBON = (71.03, 19.3)       # DERIVED ribbon socket. It stands upright, the cable leaves it towards the back
 SCREEN_POWER = (71.03, -24.7)       # DERIVED two-wire 5 V socket
 SCREEN_SOCKET_Z = 10.1              # SOURCE open end of the ribbon socket
-SCREEN_SLOT_X = 71.25               # SOURCE its slot. The contacts are on the side towards the middle of the screen
+SCREEN_SLOT_X = 71.25               # SOURCE its slot. Gold comb towards the middle of the screen (photo), see NOTES.md
 SCREEN_PLATE_X = (64.0, 111.5)      # SOURCE raised plate on the metal back, with a hole for each socket
 SCREEN_PLATE_Y = (-38.5, 39.0)      # SOURCE
 SCREEN_PLATE_Z = 9.25               # SOURCE
@@ -60,7 +60,7 @@ BOARD_BOTTOM_T = 3.30   # SOURCE tallest part on the underside, the speaker sock
 BOARD_FREE_EDGE = 1.40  # SOURCE the soldered parts start this far from the long edges
 BOARD_RIBBON_Y = 48.78  # SOURCE display socket. The cable leaves it straight up
 BOARD_RIBBON_Z = 4.10   # SOURCE height of that socket
-BOARD_SLOT_Y = 48.95    # SOURCE its slot. The contacts are on the side towards the USB-C end
+BOARD_SLOT_Y = 48.95    # SOURCE its slot. Gold comb towards the USB-C end (photo), see NOTES.md
 BOARD_POWER_Y = 21.20   # SOURCE 4-pin USB socket, which also gives 5 V
 BOARD_CHIP_Y = 40.75    # SOURCE middle of the main chip, on the underside. It gets warm
 CARD_MOUTH_Y = 60.96    # SOURCE the card slides out of here towards the USB-C end
@@ -86,7 +86,7 @@ PLUG_T = 7.0            # GUESS
 CABLE_D = 4.0           # GUESS  thickness of a USB-C cable
 CABLE_R = 18.0          # CHOICE the USB-C cable is never bent tighter than this
 
-# --- Screws: M2.5 x 10 with a pan head, all the same ------------------------------------
+# --- Screws: M2.5 x 12 with a pan head, all the same ------------------------------------
 SCREW_L = 12.0        # CHOICE
 SCREW_HOLE = 2.9        # CHOICE
 SCREW_HEAD_D = 5.0      # SOURCE ISO 7045
