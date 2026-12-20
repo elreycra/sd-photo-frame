@@ -1,0 +1,61 @@
+# Android app
+
+Kotlin and Jetpack Compose, Android 9 or later. Look, words and behaviour come from [`../shared/`](../shared/). "Photo frame" and `com.example.photoframe` are placeholders until the project has a name.
+
+## Run it
+
+Open this folder in Android Studio and run it on an emulator. Then start the [fake frame](../fake-frame/):
+
+```bash
+python3 ../fake-frame/fake_frame.py
+```
+
+In the app choose *Look for my frame*, then *Type the address instead*, and type `10.0.2.2:8080`. An emulator cannot find the frame by itself.
+
+## Test it
+
+```bash
+./test.sh
+```
+
+It takes about a minute, finds Java and the Android SDK by itself, and starts the fake frame and an emulator of its own called `photoframe_test`. It installs nothing. If there is no emulator image on the computer, it says so and stops. `./test.sh --computer` runs only the part without an emulator.
+
+## Parts
+
+| Folder | What |
+|---|---|
+| `framekit/` | Everything without a screen, in plain Kotlin: the crop maths, undo, the waiting list and the calls to the frame. Its tests run on the computer, against [`vectors.json`](../shared/vectors.json) and the fake frame |
+| `app/` `photo/` | Reads photos and makes the finished picture |
+| `app/` `home/` | Finds the frame, keeps the token, speaks over the Wi-Fi only |
+| `app/` `editor/`, `screens/`, `ui/` | The screens |
+| `app/src/androidTest/` | Goes through the app like a person, and compares the finished pictures with the preview |
+
+## Good to know
+
+- `PictureMaker.paint` draws both the preview and the finished picture. Do not add a second way to draw.
+- The drawing of the frame is in `FrameLook.kt` and nowhere else. A test compares it with [`frame-look.json`](../shared/frame-look.json).
+- The waiting list is in the app's own storage under `waiting`: a list, a copy of each photo, and the finished JPEG until the frame has confirmed it. Backups are switched off, so neither photos nor the token go to Google.
+- A photo that closes the app twice while it is being drawn is given up, so the app cannot get stuck on it.
+- Plain HTTP is allowed for one name, `photoframe.local`. `HomeDns` turns that name into the address that was found or typed, and refuses addresses outside the home.
+- Android's decoder does not turn PNG files that have a rotation tag. JPEG and HEIC are fine.
+- `SendRoute` is the place for another way to send. The mailbox is not agreed, so it is not built.
+- Every library in the app has the Apache 2.0 licence.
+
+## Before targeting Android 17
+
+The app targets Android 16 (API 36) and needs no question to the user for the home network. Checked on Google's pages on 2026-12-20:
+
+- On an Android 17 phone an app that targets 36 or lower keeps its access, and should **not** ask for the new permission yet.
+- Once it targets 37, the home network is blocked until the user allows `ACCESS_LOCAL_NETWORK`, a question at run time from the *Nearby devices* group. Connections then usually end in a timeout, and `NsdManager` is affected too.
+- For finding a device with mDNS there is another way without the permission: `DiscoveryRequest.FLAG_SHOW_PICKER`, where Android shows the list and the user picks the frame. The pages do not say whether the frame can be found again later without asking, for example when its address changes.
+- The pages do not say when the Play Store will require 37.
+
+Sources: [local network permission](https://developer.android.com/privacy-and-security/local-network-permission), [changes in Android 17](https://developer.android.com/about/versions/17/behavior-changes-17).
+
+## Not built yet
+
+The Join screen still follows the first version of [`app-design.md`](../shared/app-design.md). Missing from the newer one: scanning the code on the frame, going straight on when one frame is found, the three checks after 8 seconds, the address as the last resort, and "You're connected to …".
+
+## Not tested
+
+Tested on a computer and in one emulator with Android 17 (API 37) only. **Nothing has run on a real Android phone or against a real frame.** Still to try there: finding the frame by itself on real Wi-Fi, an older phone with Android 9, a 48 megapixel photo on a phone with little memory, photos that are only in Google Photos online, and the screen reader TalkBack.
