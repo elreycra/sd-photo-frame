@@ -9,6 +9,8 @@ import SwiftUI
     struct Found: Identifiable, Equatable {
         let id: String
         let name: String
+        /// The name of the computer in it, such as "photoframe.local".
+        let host: String
         let endpoint: NWEndpoint
     }
 
@@ -20,7 +22,7 @@ import SwiftUI
     @ObservationIgnored private var reading: Task<Void, Never>?
 
     func start() {
-        guard browser == nil else { return }
+        guard browser == nil, !Trial.findNothing else { return }
         // Plain on purpose. Asking for the text records here finds nothing that is only
         // announced on this computer, such as the fake frame.
         let b = NWBrowser(for: .bonjour(type: "_photoframe._tcp", domain: nil), using: .tcp)
@@ -51,15 +53,22 @@ import SwiftUI
             var list: [Found] = []
             for endpoint in endpoints {
                 guard case .service(let service, let type, let domain, _) = endpoint else { continue }
-                let text = await TextRecord.read(service, type, domain)
+                let (host, text) = await Announced.read(service, type, domain)
                 guard !Task.isCancelled else { return }
                 guard let id = text["id"], !id.isEmpty, !list.contains(where: { $0.id == id }) else { continue }
                 let name = text["name"] ?? ""
-                list.append(Found(id: id, name: name.isEmpty ? service : name, endpoint: endpoint))
+                list.append(Found(id: id, name: name.isEmpty ? service : name, host: host, endpoint: endpoint))
             }
             found = list.sorted { ($0.name, $0.id) < ($1.name, $1.id) }
             changed()
         }
+    }
+
+    /// For a scanned address: the number the frame announced, when it is one that was found.
+    /// Looking up a name ending in ".local" does not work on every home network.
+    func address(for scanned: FrameAddress) async -> FrameAddress {
+        guard let frame = found.first(where: { $0.host == scanned.host }) else { return scanned }
+        return await address(of: frame) ?? scanned
     }
 
     /// The number behind a name that was found. Opens a connection for a moment to learn it.
@@ -91,37 +100,40 @@ import SwiftUI
     }
 }
 
-/// Reads what a service says about itself, such as "id=f3a9c1".
-private nonisolated enum TextRecord {
+/// Reads what a service says about itself: the name of its computer, and texts such as "id=f3a9c1".
+private nonisolated enum Announced {
+    typealias Answer = (host: String, text: [String: String])
+
     private final class Box: @unchecked Sendable {
-        var answer: CheckedContinuation<[String: String], Never>?
+        var answer: CheckedContinuation<Answer, Never>?
         var ref: DNSServiceRef?
 
         /// Only called on the main queue, and only the first call counts.
-        func finish(_ text: [String: String]) {
+        func finish(_ host: String = "", _ text: [String: String] = [:]) {
             guard let a = answer else { return }
             answer = nil
             if let ref { DNSServiceRefDeallocate(ref) }
             ref = nil
-            a.resume(returning: text)
+            a.resume(returning: (host, text))
         }
     }
 
-    static func read(_ name: String, _ type: String, _ domain: String) async -> [String: String] {
+    static func read(_ name: String, _ type: String, _ domain: String) async -> Answer {
         let box = Box()
         return await withCheckedContinuation { c in
             DispatchQueue.main.async {
                 box.answer = c
                 let context = Unmanaged.passUnretained(box).toOpaque()
-                let error = DNSServiceResolve(&box.ref, 0, 0, name, type, domain, { _, _, _, error, _, _, _, length, bytes, context in
+                let error = DNSServiceResolve(&box.ref, 0, 0, name, type, domain, { _, _, _, error, _, host, _, length, bytes, context in
                     let box = Unmanaged<Box>.fromOpaque(context!).takeUnretainedValue()
-                    guard error == kDNSServiceErr_NoError, let bytes else { return box.finish([:]) }
-                    box.finish(TextRecord.parse(Array(UnsafeBufferPointer(start: bytes, count: Int(length)))))
+                    guard error == kDNSServiceErr_NoError, let bytes, let host else { return box.finish() }
+                    let name = String(cString: host).lowercased().trimmingCharacters(in: ["."])
+                    box.finish(name, Announced.parse(Array(UnsafeBufferPointer(start: bytes, count: Int(length)))))
                 }, context)
-                guard error == kDNSServiceErr_NoError, let ref = box.ref else { return box.finish([:]) }
+                guard error == kDNSServiceErr_NoError, let ref = box.ref else { return box.finish() }
                 DNSServiceSetDispatchQueue(ref, .main)
                 // Also keeps the box alive until there is an answer.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 5) { box.finish([:]) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 5) { box.finish() }
             }
         }
     }

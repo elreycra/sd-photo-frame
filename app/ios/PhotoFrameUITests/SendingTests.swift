@@ -5,13 +5,18 @@ final class SendingTests: PhoneTest {
     func testTheWholeWay() async throws {
         start()
         press("Look for my frame")
-        press("Type the address instead")
+        XCTAssertFalse(app.buttons["Type an address"].exists, "only after looking for a while")
+        see(text("We can't see your frame yet"), 15)
+        see(text("A guest Wi-Fi does not work"))
+        picture("not found")
+        press("Type an address")
         let field = app.textFields["Address of the frame"]
         see(field)
         field.typeText("example.com\n")
-        see(text("not an address in your home"))
+        see(text("not the address of a frame in your home"))
         press("Back")
         join()
+        picture("connected")
 
         pick([0, 1])
         press("Change photo 1")
@@ -96,6 +101,8 @@ final class SendingTests: PhoneTest {
         press("Look for my frame")
         typeAddress()
         digits(Self.code)
+        see(text("You're connected to Fake frame"), 15)
+        press("Done")
         see(text("Your frame is ready"), 15)
     }
 }

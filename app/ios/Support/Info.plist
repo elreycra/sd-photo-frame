@@ -4,6 +4,8 @@
 <dict>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>The app sends your photos straight to your photo frame over your home Wi-Fi.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>The camera is used only to scan the code on your frame.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_photoframe._tcp</string>

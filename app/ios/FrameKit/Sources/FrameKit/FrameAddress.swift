@@ -33,17 +33,28 @@ public struct FrameAddress: Codable, Hashable, Sendable, CustomStringConvertible
     }
 
     static func isLocal(_ host: String) -> Bool {
-        if host == "localhost" || host.hasSuffix(".local") && host.count > 6 { return true }
-        let numbers = host.split(separator: ".", omittingEmptySubsequences: false).map { UInt8($0) }
-        if numbers.count == 4, !numbers.contains(nil) {
-            switch (numbers[0]!, numbers[1]!) {
-            case (10, _), (127, _), (192, 168), (169, 254), (172, 16...31): return true
-            default: return false
-            }
-        }
+        if host == "localhost" || isName(host) { return true }
+        if let home = isPrivate(host) { return home }
         guard host.contains(":") else { return false }
         if host == "::1" { return true }
         guard let first = UInt16(host.prefix { $0 != ":" }, radix: 16) else { return false }
         return first & 0xFFC0 == 0xFE80 || first & 0xFE00 == 0xFC00
+    }
+
+    /// A name that is only looked up at home, such as "photoframe.local".
+    static func isName(_ host: String) -> Bool {
+        host.wholeMatch(of: #/([a-z0-9-]+\.)+local/#) != nil
+    }
+
+    /// Whether four numbers are an address for use at home. Nil when it is something else.
+    static func isPrivate(_ host: String) -> Bool? {
+        let parts = host.split(separator: ".", omittingEmptySubsequences: false), numbers = parts.map { UInt8($0) }
+        guard numbers.count == 4, !numbers.contains(nil) else { return nil }
+        // "010.0.0.1" is 8.0.0.1 to some programs, which is far from home.
+        guard zip(parts, numbers).allSatisfy({ $0 == String($1!) }) else { return false }
+        switch (numbers[0]!, numbers[1]!) {
+        case (10, _), (127, _), (192, 168), (169, 254), (172, 16...31): return true
+        default: return false
+        }
     }
 }

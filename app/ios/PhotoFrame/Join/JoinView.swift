@@ -1,25 +1,35 @@
 import FrameKit
 import SwiftUI
 
-/// Finds the frame and swaps the 6 digits it shows for a token.
+/// Finds the frame and swaps the 6 digits it shows for a token. Made for people who do not
+/// know what an address is, so it looks by itself and every problem says what to do next.
 struct JoinView: View {
     var again = false
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
-    @State private var step = Step.why
+    @State private var steps = [Step.why]
+    /// Goes straight on to the only frame there is, but only once. Back must stay possible.
+    @State private var goesOn = true
 
     private enum Step: Equatable {
-        case why, look, code(FrameAddress, name: String?)
+        case why, look, digits(FrameAddress, name: String?), scan, connected(String)
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 20) {
-                    switch step {
-                    case .why: Why { step = .look }
-                    case .look: Look { address, name in step = .code(address, name: name) }
-                    case .code(let address, let name): Digits(address: address, name: name) { if again { app.queue.wake(); dismiss() } }
+                    switch steps.last ?? .why {
+                    case .why: Why { steps.append(.look) }
+                    case .look:
+                        Look(goesOn: $goesOn, scan: { steps.append(.scan) }) { address, name in
+                            // The person may have opened the camera in the meantime.
+                            if steps.last == .look { steps.append(.digits(address, name: name)) }
+                        }
+                    case .digits(let address, let name):
+                        Digits(address: address, name: name, scan: { steps.append(.scan) }, joined: connected)
+                    case .scan: Scan(back: back, joined: connected)
+                    case .connected(let name): Connected(name: name, again: again) { finish() }
                     }
                 }
                 .padding(20)
@@ -28,13 +38,29 @@ struct JoinView: View {
             }
             .background(Color.wall)
             .toolbar {
-                if step != .why { ToolbarItem(placement: .topBarLeading) { Button("Back") { step = step == .look ? .why : .look } } }
-                if again { ToolbarItem(placement: .topBarTrailing) { Button("Cancel") { dismiss() } } }
+                if steps.count > 1, !isConnected { ToolbarItem(placement: .topBarLeading) { Button("Back", action: back) } }
+                if again, !isConnected { ToolbarItem(placement: .topBarTrailing) { Button("Cancel") { dismiss() } } }
             }
             .navigationBarTitleDisplayMode(.inline)
         }
+        .interactiveDismissDisabled(isConnected)
+    }
+
+    private var isConnected: Bool { if case .connected = steps.last { true } else { false } }
+
+    private func back() { if steps.count > 1 { steps.removeLast() } }
+
+    private func connected() {
+        steps = [.connected(app.link.joined?.name ?? "")]
+        app.queue.wake()
+    }
+
+    private func finish() {
+        if again { dismiss() } else { app.start() }
     }
 }
+
+// MARK: Why
 
 private struct Why: View {
     let next: () -> Void
@@ -52,92 +78,137 @@ private struct Why: View {
     }
 }
 
+// MARK: Look
+
 private struct Look: View {
+    @Binding var goesOn: Bool
+    let scan: () -> Void
     let chosen: (FrameAddress, String?) -> Void
     @Environment(AppModel.self) private var app
-    @Environment(\.openURL) private var openURL
-    @State private var typing = false
-    @State private var typed = ""
-    @State private var problem: String?
     @State private var asking: String?
+    @State private var problem: String?
     @State private var slow = false
-    @FocusState private var focused: Bool
+    @State private var typing = false
 
     private var finder: FrameFinder { app.link.finder }
+    private var missing: Bool { finder.found.isEmpty && (slow || finder.refused) }
 
     var body: some View {
         Group {
-            Text(finder.found.isEmpty ? "Looking for your frame" : "Choose your frame").font(.title.bold()).multilineTextAlignment(.center)
-            if finder.found.isEmpty, !finder.refused { ProgressView().controlSize(.large).padding(8) }
-            ForEach(finder.found) { frame in
-                Button { choose(frame) } label: {
-                    HStack {
-                        Label(frame.name, systemImage: "photo.artframe")
-                        Spacer()
-                        if asking == frame.id { ProgressView() } else { Image(systemName: "chevron.right") }
-                    }
+            Text(title).font(.title.bold()).multilineTextAlignment(.center)
+            if finder.found.isEmpty || goesOn || asking != nil { ProgressView().controlSize(.large).padding(8) }
+            if !goesOn || finder.found.count > 1 {
+                ForEach(finder.found) { frame in
+                    Button { choose(frame) } label: { Label(frame.name, systemImage: "photo.artframe").frame(maxWidth: .infinity, alignment: .leading) }
+                        .buttonStyle(.large)
+                        .disabled(asking != nil)
                 }
-                .buttonStyle(.large)
-                .disabled(asking != nil)
-            }
-            if finder.refused {
-                Notice(text: "The app may not use your home network yet. Switch on Local Network for this app in the phone's Settings.",
-                       icon: "wifi.exclamationmark", button: "Open Settings") {
-                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-                }
-            } else if slow, finder.found.isEmpty {
-                Text("Is the frame switched on, and is this phone on the same Wi-Fi?").multilineTextAlignment(.center)
             }
             if let problem { Notice(text: problem, icon: "exclamationmark.triangle") }
-            if typing {
-                TextField("photoframe.local", text: $typed)
-                    .textFieldStyle(.plain)
-                    .keyboardType(.URL)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .focused($focused)
-                    .submitLabel(.continue)
-                    .onSubmit(useTyped)
-                    .padding(14)
-                    .background(Color(.systemBackground), in: .rect(cornerRadius: 12))
-                    .accessibilityLabel("Address of the frame")
-                Button("Continue", action: useTyped).buttonStyle(.largeMain).disabled(typed.isEmpty)
-            } else {
-                Button("Type the address instead") {
-                    typing = true
-                    focused = true
+            if missing { Checks(refused: finder.refused) }
+            ScanButton(instead: "The app keeps looking for your frame. Then you type the 6 digits it shows.", scan: scan)
+            if missing || typing {
+                if typing {
+                    TypeAddress { chosen($0, nil) }
+                } else {
+                    Button("Type an address") { typing = true }.frame(minHeight: Size.touch)
                 }
-                .buttonStyle(.large)
             }
         }
         .task {
             finder.start()
-            try? await Task.sleep(for: .seconds(6))
+            try? await Task.sleep(for: .seconds(8))
             slow = true
         }
+        .task(id: finder.found) {
+            guard goesOn, finder.found.count == 1 else { return }
+            // A second frame gets a moment to show up too.
+            guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+            if typing { goesOn = false } else { choose(finder.found[0]) }
+        }
+    }
+
+    private var title: String {
+        if missing { return "We can't see your frame yet" }
+        if finder.found.count > 1 { return "Which one is your frame?" }
+        return finder.found.isEmpty || goesOn ? "Looking for your frame" : "Tap your frame"
     }
 
     private func choose(_ frame: FrameFinder.Found) {
+        guard asking == nil else { return }
         problem = nil
         asking = frame.id
         Task {
-            if let address = await finder.address(of: frame) { chosen(address, frame.name) } else { problem = "That frame does not answer. Please try again." }
+            let address = await finder.address(of: frame)
             asking = nil
-        }
-    }
-
-    private func useTyped() {
-        if let address = FrameAddress(typed: typed) {
-            chosen(address, nil)
-        } else {
-            problem = "That is not an address in your home. It looks like photoframe.local or 192.168.1.20."
+            goesOn = false
+            if let address { chosen(address, frame.name) } else { problem = "Your frame does not answer. Wait a moment, then tap its name." }
         }
     }
 }
 
+/// What to look at when nothing was found, the most likely thing first.
+private struct Checks: View {
+    let refused: Bool
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            check("power", "Is the frame on, and does it show 6 digits?")
+            check("wifi", "Is this phone on the same Wi-Fi as the frame? A guest Wi-Fi does not work.")
+            if refused {
+                check("lock", "The app may not use your home network yet. Switch on Local Network in the phone's Settings.")
+                Button("Open Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                }
+                .buttonStyle(.large)
+            }
+        }
+        .padding(14)
+        .background(Color(.systemBackground).opacity(0.8), in: .rect(cornerRadius: 14))
+    }
+
+    private func check(_ icon: String, _ text: String) -> some View {
+        Label(text, systemImage: icon).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The last resort, for a home network that hides the frame.
+private struct TypeAddress: View {
+    let chosen: (FrameAddress) -> Void
+    @State private var typed = ""
+    @State private var wrong = false
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        Text("Type the address of your frame").frame(maxWidth: .infinity, alignment: .leading)
+        TextField("192.168.1.23", text: $typed)
+            .textFieldStyle(.plain)
+            .keyboardType(.URL)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .focused($focused)
+            .submitLabel(.continue)
+            .onSubmit(use)
+            .padding(14)
+            .background(Color(.systemBackground), in: .rect(cornerRadius: 12))
+            .accessibilityLabel("Address of the frame")
+            .onAppear { focused = true }
+        if wrong { Notice(text: "That is not the address of a frame in your home. Please check what you typed.", icon: "exclamationmark.triangle") }
+        Button("Continue", action: use).buttonStyle(.largeMain).disabled(typed.isEmpty)
+    }
+
+    private func use() {
+        if let address = FrameAddress(typed: typed) { chosen(address) } else { wrong = true }
+    }
+}
+
+// MARK: Digits
+
 private struct Digits: View {
     let address: FrameAddress
     let name: String?
+    let scan: () -> Void
     let joined: () -> Void
     @Environment(AppModel.self) private var app
     @State private var code = ""
@@ -149,8 +220,8 @@ private struct Digits: View {
 
     var body: some View {
         Group {
-            Text("Type the 6 digits").font(.title.bold())
-            Text("They are on the screen of \(name.map { "“\($0)”" } ?? "your frame").").multilineTextAlignment(.center)
+            Text("Type the 6 digits on your frame").font(.title.bold()).multilineTextAlignment(.center)
+            if let name { Text("They are on the screen of “\(name)”.").multilineTextAlignment(.center) }
             TextField("", text: $code)
                 .font(.system(size: 44, weight: .semibold, design: .monospaced))
                 .minimumScaleFactor(0.5)
@@ -173,6 +244,7 @@ private struct Digits: View {
             } else if code.count == 6 {
                 Button("Try again", action: join).buttonStyle(.largeMain)
             }
+            ScanButton(instead: "Please type the 6 digits.", scan: scan)
         }
         .onAppear { focused = true }
     }
@@ -190,11 +262,9 @@ private struct Digits: View {
             } catch FrameError.wrongCode {
                 fail("Those are not the digits on the frame. Please look again.")
             } catch FrameError.codeChanged {
-                fail("That was wrong too often. The frame now shows new digits.")
-            } catch FrameError.noAnswer {
-                problem = "The frame does not answer. Is it switched on, and is this phone on the same Wi-Fi?"
+                fail("That was wrong too often. The frame shows new digits now. Type those.")
             } catch {
-                problem = "Something else answered at \(address). Is that the right address?"
+                problem = JoinProblem.text(error)
             }
             busy = false
         }
@@ -204,5 +274,122 @@ private struct Digits: View {
         problem = text
         code = ""
         focused = true
+    }
+}
+
+/// What went wrong while joining, apart from the digits. Never with an address in it.
+private enum JoinProblem {
+    static func text(_ error: Error) -> String {
+        if error as? FrameError == .noAnswer { return "Your frame does not answer. Is it on, and is this phone on the same Wi-Fi?" }
+        return "Something went wrong. Switch the frame off and on, then try again."
+    }
+}
+
+// MARK: Scan
+
+/// Always there next to typing. When the camera cannot be used it says so once, and typing goes on.
+private struct ScanButton: View {
+    /// What to do without a camera.
+    let instead: String
+    let scan: () -> Void
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        Button { if CodeCamera.access == .no { app.noCamera = true } else { scan() } } label: {
+            Label("Scan the code on the frame", systemImage: "qrcode.viewfinder")
+        }
+        .buttonStyle(.large)
+        if app.noCamera { Notice(text: "The app can't use the camera. \(instead)") }
+    }
+}
+
+private struct Scan: View {
+    let back: () -> Void
+    let joined: () -> Void
+    @Environment(AppModel.self) private var app
+    @State private var on = CodeCamera.access == .yes
+    @State private var problem: String?
+    @State private var busy = false
+    /// The last text that was read. The camera reads the same code many times a second.
+    @State private var last: String?
+    /// A good code that got no answer, to try once more.
+    @State private var unanswered: ScannedCode?
+
+    var body: some View {
+        Group {
+            Text("Scan the code on your frame").font(.title.bold()).multilineTextAlignment(.center)
+            if on {
+                camera
+                    .frame(height: 320)
+                    .clipShape(.rect(cornerRadius: 14))
+                    .overlay { if busy { ProgressView().controlSize(.large).tint(.white) } }
+                    .accessibilityLabel("Camera")
+                if let problem { Notice(text: problem, icon: "exclamationmark.triangle") } else { Text("Hold the phone in front of your frame.").multilineTextAlignment(.center) }
+                if let unanswered, !busy { Button("Try again") { join(unanswered) }.buttonStyle(.largeMain) }
+                Button("Type the digits instead", action: back).buttonStyle(.large)
+            } else {
+                Text("The camera is used only to scan the code on your frame.").multilineTextAlignment(.center)
+                Button("Continue") { Task { if await CodeCamera.ask() { on = true } else { giveUp() } } }.buttonStyle(.largeMain)
+            }
+        }
+    }
+
+    @ViewBuilder private var camera: some View {
+        if let texts = Trial.scanned {
+            Color.black.task {
+                for text in texts {
+                    try? await Task.sleep(for: .seconds(3))
+                    if !Task.isCancelled { read(text) }
+                }
+            }
+        } else {
+            CodeCamera(read: read, lost: giveUp)
+        }
+    }
+
+    private func giveUp() {
+        app.noCamera = true
+        back()
+    }
+
+    private func read(_ text: String) {
+        guard !busy, text != last else { return }
+        last = text
+        unanswered = nil
+        guard let code = ScannedCode(text) else { return problem = "That is not the code on the frame." }
+        join(code)
+    }
+
+    private func join(_ code: ScannedCode) {
+        busy = true
+        problem = nil
+        Task {
+            do {
+                try await app.link.join(await app.link.finder.address(for: code.address), code: code.digits)
+                joined()
+            } catch FrameError.wrongCode, FrameError.codeChanged {
+                problem = "The frame shows a new code now. Scan it again."
+            } catch {
+                problem = JoinProblem.text(error)
+                unanswered = code
+            }
+            busy = false
+        }
+    }
+}
+
+// MARK: Connected
+
+private struct Connected: View {
+    let name: String
+    let again: Bool
+    let next: () -> Void
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        Image(systemName: "checkmark.circle.fill").font(.system(size: 72)).foregroundStyle(Color.accentColor).padding(.top, 40).accessibilityHidden(true)
+        Text("You're connected to \(name)").font(.title.bold()).multilineTextAlignment(.center)
+        if again, !app.queue.waiting.isEmpty { Text("The photos that were waiting go to the frame now.").multilineTextAlignment(.center) }
+        Button(again ? "Done" : "Choose photos", action: next).buttonStyle(.largeMain)
     }
 }

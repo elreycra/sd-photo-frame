@@ -1,6 +1,6 @@
 import Foundation
 
-// The fields of app/shared/home-api.md. Nothing here is made up.
+// The fields of docs/home-api.md. Nothing here is made up.
 
 public struct FrameName: Codable, Equatable, Sendable {
     public var id: String
@@ -170,6 +170,19 @@ public struct FrameClient: Sendable {
     public func change(_ old: FrameSettings, to new: FrameSettings) async throws -> FrameSettings {
         let c = new.changes(from: old)
         return c.isEmpty ? old : try decode(await call("PUT", "settings", json: c))
+    }
+
+    /// Also changes the time zone to the one of this phone. A frame that does not know its
+    /// name keeps the old one and gets the rest, and `zoneKnown` says so.
+    public func change(_ old: FrameSettings, to new: FrameSettings, zone: String) async throws -> (settings: FrameSettings, zoneKnown: Bool) {
+        var all = new
+        all.timeZone = zone
+        do {
+            return (try await change(old, to: all), true)
+        } catch FrameError.badRequest where zone != old.timeZone {
+            all.timeZone = old.timeZone
+            return (try await change(old, to: all), false)
+        }
     }
 
     public struct Saved: Decodable, Equatable, Sendable {

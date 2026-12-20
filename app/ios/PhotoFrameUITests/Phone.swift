@@ -41,8 +41,9 @@ import XCTest
 
     // MARK: The app
 
-    func start(fresh: Bool = true, _ more: [String] = []) {
-        app.launchArguments = (fresh ? ["-fresh"] : []) + more
+    /// Without `finding` the app looks for no frames, so it never meets someone else's fake frame.
+    func start(fresh: Bool = true, finding: Bool = false, _ more: [String] = []) {
+        app.launchArguments = (fresh ? ["-fresh"] : []) + (finding ? [] : ["-findNothing"]) + more
         app.launch()
     }
 
@@ -69,15 +70,18 @@ import XCTest
         app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
     }
 
+    /// Up to "You're connected", which has the button to choose photos.
     func join() {
         press("Look for my frame")
         typeAddress()
         digits(Self.code)
-        see(text("Your frame is ready"))
+        see(text("You're connected to Fake frame"), 15)
     }
 
+    /// The last resort, so it only shows up after the app has looked for a while.
     func typeAddress() {
-        press("Type the address instead")
+        see(text("We can't see your frame yet"), 15)
+        press("Type an address")
         let field = app.textFields["Address of the frame"], address = frame.host()! + ":\(frame.port!)"
         see(field)
         see(app.keyboards.firstMatch)

@@ -7,6 +7,8 @@ struct SettingsView: View {
     @State private var saved: FrameSettings?
     @State private var now: FrameSettings?
     @State private var failed = false
+    /// The frame has never heard of this phone's time zone.
+    @State private var strangeZone = false
     @State private var leaving = false
 
     var body: some View {
@@ -41,8 +43,7 @@ struct SettingsView: View {
         }
         .confirmationDialog("Disconnect this phone from the frame?", isPresented: $leaving, titleVisibility: .visible) {
             Button("Disconnect", role: .destructive) {
-                app.path = []
-                app.link.leave()
+                app.leave()
             }
             Button("Cancel", role: .cancel) {}
         } message: {
@@ -84,6 +85,10 @@ struct SettingsView: View {
                 DatePicker("Off at", selection: clock(s.schedule.off), displayedComponents: .hourAndMinute).frame(minHeight: Size.touch)
                 DatePicker("On at", selection: clock(s.schedule.on), displayedComponents: .hourAndMinute).frame(minHeight: Size.touch)
             }
+            if strangeZone {
+                Label("Your frame does not know the time zone of this phone. The hours are saved, so please check tonight that the screen goes off at the right time.",
+                      systemImage: "exclamationmark.triangle")
+            }
         }
     }
 
@@ -121,9 +126,15 @@ struct SettingsView: View {
         var new = wanted
         new.name = new.name.trimmingCharacters(in: .whitespacesAndNewlines)
         if new.name.isEmpty { return } // still typing
-        if new.schedule != old.schedule { new.timeZone = TimeZone.current.identifier }
         do {
-            let answer = try await client.change(old, to: new)
+            let answer: FrameSettings
+            if new.schedule != old.schedule {
+                let known: Bool
+                (answer, known) = try await client.change(old, to: new, zone: TimeZone.current.identifier)
+                strangeZone = !known
+            } else {
+                answer = try await client.change(old, to: new)
+            }
             saved = answer
             if now == wanted { now = answer }
             failed = false

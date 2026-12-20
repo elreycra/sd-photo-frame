@@ -51,6 +51,12 @@ echo "-- Screens"
 # Two phones at a time. More would be quicker, but starting new simulators is heavy work
 # and slowed down everything else on this Mac.
 jobs=() ; n=0
+# The first phone also tries to find its frame by itself, so that one is announced. Not when
+# somebody else's fake frame is announced too, because then the app rightly asks which one.
+dns-sd -B _photoframe._tcp local > "$out/announced.txt" 2>&1 & browsing=$!
+sleep 3 ; kill $browsing ; wait $browsing 2>/dev/null || true
+alone=1
+if grep -q " Add " "$out/announced.txt"; then alone=0 ; echo "   Another fake frame is announced, so finding one by itself is NOT tested. Stop it and run this again."; fi
 while read -r runtime type; do
   n=$((n + 1))
   name="Photo Frame test $n"
@@ -58,12 +64,14 @@ while read -r runtime type; do
   [ -n "$phone" ] || phone=$(xcrun simctl create "$name" "$type" "$runtime")
   if [ -z "${KEEP_PHONES:-}" ]; then made+=("$phone"); fi
   mkdir -p "$out/frame-$n"
-  python3 ../fake-frame/fake_frame.py --port 0 --no-announce --code 123456 --card "$out/frame-$n/card" > "$out/frame-$n.txt" 2>&1 &
+  quiet=--no-announce
+  if [ $n = 1 ] && [ $alone = 1 ]; then quiet= ; fi
+  python3 ../fake-frame/fake_frame.py --port 0 $quiet --code 123456 --card "$out/frame-$n/card" > "$out/frame-$n.txt" 2>&1 &
   running+=($!)
   for _ in $(seq 50); do grep -q ready "$out/frame-$n.txt" && break; sleep 0.1; done
   port=$(sed -n 's/^Fake frame ready at .*://p' "$out/frame-$n.txt")
   xcrun simctl bootstatus "$phone" -b > /dev/null
-  TEST_RUNNER_FRAME_PORT=$port xcodebuild test-without-building -project PhotoFrame.xcodeproj -scheme PhotoFrame -destination "id=$phone" \
+  TEST_RUNNER_FRAME_ANNOUNCED=$([ -z "$quiet" ] && echo 1 || echo 0) TEST_RUNNER_FRAME_PORT=$port xcodebuild test-without-building -project PhotoFrame.xcodeproj -scheme PhotoFrame -destination "id=$phone" \
     -derivedDataPath DerivedData -collect-test-diagnostics never -resultBundlePath "$out/screens-$n.xcresult" > "$out/screens-$n.txt" 2>&1 &
   jobs+=($!)
   echo "   $n: ${type##*.} on ${runtime##*.}"
@@ -73,7 +81,7 @@ bad=0 ; n=0
 for j in "${jobs[@]}"; do
   n=$((n + 1))
   wait "$j" || bad=1
-  grep -E "^Test Case .*(passed|failed)|error:" "$out/screens-$n.txt" | sed -E "s#^/.*/PhotoFrameUITests/##; s/^/   $n: /" || true
+  grep -E "^Test Case .*(passed|failed|skipped)|error:" "$out/screens-$n.txt" | sed -E "s#^/.*/PhotoFrameUITests/##; s/^/   $n: /" || true
 done
 [ -n "${KEEP_RESULTS:-}" ] && { mkdir -p "$KEEP_RESULTS"; cp -R "$out"/screens-* "$KEEP_RESULTS/"; }
 [ $bad = 0 ] || exit 1

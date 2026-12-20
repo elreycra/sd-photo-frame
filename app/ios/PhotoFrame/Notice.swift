@@ -20,13 +20,12 @@ struct Notice: View {
     }
 }
 
-/// Asks to join again in a sheet, when the frame does not know this phone any more.
+/// Asks to join again, when the frame does not know this phone any more.
 struct JoinAgainNotice: View {
-    @State private var joining = false
+    @Environment(AppModel.self) private var app
 
     var body: some View {
         Notice(text: "Your frame does not know this phone any more. Your photos are safe and will wait.", icon: "exclamationmark.triangle",
-               button: "Join again") { joining = true }
-            .sheet(isPresented: $joining) { JoinView(again: true) }
+               button: "Join again") { app.joiningAgain = true }
     }
 }

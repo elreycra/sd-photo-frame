@@ -13,9 +13,11 @@ private struct RootView: View {
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
+        @Bindable var app = app
         Group {
-            if app.link.joined == nil { JoinView() } else { HomeView() }
+            if app.started { HomeView() } else { JoinView() }
         }
+        .sheet(isPresented: $app.joiningAgain) { JoinView(again: true).dynamicTypeSize(.large...) }
         // Never smaller than 17 points, however small the phone is set.
         .dynamicTypeSize(.large...)
         .task(id: Watching(open: phase == .active, frame: app.link.joined?.id)) {

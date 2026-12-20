@@ -25,9 +25,7 @@ struct HomeView: View {
 
                     if app.link.refused || app.queue.needsJoin { JoinAgainNotice() } else { reach }
 
-                    PhotosPicker(selection: $picked, matching: .images, preferredItemEncoding: .current) {
-                        Label("Choose photos", systemImage: "photo.on.rectangle.angled")
-                    }
+                    Button { app.choosing = true } label: { Label("Choose photos", systemImage: "photo.on.rectangle.angled") }
                     .buttonStyle(.largeMain)
                     .disabled(app.copying != nil)
 
@@ -57,6 +55,7 @@ struct HomeView: View {
                 }
             }
         }
+        .photosPicker(isPresented: $app.choosing, selection: $picked, matching: .images, preferredItemEncoding: .current)
         .onChange(of: picked) { _, items in
             guard !items.isEmpty else { return }
             picked = []

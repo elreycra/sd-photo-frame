@@ -57,6 +57,25 @@ final class FrameTests: XCTestCase {
         XCTAssertEqual(broken.card.condition, .wrongFormat)
     }
 
+    /// The frame has a list of time zones, and a phone may have a newer one.
+    func testTimeZoneTheFrameDoesNotKnow() async throws {
+        let frame = try FakeFrame(), client = try await frame.join()
+        let old = try await client.settings()
+        var new = old
+        new.schedule.enabled = true
+        let kept = try await client.change(old, to: new, zone: "Mars/Olympus_Mons")
+        XCTAssertFalse(kept.zoneKnown)
+        XCTAssertEqual(kept.settings, new, "the hours are saved, the time zone stays")
+        new.schedule.on = "06:30"
+        let changed = try await client.change(kept.settings, to: new, zone: "America/Lima")
+        XCTAssertTrue(changed.zoneKnown)
+        XCTAssertEqual(changed.settings.timeZone, "America/Lima")
+        new.slideshow.seconds = 1
+        await expect(.badRequest) { _ = try await client.change(changed.settings, to: new, zone: "Europe/Madrid") }
+        let after = try await client.settings()
+        XCTAssertEqual(after, changed.settings, "another mistake changes nothing")
+    }
+
     func testOnlyChangesAreSent() {
         let a = FrameSettings(name: "A", hangs: .landscape, slideshow: .init(seconds: 30, order: .shuffled),
                               schedule: .init(enabled: false, on: "07:00", off: "22:00"), timeZone: "UTC", brightness: 80)
@@ -165,11 +184,47 @@ final class FrameTests: XCTestCase {
             XCTAssertNotNil(FrameAddress(typed: good), good)
         }
         for bad in ["example.com", "8.8.8.8", "172.32.0.1", "https://photoframe.local", "", ".local", "192.168.1", "127.0.0.1.example.com",
-                    "http://me@192.168.1.2", "[2001:db8::1]", "192.168.1.1:99999", "photoframe.local.example.com"] {
+                    "http://me@192.168.1.2", "[2001:db8::1]", "192.168.1.1:99999", "photoframe.local.example.com",
+                    "010.0.0.1", "+10.0.0.1", "example.com%2F.local", "a..local"] {
             XCTAssertNil(FrameAddress(typed: bad), bad)
         }
         XCTAssertEqual(FrameAddress(typed: "192.168.1.20:8080")?.description, "192.168.1.20:8080")
         XCTAssertEqual(FrameAddress(typed: "http://PhotoFrame.local/")?.description, "photoframe.local")
+    }
+}
+
+/// The code on the frame's screen, up to the moment the phone has joined.
+final class ScanTests: XCTestCase {
+    func testSharedExamples() {
+        let links = sharedFile(SharedLinks.self, "links.json")
+        XCTAssertGreaterThan(links.good.count, 10)
+        XCTAssertGreaterThan(links.bad.count, 20)
+        for g in links.good {
+            let c = ScannedCode(g.link)
+            XCTAssertEqual(c?.address, FrameAddress(host: g.host, port: g.port), g.link)
+            XCTAssertEqual(c?.address.host, g.host, g.link)
+            XCTAssertEqual(c?.digits, g.code, g.link)
+        }
+        for b in links.bad { XCTAssertNil(ScannedCode(b.link), "\(b.link): \(b.why)") }
+    }
+
+    func testMoreStrangeCodes() {
+        for bad in ["http://010.0.0.1/#c=123456", "http://localhost/#c=123456", "http://[fe80::1]/#c=123456", "http://example.com%2F.local/#c=123456",
+                    "http://photoframe.local/#c=１２３４５６", "http://photoframe.local/#c=123456&x=1", "http://photoframe.local/?#c=123456",
+                    "http://photoframe.local/#c=123456\n", " http://photoframe.local/#c=123456", "http://@photoframe.local/#c=123456"] {
+            XCTAssertNil(ScannedCode(bad), bad)
+        }
+    }
+
+    /// The fake frame says what its code holds, so this is the whole way without a camera.
+    func testJoinsWithTheCodeOfTheFrame() async throws {
+        struct State: Decodable { var link: String }
+        let frame = try FakeFrame()
+        let (data, _) = try await URLSession.shared.data(from: frame.address.base!.appending(path: "fake/state"))
+        let code = try XCTUnwrap(ScannedCode(try JSONDecoder().decode(State.self, from: data).link))
+        XCTAssertEqual(code.address, frame.address)
+        let token = try await FrameClient(code.address).pair(code: code.digits, device: "Test").token
+        _ = try await FrameClient(code.address, token: token).status()
     }
 }
 

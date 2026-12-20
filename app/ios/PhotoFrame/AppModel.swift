@@ -10,6 +10,14 @@ import SwiftUI
     let link: FrameLink
     let queue: SendQueue
     var path: [Place] = []
+    /// The first time, "You're connected" stays until the person goes on.
+    private(set) var started: Bool
+    /// Whether the phone's photo picker is open.
+    var choosing = false
+    /// Whether a frame that forgot this phone is being joined again.
+    var joiningAgain = false
+    /// The person wanted to scan, but the camera is missing or not allowed.
+    var noCamera = false
     /// Photos being copied from the phone's library: how many, and how many are done.
     private(set) var copying: (done: Int, total: Int)?
     /// How many could not be read the last time.
@@ -17,13 +25,14 @@ import SwiftUI
 
     init() {
         #if DEBUG
-        if CommandLine.arguments.contains("-fresh") { Self.forgetEverything() }
+        if Trial.fresh { Self.forgetEverything() }
         #endif
         let link = FrameLink()
         let folder = URL.applicationSupportDirectory.appending(path: "Waiting")
         // Without its folder the list still works until the app is closed.
         let store = (try? QueueStore(folder: folder)) ?? (try! QueueStore(folder: .temporaryDirectory.appending(path: "Waiting")))
         self.link = link
+        started = link.joined != nil
         queue = SendQueue(store: store, routes: [HomeRoute { await link.client }], screen: link.joined?.screen ?? Screen())
         link.back = { [queue] in queue.wake() }
         link.told = { [queue] in queue.frameIs($0.screen, hangs: $0.hangs) }
@@ -37,6 +46,18 @@ import SwiftUI
         try? FileManager.default.removeItem(at: URL.applicationSupportDirectory.appending(path: "Waiting"))
     }
     #endif
+
+    /// From "You're connected" straight to the phone's photos.
+    func start() {
+        started = true
+        choosing = true
+    }
+
+    func leave() {
+        path = []
+        link.leave()
+        started = false
+    }
 
     var hangs: FrameWay { link.joined?.hangs ?? .landscape }
 
