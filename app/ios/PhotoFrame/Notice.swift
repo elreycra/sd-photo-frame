@@ -25,7 +25,32 @@ struct JoinAgainNotice: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        Notice(text: "Your frame does not know this phone any more. Your photos are safe and will wait.", icon: "exclamationmark.triangle",
-               button: "Join again") { app.joiningAgain = true }
+        Notice(text: "Your frame does not know this phone any more. "
+               + (app.invites.good == nil ? "Your photos are safe and will wait." : "Photos still go there from anywhere. Please join again the next time you are home."),
+               icon: "exclamationmark.triangle", button: "Join again") { app.sheet = .atHome }
+    }
+}
+
+/// Everything that stops photos and that the person should know about, on every screen that
+/// is about sending. Nothing when all is well.
+struct SendNotices: View {
+    @Environment(AppModel.self) private var app
+
+    static func any(_ app: AppModel) -> Bool {
+        app.link.refused || app.queue.needsJoin || app.invites.refused || app.queue.mailboxFull
+    }
+
+    var body: some View {
+        if app.link.refused || app.queue.needsJoin { JoinAgainNotice() }
+        if app.invites.refused {
+            if app.link.joined == nil {
+                Notice(text: "This invite does not work any more. Ask the owner of the frame for a new one.", icon: "exclamationmark.triangle",
+                       button: "I have a new invite") { app.sheet = .newInvite }
+            } else {
+                Notice(text: "Sending from away has stopped. Your photos go out the next time you are home.", icon: "exclamationmark.triangle")
+            }
+        } else if app.queue.mailboxFull {
+            Notice(text: "The mailbox is full. We try again every 10 minutes. It empties when the frame is on.", icon: "tray.full")
+        }
     }
 }

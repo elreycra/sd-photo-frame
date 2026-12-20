@@ -6,7 +6,10 @@ public struct QueuedPhoto: Codable, Identifiable, Equatable, Sendable {
         /// Picked, and not sent yet. The person can still edit it.
         case choosing
         case waiting
+        /// Safe on the frame.
         case done
+        /// Safe in the mailbox. When the frame collects it, nobody tells us.
+        case onItsWay
         case failed(SendProblem)
     }
 
@@ -25,6 +28,8 @@ public struct QueuedPhoto: Codable, Identifiable, Equatable, Sendable {
     var tries = 0
 
     public var edited: Bool { recipe != suggested }
+    /// It went out, one way or the other.
+    public var isGone: Bool { state == .done || state == .onItsWay }
 }
 
 /// The waiting list on disk: one folder with a list, a copy of each photo, and the finished
@@ -53,7 +58,7 @@ public struct QueueStore: Sendable {
     func load() -> [QueuedPhoto] {
         let files = FileManager.default
         let saved = (try? Data(contentsOf: list)).flatMap { try? JSONDecoder().decode([QueuedPhoto].self, from: $0) } ?? []
-        let photos = saved.filter { $0.state != .done && files.fileExists(atPath: photo($0.id).path) }
+        let photos = saved.filter { !$0.isGone && files.fileExists(atPath: photo($0.id).path) }
         let keep = Set([list.lastPathComponent] + photos.flatMap { [photo($0.id).lastPathComponent, finished($0.id).lastPathComponent] })
         for name in (try? files.contentsOfDirectory(atPath: folder.path)) ?? [] where !keep.contains(name) {
             try? files.removeItem(at: folder.appending(path: name))

@@ -18,9 +18,11 @@ import SwiftUI
     /// The frame does not know our token any more.
     private(set) var refused = false
     let finder = FrameFinder()
-    /// Called when the frame can be reached again, and when it was turned.
+    /// Called when the frame can be reached again or the network changed, when the frame was
+    /// turned, and with every answer. `true` is for the first one after it was out of reach.
     @ObservationIgnored var back: () -> Void = {}
     @ObservationIgnored var told: (Joined) -> Void = { _ in }
+    @ObservationIgnored var heard: (FrameStatus, Bool) -> Void = { _, _ in }
     @ObservationIgnored private var token: String?
     @ObservationIgnored private let paths = NWPathMonitor()
     /// How often this phone turned the picture on the frame.
@@ -29,18 +31,29 @@ import SwiftUI
     /// The frame answered a moment ago, with our token, over the local network.
     var atHome: Bool { status != nil }
     var client: FrameClient? { joined.flatMap { j in token.map { FrameClient(j.address, token: $0) } } }
+    /// For the waiting list.
+    var home: HomeRoute.Frame {
+        guard joined != nil else { return .none }
+        guard let client else { return .forgotten }
+        return onlyMobileData ? .away : .at(client)
+    }
+    @ObservationIgnored private var onlyMobileData = false
 
     init() {
         if let data = UserDefaults.standard.data(forKey: "frame"), let j = try? JSONDecoder().decode(Joined.self, from: data) {
             joined = j
-            token = Keychain.token(for: j.id)
+            token = Keychain.read(.token, j.id).map { String(decoding: $0, as: UTF8.self) }
             refused = token == nil // a new phone, filled from a backup
         } else {
-            Keychain.deleteAll()
+            Keychain.deleteAll(.token)
         }
         finder.changed = { [weak self] in Task { await self?.follow() } }
-        paths.pathUpdateHandler = { [weak self] _ in
-            MainActor.assumeIsolated { () -> Void in Task { await self?.check() } }
+        paths.pathUpdateHandler = { [weak self] path in
+            MainActor.assumeIsolated { () -> Void in
+                self?.onlyMobileData = path.status == .satisfied && path.availableInterfaces.allSatisfy { $0.type == .cellular }
+                self?.back()
+                Task { await self?.check() }
+            }
         }
         paths.start(queue: .main)
     }
@@ -51,19 +64,27 @@ import SwiftUI
 
     // MARK: Joining
 
-    func join(_ address: FrameAddress, code: String) async throws {
-        let answer = try await FrameClient(address).pair(code: code, device: UIDevice.current.name)
-        if let old = joined, old.id != answer.frame.id { Keychain.delete(old.id) }
-        _ = Keychain.save(answer.token, for: answer.frame.id)
-        token = answer.token
+    func pair(_ address: FrameAddress, code: String) async throws -> FrameClient.Joined {
+        try await FrameClient(address).pair(code: code, device: UIDevice.current.name)
+    }
+
+    /// From now on this phone sends to the frame that gave this answer.
+    func keep(_ answer: FrameClient.Joined, at address: FrameAddress) async {
+        if let old = joined, old.id != answer.frame.id { Keychain.delete(.token, old.id) }
+        use(answer.token, for: answer.frame.id)
         refused = false
         status = nil
         joined = Joined(id: answer.frame.id, name: answer.frame.name, address: address)
         await check()
     }
 
+    private func use(_ new: String, for id: String) {
+        token = new
+        Keychain.save(.token, Data(new.utf8), for: id)
+    }
+
     func leave() {
-        if let joined { Keychain.delete(joined.id) }
+        if let joined { Keychain.delete(.token, joined.id) }
         token = nil
         joined = nil
         status = nil
@@ -102,6 +123,7 @@ import SwiftUI
             joined?.screen = s.display.screen
             joined?.hangs = s.display.hangs
             if let joined { told(joined) }
+            heard(s, wasAway)
             if wasAway { back() }
         } catch FrameError.badToken {
             status = nil
@@ -121,6 +143,14 @@ import SwiftUI
         turns += 1
         joined?.hangs = way
         if let joined { told(joined) }
+    }
+
+    /// Blocks every old invite and all other phones. This one gets a new token and stays.
+    func resetInvite() async throws {
+        guard let client, let before = joined else { throw FrameError.noAnswer }
+        let new = try await client.resetInvite()
+        guard joined?.id == before.id else { return }
+        use(new, for: before.id)
     }
 
     /// The frame announced itself. Its address may be a new one.

@@ -1,32 +1,35 @@
 import Foundation
 import Security
 
-/// Keeps the token of each frame in the Keychain. It stays on this phone, also in backups.
+/// Keeps the token of each frame, and the invite, in the Keychain. They stay on this phone,
+/// also in backups.
 enum Keychain {
-    private static func item(_ frame: String) -> [CFString: Any] {
-        [kSecClass: kSecClassGenericPassword, kSecAttrService: "frame-token", kSecAttrAccount: frame]
+    enum Kind: String { case token = "frame-token", invite = "invite" }
+
+    private static func item(_ kind: Kind, _ name: String) -> [CFString: Any] {
+        [kSecClass: kSecClassGenericPassword, kSecAttrService: kind.rawValue, kSecAttrAccount: name]
     }
 
-    static func save(_ token: String, for frame: String) -> Bool {
-        delete(frame)
-        var q = item(frame)
-        q[kSecValueData] = Data(token.utf8)
+    @discardableResult
+    static func save(_ kind: Kind, _ secret: Data, for name: String) -> Bool {
+        delete(kind, name)
+        var q = item(kind, name)
+        q[kSecValueData] = secret
         q[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         return SecItemAdd(q as CFDictionary, nil) == errSecSuccess
     }
 
-    static func token(for frame: String) -> String? {
-        var q = item(frame)
+    static func read(_ kind: Kind, _ name: String) -> Data? {
+        var q = item(kind, name)
         q[kSecReturnData] = true
         var found: CFTypeRef?
-        guard SecItemCopyMatching(q as CFDictionary, &found) == errSecSuccess, let data = found as? Data else { return nil }
-        return String(decoding: data, as: UTF8.self)
+        return SecItemCopyMatching(q as CFDictionary, &found) == errSecSuccess ? found as? Data : nil
     }
 
-    static func delete(_ frame: String) { SecItemDelete(item(frame) as CFDictionary) }
+    static func delete(_ kind: Kind, _ name: String) { SecItemDelete(item(kind, name) as CFDictionary) }
 
-    /// The Keychain outlives the app. Called when no frame is known, after a fresh install.
-    static func deleteAll() {
-        SecItemDelete([kSecClass: kSecClassGenericPassword, kSecAttrService: "frame-token"] as CFDictionary)
+    /// The Keychain outlives the app. Called when nothing is known, after a fresh install.
+    static func deleteAll(_ kind: Kind) {
+        SecItemDelete([kSecClass: kSecClassGenericPassword, kSecAttrService: kind.rawValue] as CFDictionary)
     }
 }

@@ -13,7 +13,7 @@ struct ToSendView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                if app.link.refused { JoinAgainNotice() }
+                if SendNotices.any(app) { SendNotices() }
                 if let c = app.copying {
                     ProgressView(value: Double(c.done), total: Double(c.total)) { Text("Getting photo \(min(c.done + 1, c.total)) of \(c.total)") }
                         .font(.body)
@@ -124,7 +124,7 @@ private struct EditorLoader: View {
                 if let recipe { app.queue.edit(photo.id, recipe, start: model.start) }
                 finish()
             }
-            .onChange(of: app.link.joined?.hangs) { _, way in model.hangs = way }
+            .onChange(of: app.knownHangs) { _, way in model.hangs = way }
         } else {
             VStack(spacing: 16) {
                 if failed {
@@ -141,7 +141,7 @@ private struct EditorLoader: View {
                 let file = app.queue.store.photo(photo.id)
                 let small = await Task.detached(priority: .userInitiated) { try? PhotoSource(url: file).load(longest: 2048) }.value
                 guard let small else { return failed = true }
-                model = EditorModel(photo: photo.size, small: small, screen: app.queue.screen, hangs: app.link.joined?.hangs,
+                model = EditorModel(photo: photo.size, small: small, screen: app.queue.screen, hangs: app.knownHangs,
                                     start: Geometry.suggest(photo.size, way: app.hangs, screen: app.queue.screen), current: photo.recipe)
             }
         }

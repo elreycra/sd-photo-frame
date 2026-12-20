@@ -22,7 +22,7 @@ struct HomeView: View {
                     .accessibilityHidden(true)
                     .padding(.bottom, 4)
 
-                    if app.link.refused || app.queue.needsJoin { JoinAgainNotice() } else { reach }
+                    if SendNotices.any(app) { SendNotices() } else { reach }
 
                     Button { app.choosePhotos() } label: { Label("Choose photos", systemImage: "photo.on.rectangle.angled") }
                     .buttonStyle(.largeMain)
@@ -37,7 +37,7 @@ struct HomeView: View {
                     if !app.queue.sent.isEmpty {
                         NavigationLink(value: AppModel.Place.sending) { Label(sendingTitle, systemImage: "paperplane") }.buttonStyle(.large)
                     }
-                    NavigationLink(value: AppModel.Place.frame) { Label("Photos on the frame", systemImage: "photo.artframe") }.buttonStyle(.large)
+                    NavigationLink(value: AppModel.Place.frame) { Label(app.link.joined == nil ? "About the frame" : "Photos on the frame", systemImage: "photo.artframe") }.buttonStyle(.large)
                 }
                 .padding(20)
                 .frame(maxWidth: 560)
@@ -61,8 +61,11 @@ struct HomeView: View {
     private struct Newest: Equatable { var count: Int?, home: Bool }
 
     private var reach: some View {
-        Label(app.link.atHome ? "Your frame is ready" : "Your frame is out of reach. You can still choose photos. They go when you are home.",
-              systemImage: app.link.atHome ? "checkmark.circle" : "wifi.slash")
+        let (text, icon) = if app.link.atHome { ("Your frame is ready", "checkmark.circle") }
+            else if app.link.joined == nil { ("Photos you send go to the frame by themselves.", "paperplane") }
+            else if app.invites.good != nil { ("You are not at home. Photos you send go to your frame by themselves.", "paperplane") }
+            else { ("Your frame is out of reach. You can still choose photos. They go when you are home.", "wifi.slash") }
+        return Label(text, systemImage: icon)
             .multilineTextAlignment(.leading)
             .accessibilityIdentifier("reach")
     }
@@ -70,7 +73,8 @@ struct HomeView: View {
     private var sendingTitle: String {
         let waiting = app.queue.waiting.count
         if waiting > 0 { return "Sending (\(waiting) to go)" }
-        return app.queue.sent.allSatisfy { $0.state == .done } ? "All photos are on the frame" : "Some photos were not sent"
+        guard app.queue.sent.allSatisfy(\.isGone) else { return "Some photos were not sent" }
+        return app.queue.sent.allSatisfy { $0.state == .done } ? "All photos are on the frame" : "All photos were sent"
     }
 
     private func loadNewest() async {

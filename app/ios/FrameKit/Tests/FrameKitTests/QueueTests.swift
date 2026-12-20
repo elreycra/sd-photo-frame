@@ -3,14 +3,14 @@ import XCTest
 
 /// A frame made of a list of answers.
 private actor PretendFrame: SendRoute {
-    nonisolated let takesFullSize: Bool
+    nonisolated let way: SendWay
     var reachable: [Reach] = []
     var answers: [SendError?] = []
     private(set) var got: [Data] = []
     private(set) var tries = 0
     var hold = false
 
-    init(takesFullSize: Bool = true) { self.takesFullSize = takesFullSize }
+    init(_ way: SendWay = .home) { self.way = way }
     func plan(reach: [Reach] = [], answers: [SendError?] = []) { reachable = reach; self.answers = answers }
     func holdOn(_ on: Bool) { hold = on }
 
@@ -184,7 +184,7 @@ private final class Waits: @unchecked Sendable {
 
     func testARefusedPhoneKeepsThePhotosWaiting() async throws {
         let frame = PretendFrame(), q = try queue([frame])
-        await frame.plan(answers: [.joinAgain])
+        await frame.plan(answers: [.refused])
         try await q.add(photo(), way: .landscape)
         q.sendChosen(fullSize: false)
         await until("asks to join") { q.needsJoin }
@@ -195,7 +195,7 @@ private final class Waits: @unchecked Sendable {
     }
 
     func testFullSizeIsNeverQuietlyShrunk() async throws {
-        let small = PretendFrame(takesFullSize: false), q = try queue([small])
+        let small = PretendFrame(.mailbox), q = try queue([small])
         let a = try await q.add(photo(), way: .landscape)
         q.sendChosen(fullSize: true)
         let b = try await q.add(photo(), way: .landscape)
@@ -206,7 +206,77 @@ private final class Waits: @unchecked Sendable {
         q.remove(a)
         await until("stopped") { q.waiting.isEmpty }
         q.sendChosen(fullSize: false)
-        await until("sent") { q[b]?.state == .done }
+        await until("sent") { q[b]?.state == .onItsWay }
+    }
+
+    // MARK: Two ways
+
+    func testHomeFirstAndTheMailboxWhenAway() async throws {
+        let home = PretendFrame(), mailbox = PretendFrame(.mailbox), q = try queue([home, mailbox])
+        await home.plan(reach: [.ready, .notNow])
+        let a = try await q.add(photo(), way: .landscape), b = try await q.add(photo(), way: .landscape), c = try await q.add(photo(), way: .landscape)
+        q.sendChosen(fullSize: false)
+        await until("sent") { q.waiting.isEmpty }
+        XCTAssertEqual([a, b, c].map { q[$0]?.state }, [.done, .onItsWay, .onItsWay])
+        let asked = await home.tries
+        XCTAssertEqual(asked, 2, "away counts for a minute, so the third photo does not wait for home")
+
+        try await q.add(photo(), way: .landscape)
+        q.sendChosen(fullSize: false) // wakes it, like a network that changes
+        await until("sent") { q.waiting.isEmpty }
+        XCTAssertEqual(q.sent.last?.state, .done, "home again")
+        q.clearDone()
+        XCTAssertTrue(q.photos.isEmpty)
+    }
+
+    func testHomeBreaksOffAndTheSamePictureGoesToTheMailbox() async throws {
+        let home = PretendFrame(), mailbox = PretendFrame(.mailbox), waits = Waits(), q = try queue([home, mailbox], waits)
+        await home.plan(answers: [.later])
+        try await q.add(photo(), way: .landscape)
+        q.sendChosen(fullSize: false)
+        await until("sent") { q.sent.first?.state == .onItsWay }
+        let first = await home.got, second = await mailbox.got
+        XCTAssertEqual(first, second, "the frame keeps equal bytes once")
+        XCTAssertEqual(waits.all, [])
+    }
+
+    func testFullSizeWaitsForHomeAndLetsTheOthersPass() async throws {
+        let home = PretendFrame(), mailbox = PretendFrame(.mailbox), q = try queue([home, mailbox])
+        await home.plan(reach: Array(repeating: .notNow, count: 10000))
+        let large = try await q.add(photo(PixelSize(3200, 2000)), way: .landscape)
+        q.sendChosen(fullSize: true)
+        let small = try await q.add(photo(), way: .landscape)
+        q.sendChosen(fullSize: false)
+        await until("the small one went") { q[small]?.state == .onItsWay }
+        await until("the large one waits") { q.outOfReach }
+        XCTAssertEqual(q[large]?.state, .waiting)
+        q.tryAgain(large, smaller: true)
+        await until("sent") { q[large]?.state == .onItsWay }
+        let got = await mailbox.got
+        XCTAssertEqual(got.map { JPEGInfo($0)!.size.width }, [800, 2560])
+    }
+
+    func testAForgottenPhoneStillUsesTheMailbox() async throws {
+        let home = PretendFrame(), mailbox = PretendFrame(.mailbox), q = try queue([home, mailbox])
+        await home.plan(reach: [.joinAgain], answers: [])
+        try await q.add(photo(), way: .landscape)
+        q.sendChosen(fullSize: false)
+        await until("sent") { q.sent.first?.state == .onItsWay }
+        XCTAssertTrue(q.needsJoin, "and the person is asked to join again")
+    }
+
+    func testAFullMailboxIsTriedEvery10Minutes() async throws {
+        let mailbox = PretendFrame(.mailbox)
+        await mailbox.plan(answers: [.full])
+        let waits = Waits()
+        let q = SendQueue(store: try QueueStore(folder: folder), routes: [mailbox], sleep: { await waits.sleep($0); try? await Task.sleep(for: .milliseconds(200)) })
+        try await q.add(photo(), way: .landscape)
+        q.sendChosen(fullSize: false)
+        await until("full") { q.mailboxFull }
+        XCTAssertFalse(q.outOfReach)
+        await until("sent") { q.sent.first?.state == .onItsWay }
+        XCTAssertEqual(waits.all, [.seconds(600)])
+        XCTAssertFalse(q.mailboxFull)
     }
 
     func testTakingAPhotoOffWhileItIsSent() async throws {

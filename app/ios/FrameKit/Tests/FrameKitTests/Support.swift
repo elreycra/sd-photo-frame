@@ -35,11 +35,30 @@ struct SharedLinks: Decodable {
     var good: [Good], bad: [Bad]
 }
 
+/// What people may type, scan or open to use a mailbox.
+struct SharedInvites: Decodable {
+    struct Address: Decodable { var typed: String, url: String, debugOnly: Bool? }
+    struct Password: Decodable { var typed: String, password: String }
+    struct Link: Decodable { var link: String, mailbox: String, box: String, token: String, key: String, hangs: FrameWay, debugOnly: Bool? }
+    struct BadText: Decodable { var typed: String, why: String }
+    struct BadLink: Decodable { var link: String, why: String }
+    struct List<Good: Decodable, Bad: Decodable>: Decodable { var good: [Good], bad: [Bad] }
+    var addresses: List<Address, BadText>, passwords: List<Password, BadText>, invites: List<Link, BadLink>
+}
+
+/// Section 5 of the interfaces. All bytes are base64url.
+struct SealedExamples: Decodable {
+    struct Case: Decodable { var name: String, expect: String, key: String?, iv: String?, json: String?, item: String? }
+    var photo: String, cases: [Case]
+}
+
 /// A file of app/shared, which both apps are tested against.
-func sharedFile<T: Decodable>(_ type: T.Type, _ name: String) -> T {
+func sharedFile<T: Decodable>(_ type: T.Type, _ name: String) -> T { projectFile(type, "app/shared/" + name) }
+
+func projectFile<T: Decodable>(_ type: T.Type, _ path: String) -> T {
     var url = URL(fileURLWithPath: #filePath)
-    for _ in 0..<5 { url.deleteLastPathComponent() } // up to app/
-    return try! JSONDecoder().decode(T.self, from: Data(contentsOf: url.appending(path: "shared/" + name)))
+    for _ in 0..<6 { url.deleteLastPathComponent() } // up to the top of the project
+    return try! JSONDecoder().decode(T.self, from: Data(contentsOf: url.appending(path: path)))
 }
 
 extension Box {
