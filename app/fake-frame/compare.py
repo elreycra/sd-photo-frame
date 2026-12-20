@@ -142,6 +142,8 @@ def play(frame, collect):
     mailbox.password = "another password 2"
     reset("new invite, but the password is another")
     mailbox.password = PASSWORD
+    collect()       # the frame may have looked by itself while the mailbox was away
+    time.sleep(0.5)
     call("nothing has changed", "GET", "status")
     post(first, different(1))
     old = phone["token"]

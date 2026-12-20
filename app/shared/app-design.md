@@ -86,7 +86,7 @@ The frame shows a code that holds `http://<the frame's host>/#c=123456`. See [ho
 
 - Before the phone asks for the camera, one sentence says why: "The camera is used only to scan the code on your frame." No picture is kept or sent.
 - **Typing the digits always works too.** If the camera is refused or missing, go straight back to typing, without nagging.
-- The host must be local: a name ending in `.local`, or an IPv4 address in 10.x, 172.16 to 172.31, 192.168.x, 169.254.x or 127.x. Anything else is refused, so a strange code cannot make the app talk to the internet. [links.json](links.json) has examples to test against.
+- The host must be local: a name ending in `.local`, or an IPv4 address, without extra zeros in front of a number, in 10.x, 172.16 to 172.31, 192.168.x, 169.254.x or 127.x. Anything else is refused, so a strange code cannot make the app talk to the internet. [links.json](links.json) has examples to test against.
 - If the host is the one a found frame announced, use the address mDNS gave. Not every phone can look up `.local` names by itself.
 - A good code joins at once and says the frame's name. A code that is not ours: "That is not the code on the frame." Keep scanning.
 - If the digits are refused, the frame has new ones: "The frame shows a new code now. Scan it again."
