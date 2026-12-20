@@ -60,13 +60,20 @@ out  = con * (grey + sat * (in - grey)) + 0.5 * (1 - con) + 0.25 b
 
 ## The drawing of the frame
 
-All in millimetres, centred on each other, landscape. Swap them for portrait.
+The look is in [frame-look.json](frame-look.json) and nowhere else in `shared/`. **It will change**: the frame is going to be printed, and the owner still has to choose how it looks. The border may become even, narrow or disappear. The picture, its shape and the placing rule do not change with it.
 
-| Part | Size | Source |
+How to draw any look:
+
+1. Draw the `layers` from first to last, each on top of the one before. There can be any number of them, also none.
+2. Draw the screen on top, black, and the picture in it. Only what is inside `window` can be seen.
+3. Everything is centred on the same point. `corner` is the radius of the corners. All sizes are millimetres in landscape. Swap width and height for portrait.
+4. The preview is scaled so that the first layer fits. With no layers, so that the window fits.
+
+Each app keeps its copy in **one** file, sizes and colours together, with a test that compares it with `frame-look.json`. No screen, icon or other drawing may have a frame size or colour of its own. A new look is then one changed file per app.
+
+| Part today | Size | Source |
 |---|---|---|
-| Outside of the frame | 284 x 233 | Guess: 15 mm of wood or metal around the opening, `enclosure/params.py` |
-| Mat that can be seen | 241.3 x 190.3 | 254 x 203 opening less a 6.35 mm lip per side |
-| Window in the mat | 214.58 x 133.36 | `enclosure/params.py`. It hides 1 mm of the picture per side |
-| Picture area | 216.58 x 135.36 | Section 6 of the interfaces |
-
-The mat hides about 6 pixels along each edge of the screen. The preview hides them too.
+| `frame` | 284 x 233 | Placeholder |
+| `mat` | 241.3 x 190.3 | Placeholder, from the earlier plan with a store-bought frame |
+| `window` | 214.58 x 133.36 | `enclosure/params.py`. It hides 1 mm, about 6 pixels, of the picture per side |
+| `picture` | 216.58 x 135.36 | The lit area of the screen, section 6 of the interfaces |

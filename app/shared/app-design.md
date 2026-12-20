@@ -7,8 +7,7 @@ The iPhone and Android apps are separate code. This page keeps them the same for
 | Use | Light | Dark |
 |---|---|---|
 | Wall behind the frame | `#E9E4DB` | `#2B2927` |
-| Frame moulding | `#2E2824` | `#15120F`, with a thin lighter edge |
-| Mat | `#F8F5EE` | same |
+| The frame itself | In [frame-look.json](frame-look.json). A placeholder until the owner has chosen the printed frame, so spend no time on it now | |
 | Screen where no photo is | `#000000` | same |
 | Accent for buttons | `#1F5F5B` | `#7FC4BD` |
 
@@ -16,7 +15,15 @@ Text is at least 17 points, buttons at least 48 points high, and every tool has 
 
 ## Screens
 
-**Join.** Says in one sentence why the app needs the home network, with a button, *before* the phone shows its own question. Then it lists frames found on the Wi-Fi. If none is found, an address can be typed. Then the 6 digits shown on the frame. *Scan the code on the frame* does both steps at once. See [Scanning](#scanning).
+**Join.** The people who use this built the frame as a hobby, or got it as a gift. Nobody should need to know what an address, a port or a network name is.
+
+1. One sentence says why the app needs the home network, with a button, *before* the phone shows its own question.
+2. The app looks for the frame by itself. If it finds one, it goes straight on to "Type the 6 digits on your frame". If it finds several, it asks which, by name. *Scan the code on the frame* is always there as well, as a large button. See [Scanning](#scanning).
+3. If nothing is found after 8 seconds, show **"We can't see your frame yet"** while it keeps looking, with three checks in this order: "Is the frame on, and does it show 6 digits?", "Is this phone on the same Wi-Fi as the frame? A guest Wi-Fi does not work." and, if the phone says that access to the home network is switched off, a button that opens the right settings page.
+4. *Type an address* is the last resort: a small link under those checks, never on the first screen. It accepts `192.168.1.23` as well as `http://192.168.1.23:8080/`.
+5. At the end, show success clearly: "You're connected to Living room" and one large button, *Choose photos*.
+
+No error text may show a code, an address or an English message from the frame. Every problem says what to do next.
 
 **Pick.** Opens the phone's own photo picker, for one or many. No permission to see all photos is needed. The app works on a copy.
 
