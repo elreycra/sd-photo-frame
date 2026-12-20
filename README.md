@@ -34,4 +34,10 @@ The app has a simple editor that shows how each photo will look on the frame bef
 
 ## Licence
 
-Not chosen yet. It has to be settled before this repo goes public. The proposal is in [docs/plan.md](docs/plan.md#before-going-public).
+Build it, change it, give it away, even sell it. Just keep the credit.
+
+- Software: [MIT](LICENSE)
+- Circuit board: [CERN-OHL-P-2.0](LICENSES/CERN-OHL-P-2.0.txt)
+- 3D parts, guides and pictures: [CC BY 4.0](LICENSES/CC-BY-4.0.txt)
+
+Code from others is listed in [THIRD-PARTY.md](THIRD-PARTY.md).
