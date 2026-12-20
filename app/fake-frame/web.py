@@ -41,7 +41,6 @@ class Handler(BaseHTTPRequestHandler):
             self.left = int(size)
             self.route(method, url.path, parse_qs(url.query))
         except ApiError as e:
-            self.skip_body()
             self.send_json(e.status, e.body)
         except (BrokenPipeError, ConnectionResetError, socket.timeout):
             self.close_connection = True
@@ -113,6 +112,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send(200, "text/html; charset=utf-8", text.encode())
 
     def send(self, status, kind, body):
+        self.skip_body()    # on a connection that stays open, the rest would count as the next call
         self.send_response(status)
         if kind:
             self.send_header("Content-Type", kind)

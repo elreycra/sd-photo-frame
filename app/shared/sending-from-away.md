@@ -74,7 +74,7 @@ There is one *Send* button (AP2). For every photo the app looks for a way in thi
 3. **Wait.** Try again after 2, 5, 10 and then every 30 seconds, as before.
 
 - "Not at home" counts for one minute or until the network changes. Otherwise every photo would wait 5 seconds.
-- If home breaks off in the middle of a photo, look for a way again with the **same finished JPEG**. The frame keeps equal bytes once, even when one copy came through the mailbox.
+- If home breaks off in the middle of a photo, it counts as "not at home" too, so the mailbox takes over for a minute. Otherwise weak Wi-Fi that answers but never gets a photo through would hold up everything. Use the **same finished JPEG**. The frame keeps equal bytes once, even when one copy came through the mailbox.
 - A frame that no longer knows this phone (`bad_token` at home) does not stop the mailbox. Send, and ask the person to join again at home.
 - `takesFullSize` is false for the mailbox. Such a photo waits for home and is **never quietly shrunk**.
 

@@ -69,7 +69,7 @@ def invite(text, debug=False):
 def local(host):
     if host.endswith(".local"):
         return re.fullmatch(rf"{HOST}(?:\.{HOST})*\.local", host) is not None
-    n = [int(x) for x in host.split(".")] if re.fullmatch(r"\d{1,3}(\.\d{1,3}){3}", host) else [256]
+    n = [int(x) for x in host.split(".")] if re.fullmatch(r"(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){3}", host, re.A) else [256]
     return max(n) < 256 and (n[0] in (10, 127) or n[:2] in ([192, 168], [169, 254]) or n[0] == 172 and 16 <= n[1] <= 31)
 
 
