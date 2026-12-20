@@ -235,6 +235,7 @@ static pf_err probe_jpeg(window *w, size_t decode_memory, pf_image_info *info, p
         } else if (marker == 0xDA) {
             if (!have_frame || len < 3) break;
             NEED(pos + 2, 1);
+            info->data_at = pos + len;
             info->multi_pass = info->progressive || b[0] < info->components;
             *why = PF_SKIP_NONE;
             if ((uint64_t)info->width * info->height > PF_MAX_PIXELS ||

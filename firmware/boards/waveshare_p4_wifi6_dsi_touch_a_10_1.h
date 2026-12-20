@@ -1,6 +1,5 @@
 /* Waveshare ESP32-P4-WIFI6 (the plain board) with the Waveshare
- * 10.1-DSI-TOUCH-A screen. The default while the choice of parts is open, see
- * docs/decisions/0004.
+ * 10.1-DSI-TOUCH-A screen, the parts of docs/decisions/0008.
  *
  * The board has a microphone soldered on (MIC1, through the ES8311 sound chip)
  * and a socket for a camera, without a camera [S]. The firmware uses neither.
@@ -40,15 +39,13 @@
 /* The card's pull-up resistors hang on the chip's own supply LDO_VO4, so that
  * supply has to be on before the card is touched [S][B]. */
 #define PF_SD_LDO_CHANNEL 4
-#define PF_SD_LDO_POWERS_CARD 0
-#define PF_SD_INTERNAL_PULLUPS 0
 /* 40 MHz, as in [B]. The card gets a fixed 3.3 V [S]. */
 #define PF_SD_MAX_FREQ_KHZ 40000
 /* The slot has a card detect contact, but it only goes to a resistor, not to
  * the chip [S]. Taking the card out can only be noticed by a read that fails. */
 #define PF_SD_CARD_DETECT (-1)
 /* GPIO45 is the gate of the transistor that powers the card. Low is on, and a
- * resistor holds it low at start [S]. Not used yet. */
+ * resistor holds it low at start [S]. */
 #define PF_SD_POWER_SWITCH 45
 
 /* Screen: JD9365 panel, 2-lane MIPI DSI [S][B] */

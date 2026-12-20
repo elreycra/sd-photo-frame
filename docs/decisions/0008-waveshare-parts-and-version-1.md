@@ -15,7 +15,7 @@ Check every new part for both, in the maker's circuit diagram and not only on th
 - **Screen:** Waveshare [10.1-DSI-TOUCH-A](https://www.waveshare.com/10.1-dsi-touch-a.htm), 10.1 inch, 1280x800, touch.
 - **Board:** Waveshare [ESP32-P4-WIFI6](https://www.waveshare.com/esp32-p4-wifi6.htm), the plain version without soldered pins.
 
-Two cables join them, and both come with the screen. No soldering.
+Two cables join them, and both come with the screen. No soldering. **Do not buy KIT-A or KIT-B:** both contain a camera.
 
 | | Camera | Microphone |
 |---|---|---|

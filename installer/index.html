@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install your SD Photo Frame</title>
+<meta name="description" content="Put the software on your photo frame with a USB cable. No commands to type.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <p class="name">SD Photo Frame</p>
+    <h1>Bring your frame to life</h1>
+    <p>One cable, one button, about two minutes. Nothing to type.</p>
+  </header>
+
+  <figure class="frame" id="frame" aria-hidden="true">
+    <div class="picture">
+      <svg viewBox="0 0 1280 800" preserveAspectRatio="xMidYMid slice">
+        <rect width="1280" height="800" fill="#f6c98a"/>
+        <rect width="1280" height="330" fill="#f3a87c"/>
+        <circle cx="905" cy="300" r="92" fill="#fff1c9"/>
+        <path d="M0 470 210 250l150 150 190-230 260 290 170-150 300 210v330H0z" fill="#7a6f9b"/>
+        <path d="M0 540 180 420l220 110 260-140 240 150 380-120v380H0z" fill="#4f5d86"/>
+        <path d="M0 600h1280v200H0z" fill="#e8a57e"/>
+        <path d="M760 620h290M700 655h400M800 690h200M660 725h480" stroke="#fff1c9" stroke-width="10" stroke-linecap="round" opacity=".8"/>
+        <path d="M250 650h230l-40 52H290z" fill="#7b3f35"/>
+        <path d="M362 640V478l96 150z" fill="#fffaf0"/>
+        <path d="M352 640V510l-66 118z" fill="#f0d9c0"/>
+      </svg>
+    </div>
+  </figure>
+
+  <section class="card" id="steps">
+    <ol>
+      <li><b>Connect the frame to this computer</b> with a USB cable that can carry data. Use the USB-C socket you will use for power later.</li>
+      <li><b>Press Install.</b> Your browser shows a small list. Choose the line that appears when you plug in the frame.</li>
+      <li><b>Watch the photo develop.</b> When it is sharp, you are done.</li>
+    </ol>
+    <label class="fresh"><input type="checkbox" id="fresh"> <span>Start fresh. The frame forgets its Wi-Fi and its phones. Photos on the card stay.</span></label>
+    <button id="install" type="button">Install</button>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+    <details id="help">
+      <summary>It does not work</summary>
+      <ul>
+        <li><b>No line appears in the list:</b> try another cable first. Many cables only charge. Then try another USB socket on the computer.</li>
+        <li><b>Windows or an older Mac shows nothing:</b> the board may need a <a href="https://www.waveshare.com/wiki/ESP32-P4-WIFI6">driver from its maker</a>.</li>
+        <li><b>It cannot connect:</b> unplug the frame. Hold the <b>BOOT</b> button on the board, plug the frame in again, let go, and press Install once more.</li>
+        <li><b>It stops halfway:</b> nothing is broken. Press Install again.</li>
+      </ul>
+      <pre id="log" tabindex="0" aria-label="What happened, for asking for help"></pre>
+    </details>
+  </section>
+
+  <footer>
+    <p id="version"></p>
+    <p><a href="https://github.com/elreycra/sd-photo-frame">Build guide and source code</a>. Not tested on a real frame yet. If you are the first, <a href="https://github.com/elreycra/sd-photo-frame/issues">tell us how it went</a>.</p>
+  </footer>
+</main>
+<script type="module" src="install.js"></script>
+</body>
+</html>

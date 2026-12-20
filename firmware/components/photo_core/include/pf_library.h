@@ -32,6 +32,7 @@ typedef struct {
     bool received;        /* saved by the frame, so the name carries its hash */
     uint32_t hash8;       /* first 4 bytes of the SHA-256, only if received */
     char taken[21];       /* see pf_photo_meta */
+    bool fresh;           /* arrived while a scan was running, only used there */
 } pf_photo;
 
 typedef struct pf_library pf_library;
@@ -41,6 +42,10 @@ typedef struct {
     const pf_fs *fs;
     size_t decode_memory;    /* bytes the photo decoder may use, decides what is too large */
     uint32_t reserve_bytes;  /* always kept free on the card, 0 for the default of 8 MB */
+    /* A scan calls this between two files, and here other tasks may take their
+     * turn: let go of the lock and take it again. May be NULL. */
+    void (*breathe)(void *ctx);
+    void *breathe_ctx;
 } pf_library_config;
 
 /* The card has to be mounted. fs must stay valid until pf_library_close(). */
@@ -48,8 +53,15 @@ pf_err pf_library_open(const pf_library_config *config, pf_library **out);
 void pf_library_close(pf_library *lib);
 
 /* Compares the card with what is known and opens only new or changed files.
- * On an error the old contents stay. */
+ * On an error the old contents stay. Photos that arrive or are deleted while it
+ * breathes are kept in order. */
 pf_err pf_library_scan(pf_library *lib);
+
+/* For the first scan of a card, which can take minutes: how many photos are
+ * known so far, and the path of one of them. NULL if there is none. Like
+ * pf_library_at(), the text stays valid until the next change. */
+size_t pf_library_found(const pf_library *lib);
+const char *pf_library_found_path(const pf_library *lib, size_t i);
 
 /* Writes library.json if something changed. Costs two full writes of the file,
  * so call it once after a group of photos, not after each one. For mailbox
@@ -61,6 +73,9 @@ pf_err pf_library_save(pf_library *lib);
  * the library. */
 size_t pf_library_count(const pf_library *lib);
 const pf_photo *pf_library_at(const pf_library *lib, size_t i);
+/* The first photo that comes after this path, also if that photo is gone by now.
+ * pf_library_count() if it was the last. */
+size_t pf_library_after(const pf_library *lib, const char *path);
 
 /* How many files are skipped for one reason. Hidden files and the folders that
  * computers add to every card are not counted at all. */
@@ -69,10 +84,14 @@ uint32_t pf_library_skipped(const pf_library *lib, pf_skip why);
 /* true if the card has more files or folders than PF_LIBRARY_MAX_*, so some
  * are missing from the library. */
 bool pf_library_is_cut_off(const pf_library *lib);
+
+/* Deletes a photo from the card, because the owner asked for it. */
+pf_err pf_library_delete(pf_library *lib, size_t i);
 #define PF_LIBRARY_MAX_FILES 100000u
 #define PF_LIBRARY_MAX_FOLDERS 10000u
 #define PF_LIBRARY_MAX_DEPTH 8
 
+/* free_bytes is what photos may still use, without the part that is always kept free. */
 pf_err pf_library_space(const pf_library *lib, uint64_t *total, uint64_t *free_bytes);
 
 /* ---- receiving a photo ---- */

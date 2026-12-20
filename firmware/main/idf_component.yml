@@ -1,0 +1,8 @@
+dependencies:
+  # The release it is built with. Try another one before allowing it here.
+  idf: "~6.0.3"
+  # Wi-Fi through the ESP32-C6 next to the main chip.
+  espressif/esp_hosted: "~3.1.0"
+  espressif/esp_wifi_remote: "~1.6.5"
+  # photoframe.local
+  espressif/mdns: "~1.16.1"
