@@ -6,7 +6,7 @@
 
 | Folder | What | Session |
 |---|---|---|
-| [`shared/`](shared/) | Rules both apps follow: [editor](shared/editor-rules.md), [look, words and behaviour](shared/app-design.md), test data | App logic |
+| [`shared/`](shared/) | Rules both apps follow: [editor](shared/editor-rules.md), [look, words and behaviour](shared/app-design.md), test data. The exact fields for talking to the frame are in [docs/home-api.md](../docs/home-api.md) | App logic |
 | `fake-frame/` | A stand-in for the frame that runs on a computer | App logic |
 | `ios/` | The iPhone app, Swift and SwiftUI | iPhone app |
 | `android/` | The Android app, Kotlin and Compose | Android app |

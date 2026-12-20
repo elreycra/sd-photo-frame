@@ -1,0 +1,40 @@
+{
+ "about": "What may be in a scanned code, and what the app makes of it. Rules in app-design.md, under Scanning. Both apps are tested against this list.",
+ "good": [
+  {"link": "http://photoframe.local/#c=123456", "host": "photoframe.local", "port": 80, "code": "123456"},
+  {"link": "http://photoframe.local:8080/#c=000042", "host": "photoframe.local", "port": 8080, "code": "000042"},
+  {"link": "http://photoframe.local#c=123456", "host": "photoframe.local", "port": 80, "code": "123456"},
+  {"link": "HTTP://PhotoFrame.local/#c=123456", "host": "photoframe.local", "port": 80, "code": "123456"},
+  {"link": "http://photoframe-2.local/#c=123456", "host": "photoframe-2.local", "port": 80, "code": "123456"},
+  {"link": "http://192.168.1.23/#c=123456", "host": "192.168.1.23", "port": 80, "code": "123456"},
+  {"link": "http://10.0.2.2:8090/#c=123456", "host": "10.0.2.2", "port": 8090, "code": "123456"},
+  {"link": "http://172.16.0.9/#c=123456", "host": "172.16.0.9", "port": 80, "code": "123456"},
+  {"link": "http://172.31.255.1/#c=123456", "host": "172.31.255.1", "port": 80, "code": "123456"},
+  {"link": "http://169.254.10.20/#c=123456", "host": "169.254.10.20", "port": 80, "code": "123456"},
+  {"link": "http://127.0.0.1:8080/#c=123456", "host": "127.0.0.1", "port": 8080, "code": "123456"}
+ ],
+ "bad": [
+  {"link": "", "why": "empty"},
+  {"link": "123456", "why": "only digits, not a link"},
+  {"link": "https://photoframe.local/#c=123456", "why": "not plain http, so not our frame"},
+  {"link": "http://example.com/#c=123456", "why": "not a local address"},
+  {"link": "http://photoframe.local.example.com/#c=123456", "why": "only looks local"},
+  {"link": "http://photoframe.local@example.com/#c=123456", "why": "the real host is example.com"},
+  {"link": "http://me:secret@photoframe.local/#c=123456", "why": "a name and password do not belong here"},
+  {"link": "http://.local/#c=123456", "why": "no name before .local"},
+  {"link": "http://8.8.8.8/#c=123456", "why": "a public address"},
+  {"link": "http://172.32.0.1/#c=123456", "why": "just outside the private range"},
+  {"link": "http://192.169.1.1/#c=123456", "why": "just outside the private range"},
+  {"link": "http://192.168.1.999/#c=123456", "why": "not a real address"},
+  {"link": "http://photoframe.local/", "why": "no digits"},
+  {"link": "http://photoframe.local/#c=12345", "why": "too few digits"},
+  {"link": "http://photoframe.local/#c=1234567", "why": "too many digits"},
+  {"link": "http://photoframe.local/#c=12a456", "why": "not only digits"},
+  {"link": "http://photoframe.local/?c=123456", "why": "the digits must come after the #"},
+  {"link": "http://photoframe.local/other#c=123456", "why": "another page"},
+  {"link": "http://photoframe.local:0/#c=123456", "why": "not a real port"},
+  {"link": "http://photoframe.local:99999/#c=123456", "why": "not a real port"},
+  {"link": "photoframe://join#c=123456", "why": "not http"},
+  {"link": "WIFI:S:Home;T:WPA;P:secret;;", "why": "a Wi-Fi code"}
+ ]
+}

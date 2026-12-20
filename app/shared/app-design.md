@@ -7,8 +7,7 @@ The iPhone and Android apps are separate code. This page keeps them the same for
 | Use | Light | Dark |
 |---|---|---|
 | Wall behind the frame | `#E9E4DB` | `#2B2927` |
-| Frame moulding | `#2E2824` | `#15120F`, with a thin lighter edge |
-| Mat | `#F8F5EE` | same |
+| The frame itself | In [frame-look.json](frame-look.json). A placeholder until the owner has chosen the printed frame, so spend no time on it now | |
 | Screen where no photo is | `#000000` | same |
 | Accent for buttons | `#1F5F5B` | `#7FC4BD` |
 
@@ -16,7 +15,15 @@ Text is at least 17 points, buttons at least 48 points high, and every tool has 
 
 ## Screens
 
-**Join.** Says in one sentence why the app needs the home network, with a button, *before* the phone shows its own question. Then it lists frames found on the Wi-Fi. If none is found, an address can be typed. Then the 6 digits shown on the frame.
+**Join.** The people who use this built the frame as a hobby, or got it as a gift. Nobody should need to know what an address, a port or a network name is.
+
+1. One sentence says why the app needs the home network, with a button, *before* the phone shows its own question.
+2. The app looks for the frame by itself. If it finds one, it goes straight on to "Type the 6 digits on your frame". If it finds several, it asks which, by name. *Scan the code on the frame* is always there as well, as a large button. See [Scanning](#scanning).
+3. If nothing is found after 8 seconds, show **"We can't see your frame yet"** while it keeps looking, with three checks in this order: "Is the frame on, and does it show 6 digits?", "Is this phone on the same Wi-Fi as the frame? A guest Wi-Fi does not work." and, if the phone says that access to the home network is switched off, a button that opens the right settings page.
+4. *Type an address* is the last resort: a small link under those checks, never on the first screen. It accepts `192.168.1.23` as well as `http://192.168.1.23:8080/`.
+5. At the end, show success clearly: "You're connected to Living room" and one large button, *Choose photos*.
+
+No error text may show a code, an address or an English message from the frame. Every problem says what to do next.
 
 **Pick.** Opens the phone's own photo picker, for one or many. No permission to see all photos is needed. The app works on a copy.
 
@@ -55,6 +62,18 @@ If the preview hangs another way than the real frame, say so: "Your frame hangs 
 - **Ways to send** sit behind one small interface, for example `SendRoute` with "can you reach the frame now" and "send this picture". Version 1 has one, `HomeRoute`. The mailbox is **not agreed and not built**. It will become a second one, without changing the waiting list or the screens.
 - Tokens are kept in the system's safe place, the Keychain or a key from the Android Keystore. Never in logs.
 - Plain HTTP is allowed for local addresses only, on both phones.
+- The app sends the phone's time zone by name, such as `Europe/Madrid`, when the on and off hours are saved. If the frame answers `bad_request` because it does not know the name, say so and leave the old one.
+
+## Scanning
+
+The frame shows a code that holds `http://<the frame's host>/#c=123456`. See [home-api.md](../../docs/home-api.md).
+
+- Before the phone asks for the camera, one sentence says why: "The camera is used only to scan the code on your frame." No picture is kept or sent.
+- **Typing the digits always works too.** If the camera is refused or missing, go straight back to typing, without nagging.
+- The host must be local: a name ending in `.local`, or an IPv4 address in 10.x, 172.16 to 172.31, 192.168.x, 169.254.x or 127.x. Anything else is refused, so a strange code cannot make the app talk to the internet. [links.json](links.json) has examples to test against.
+- If the host is the one a found frame announced, use the address mDNS gave. Not every phone can look up `.local` names by itself.
+- A good code joins at once and says the frame's name. A code that is not ours: "That is not the code on the frame." Keep scanning.
+- If the digits are refused, the frame has new ones: "The frame shows a new code now. Scan it again."
 
 ## Limits for this version
 

@@ -1,0 +1,36 @@
+ERC report (2026-12-20T01:55:21, Encoding UTF8)
+Report includes: Errors, Warnings, Exclusions
+
+***** Sheet /
+[footprint_filter]: Assigned footprint (fuse_1812_4532metric) doesn't match footprint filters (*polyfuse* *PTC*)
+    ; warning
+    @(63.50 mm, 53.34 mm): Symbol F101 [Polyfuse_Small]
+[four_way_junction]: Four items connected at 939800, 533400
+    ; warning
+    @(93.98 mm, 53.34 mm): Symbol C101 Pin 1 [Passive, Line]
+    @(93.98 mm, 53.34 mm): Vertical Wire, length 2.54 mm
+[four_way_junction]: Four items connected at 2400300, 482600
+    ; warning
+    @(240.03 mm, 48.26 mm): Symbol C106 Pin 1 [Passive, Line]
+    @(224.79 mm, 48.26 mm): Horizontal Wire, length 15.24 mm
+[four_way_junction]: Four items connected at 901700, 2235200
+    ; warning
+    @(90.17 mm, 222.25 mm): Vertical Wire, length 1.27 mm
+    @(90.17 mm, 223.52 mm): Vertical Wire, length 1.27 mm
+
+***** Sheet /Power and USB/
+
+***** Sheet /ESP32-P4, flash, clock/
+
+***** Sheet /Wi-Fi module, ESP32-C6/
+
+***** Sheet /SD card/
+
+***** Sheet /Screen on a 22 pin cable/
+
+***** Sheet /Bare panel option, not fitted/
+
+ ** ERC messages: 4  Errors 0  Warnings 4
+
+ ** Ignored checks:
+    - None

@@ -1,0 +1,25 @@
+menu "Photo frame"
+
+    choice PF_BOARD
+        prompt "Board"
+        default PF_BOARD_WAVESHARE_P4_WIFI6_DSI_TOUCH_A_10_1
+        help
+            Each board has one file in the boards folder with its pins and
+            screen settings.
+
+        config PF_BOARD_WAVESHARE_P4_WIFI6_DSI_TOUCH_A_10_1
+            bool "Waveshare ESP32-P4-WIFI6 with 10.1-DSI-TOUCH-A screen (the prototype)"
+        config PF_BOARD_WAVESHARE_P4_WIFI6_TOUCH_LCD_10_1
+            bool "Waveshare ESP32-P4-WIFI6-Touch-LCD-10.1"
+    endchoice
+
+    config PF_DECODE_MEMORY_MB
+        int "Most memory one photo may need while decoding, in MB"
+        default 16
+        range 2 24
+        help
+            Only matters for progressive JPEGs, which have to be held in memory
+            whole. 16 MB is enough for about 5 megapixels. Normal JPEGs of any
+            size need about 0.1 MB. See docs/large-photos.md.
+
+endmenu
