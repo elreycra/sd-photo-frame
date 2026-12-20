@@ -2,7 +2,7 @@
 
 An open source digital photo frame you build yourself. You print the frame on a 3D printer, buy a screen with the electronics built in and a few screws, and put it together with a screwdriver. Your photos live on an SD card inside the frame. When you run out of space, you put in a bigger card. There is no subscription and no company holding your pictures.
 
-**Status:** early design. The first 3D parts, the firmware core and the circuit diagram are here and pass their checks on a computer. The phone apps are being built. Nothing has run on real hardware yet.
+**Status:** early design. The firmware core, the shared rules for the phone apps and a stand-in frame for testing are here and pass their tests on a computer. The phone apps are being tested. The frame's look is chosen but only sketched. Nothing has run on real hardware yet.
 
 ## What makes it different
 

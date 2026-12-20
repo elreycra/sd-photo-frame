@@ -69,13 +69,13 @@ Chance and impact from 1 to 5, biggest first.
 | Item | Cost |
 |---|---|
 | GitHub, web installer, mailbox hosting | $0, each owner runs their own mailbox |
-| One all-in-one unit | $60.99, listed with free shipping, read on 2026-12-20. Import tax not checked |
+| One all-in-one unit | $60.99 on offer, normally $69.31, listed with free shipping, read on 2026-12-20. Import tax not checked |
 | Google Play, when publishing | $25 once |
 | Apple App Store, when publishing | $99 a year. The one running cost, still to be accepted |
-| microSD card, USB-C supply, screws, printing material | Not priced yet |
+| microSD card, USB-C supply, cable, plastic, screws | About $46 plus one shop's shipping and $7 for the other. The screws are a placeholder, see the [shopping list](../hardware/shopping-list.md) |
 | Our own boards | On hold |
 
-**For a builder:** the same parts as the prototype. Whether the earlier goal of $70 can be reached depends on the parts that are not priced yet.
+**For a builder:** the same parts as the prototype. The first [shopping list](../hardware/shopping-list.md) comes to $113.71, plus one shop's shipping and tax, so the earlier goal of $70 is out of reach for someone who buys everything.
 
 What the circuit board session worked out from price lists, for board and Waveshare screen together:
 
@@ -84,7 +84,7 @@ What the circuit board session worked out from price lists, for board and Wavesh
 | Our own board | $84.47 | $66.68 | $63.94 |
 | Ready-made board | $81.70 | $80.58 | $80.58 |
 
-The all-in-one unit costs $60.99 for a single piece, so with this screen our own board is dearer at every number we priced. It could only pay off with a bare panel bought in bulk, see [hardware/screen-choice.md](../hardware/screen-choice.md).
+The all-in-one unit costs $60.99 for a single piece, so with this screen our own board is dearer at every number we priced. At the unit's normal price of $69.31 our board would be slightly cheaper at 100 and at 1,000 pieces, before shipping for its parts. A bare panel could pay off from roughly 25 to 50 frames, if one is found that fits. See [hardware/parts-and-cost.md](../hardware/parts-and-cost.md).
 
 ## Before going public
 
