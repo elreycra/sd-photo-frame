@@ -172,6 +172,11 @@ public struct FrameClient: Sendable {
         return c.isEmpty ? old : try decode(await call("PUT", "settings", json: c))
     }
 
+    /// Turns the picture on the frame, and changes nothing else.
+    public func turn(_ way: FrameWay) async throws -> FrameSettings {
+        try decode(await call("PUT", "settings", json: ["hangs": way.rawValue], patience: 8))
+    }
+
     /// Also changes the time zone to the one of this phone. A frame that does not know its
     /// name keeps the old one and gets the rest, and `zoneKnown` says so.
     public func change(_ old: FrameSettings, to new: FrameSettings, zone: String) async throws -> (settings: FrameSettings, zoneKnown: Bool) {

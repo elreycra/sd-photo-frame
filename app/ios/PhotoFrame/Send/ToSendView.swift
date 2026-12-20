@@ -1,12 +1,10 @@
 import FrameKit
-import PhotosUI
 import SwiftUI
 
 /// Each photo as it will look on the frame, the suggested crop already applied.
 struct ToSendView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dynamicTypeSize) private var textSize
-    @State private var picked: [PhotosPickerItem] = []
     @State private var editing: QueuedPhoto?
     @State private var fullSize = false
 
@@ -45,19 +43,11 @@ struct ToSendView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                PhotosPicker("Add", selection: $picked, matching: .images, preferredItemEncoding: .current).disabled(app.copying != nil)
+                Button("Add") { app.choosePhotos() }.disabled(app.copying != nil)
             }
-        }
-        .onChange(of: picked) { _, items in
-            guard !items.isEmpty else { return }
-            picked = []
-            Task { await app.add(items) }
         }
         .fullScreenCover(item: $editing) { photo in
-            EditorLoader(photo: photo) { recipe in
-                if let recipe { app.queue.edit(photo.id, recipe) }
-                editing = nil
-            }
+            EditorLoader(photo: photo) { editing = nil }
         }
     }
 
@@ -124,18 +114,22 @@ private struct Cell: View {
 private struct EditorLoader: View {
     @Environment(AppModel.self) private var app
     let photo: QueuedPhoto
-    let finish: (Recipe?) -> Void
+    let finish: () -> Void
     @State private var model: EditorModel?
     @State private var failed = false
 
     var body: some View {
         if let model {
-            EditorView(model: model, finish: finish)
+            EditorView(model: model) { recipe in
+                if let recipe { app.queue.edit(photo.id, recipe, start: model.start) }
+                finish()
+            }
+            .onChange(of: app.link.joined?.hangs) { _, way in model.hangs = way }
         } else {
             VStack(spacing: 16) {
                 if failed {
                     Text("This photo could not be read.")
-                    Button("Back") { finish(nil) }.buttonStyle(.large)
+                    Button("Back", action: finish).buttonStyle(.large)
                 } else {
                     ProgressView().controlSize(.large)
                 }
@@ -148,7 +142,7 @@ private struct EditorLoader: View {
                 let small = await Task.detached(priority: .userInitiated) { try? PhotoSource(url: file).load(longest: 2048) }.value
                 guard let small else { return failed = true }
                 model = EditorModel(photo: photo.size, small: small, screen: app.queue.screen, hangs: app.link.joined?.hangs,
-                                    start: photo.suggested, current: photo.recipe)
+                                    start: Geometry.suggest(photo.size, way: app.hangs, screen: app.queue.screen), current: photo.recipe)
             }
         }
     }

@@ -6,8 +6,11 @@ import SwiftUI
     enum Tool: CaseIterable { case crop, turn, light }
 
     let photo: PixelSize, screen: Screen
-    /// How the real frame hangs, or nil when no frame has told us yet.
-    let hangs: FrameWay?
+    /// Which way the real frame is turned, or nil when no frame has told us yet. It can be
+    /// turned while the editor is open.
+    var hangs: FrameWay?
+    /// Where "start again" goes back to.
+    let start: Recipe
     let drawer: PreviewDrawer
     private(set) var history: History
     /// What is on the screen now, also halfway through a drag.
@@ -20,6 +23,7 @@ import SwiftUI
         self.photo = photo
         self.screen = screen
         self.hangs = hangs
+        self.start = start
         drawer = PreviewDrawer(photo: photo, small: small, screen: screen)
         history = History(start: start, current: current)
         live = current
@@ -31,11 +35,11 @@ import SwiftUI
     var canUndo: Bool { history.canUndo }
     var canReset: Bool { history.canReset }
 
-    /// What to say when the preview hangs another way than the real frame.
+    /// What to say when the preview is turned another way than the real frame.
     var warning: String? {
         guard let hangs, hangs != live.way else { return nil }
         let black = Geometry.blackOnFrame(photo, live, hangs: hangs, screen: screen)
-        let start = "Your frame hangs in \(hangs == .landscape ? "landscape" : "portrait"). This picture will "
+        let start = "Your frame is turned to \(hangs == .landscape ? "landscape" : "portrait"). This picture will "
         if black.sides { return start + "have black at the sides there." }
         if black.aboveAndBelow { return start + "have black above and below there." }
         return start + "fill the screen there."

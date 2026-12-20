@@ -57,6 +57,28 @@ final class FrameTests: XCTestCase {
         XCTAssertEqual(broken.card.condition, .wrongFormat)
     }
 
+    func testTurningTheFrame() async throws {
+        struct State: Decodable { var hangs: FrameWay, log: [String] }
+        let frame = try FakeFrame(), client = try await frame.join(), before = try await client.settings()
+        func state() async throws -> State {
+            try JSONDecoder().decode(State.self, from: try await URLSession.shared.data(from: frame.address.base!.appending(path: "fake/state")).0)
+        }
+        let answer = try await client.turn(.portrait)
+        var wanted = before
+        wanted.hangs = .portrait
+        XCTAssertEqual(answer, wanted)
+        let after = try await state()
+        XCTAssertEqual(after.hangs, .portrait)
+        XCTAssertTrue(after.log.last!.hasSuffix("Settings changed: {\"hangs\": \"portrait\"}"), "nothing else is sent: \(after.log.last!)")
+        let status = try await client.status()
+        XCTAssertEqual(status.display, .init(width: 1280, height: 800, hangs: .portrait), "only hangs changes")
+
+        try await frame.set(["offline": true])
+        await expect(.noAnswer) { _ = try await client.turn(.landscape) }
+        let same = try await state()
+        XCTAssertEqual(same.hangs, .portrait)
+    }
+
     /// The frame has a list of time zones, and a phone may have a newer one.
     func testTimeZoneTheFrameDoesNotKnow() async throws {
         let frame = try FakeFrame(), client = try await frame.join()

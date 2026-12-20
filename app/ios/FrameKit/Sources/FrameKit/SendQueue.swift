@@ -67,12 +67,18 @@ import Observation
         return id
     }
 
-    public func edit(_ id: UUID, _ recipe: Recipe) {
-        change(id) { if $0.state == .choosing { $0.recipe = recipe } }
+    /// - Parameter start: what "start again" went back to in the editor, when the frame was
+    ///   turned after the photo was picked
+    public func edit(_ id: UUID, _ recipe: Recipe, start: Recipe? = nil) {
+        change(id) {
+            guard $0.state == .choosing else { return }
+            $0.recipe = recipe
+            if let start { $0.suggested = start }
+        }
     }
 
     /// The frame was turned, or told us for the first time how it is. Photos nobody has
-    /// edited get a new suggestion.
+    /// edited get a new suggestion. Photos that were sent already stay as they are.
     public func frameIs(_ newScreen: Screen, hangs way: FrameWay) {
         let other = newScreen != screen
         if other { screen = newScreen }

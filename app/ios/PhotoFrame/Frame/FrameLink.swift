@@ -18,11 +18,13 @@ import SwiftUI
     /// The frame does not know our token any more.
     private(set) var refused = false
     let finder = FrameFinder()
-    /// Called when the frame can be reached again, and when it hangs another way.
+    /// Called when the frame can be reached again, and when it was turned.
     @ObservationIgnored var back: () -> Void = {}
     @ObservationIgnored var told: (Joined) -> Void = { _ in }
     @ObservationIgnored private var token: String?
     @ObservationIgnored private let paths = NWPathMonitor()
+    /// How often this phone turned the picture on the frame.
+    @ObservationIgnored private var turns = 0
 
     /// The frame answered a moment ago, with our token, over the local network.
     var atHome: Bool { status != nil }
@@ -82,9 +84,12 @@ import SwiftUI
 
     func check() async {
         guard let client, let before = joined else { return }
+        let turnsBefore = turns
         do {
             let s = try await client.status()
             guard joined?.id == before.id else { return }
+            // This answer can be from before the frame turned, so ask again.
+            guard turns == turnsBefore else { return await check() }
             // Another frame can have the same address after the router was restarted.
             guard s.id == before.id else {
                 status = nil
@@ -105,6 +110,17 @@ import SwiftUI
         } catch {
             status = nil
         }
+    }
+
+    /// Turns the picture on the frame. Nothing changes here before the frame has confirmed it.
+    func turn(_ way: FrameWay) async throws {
+        guard let client, let before = joined else { throw FrameError.noAnswer }
+        let answer = try await client.turn(way)
+        guard joined?.id == before.id else { return }
+        guard answer.hangs == way else { throw FrameError.other(200) }
+        turns += 1
+        joined?.hangs = way
+        if let joined { told(joined) }
     }
 
     /// The frame announced itself. Its address may be a new one.

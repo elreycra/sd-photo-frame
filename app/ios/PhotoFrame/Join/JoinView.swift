@@ -10,9 +10,11 @@ struct JoinView: View {
     @State private var steps = [Step.why]
     /// Goes straight on to the only frame there is, but only once. Back must stay possible.
     @State private var goesOn = true
+    /// The frame this phone had before, when it joins again.
+    @State private var before: String?
 
     private enum Step: Equatable {
-        case why, look, digits(FrameAddress, name: String?), scan, connected(String)
+        case why, look, digits(FrameAddress, name: String?), scan, turn, connected
     }
 
     var body: some View {
@@ -27,9 +29,10 @@ struct JoinView: View {
                             if steps.last == .look { steps.append(.digits(address, name: name)) }
                         }
                     case .digits(let address, let name):
-                        Digits(address: address, name: name, scan: { steps.append(.scan) }, joined: connected)
-                    case .scan: Scan(back: back, joined: connected)
-                    case .connected(let name): Connected(name: name, again: again) { finish() }
+                        Digits(address: address, name: name, scan: { steps.append(.scan) }, joined: joined)
+                    case .scan: Scan(back: back, joined: joined)
+                    case .turn: Turn { steps = [.connected] }
+                    case .connected: Connected(again: again) { finish() }
                     }
                 }
                 .padding(20)
@@ -38,20 +41,22 @@ struct JoinView: View {
             }
             .background(Color.wall)
             .toolbar {
-                if steps.count > 1, !isConnected { ToolbarItem(placement: .topBarLeading) { Button("Back", action: back) } }
-                if again, !isConnected { ToolbarItem(placement: .topBarTrailing) { Button("Cancel") { dismiss() } } }
+                if steps.count > 1, !isJoined { ToolbarItem(placement: .topBarLeading) { Button("Back", action: back) } }
+                if again, !isJoined { ToolbarItem(placement: .topBarTrailing) { Button("Cancel") { dismiss() } } }
             }
             .navigationBarTitleDisplayMode(.inline)
         }
-        .interactiveDismissDisabled(isConnected)
+        .interactiveDismissDisabled(isJoined)
+        .onAppear { before = app.link.joined?.id }
     }
 
-    private var isConnected: Bool { if case .connected = steps.last { true } else { false } }
+    private var isJoined: Bool { steps.last == .turn || steps.last == .connected }
 
     private func back() { if steps.count > 1 { steps.removeLast() } }
 
-    private func connected() {
-        steps = [.connected(app.link.joined?.name ?? "")]
+    private func joined() {
+        // Asked once for each frame, and only when the frame has told how it is turned now.
+        steps = app.link.joined?.id != before && app.link.atHome ? [.turn] : [.connected]
         app.queue.wake()
     }
 
@@ -378,17 +383,30 @@ private struct Scan: View {
     }
 }
 
+// MARK: Landscape or portrait
+
+/// The way the frame is turned already is chosen, so a guest does not turn it by accident.
+private struct Turn: View {
+    let next: () -> Void
+    @State private var turning = Turning()
+
+    var body: some View {
+        Text("Which way is your frame turned?").font(.title.bold()).multilineTextAlignment(.center)
+        TurnChoice(turning: turning)
+        Button("Continue", action: next).buttonStyle(.largeMain).disabled(turning.waiting != nil)
+    }
+}
+
 // MARK: Connected
 
 private struct Connected: View {
-    let name: String
     let again: Bool
     let next: () -> Void
     @Environment(AppModel.self) private var app
 
     var body: some View {
         Image(systemName: "checkmark.circle.fill").font(.system(size: 72)).foregroundStyle(Color.accentColor).padding(.top, 40).accessibilityHidden(true)
-        Text("You're connected to \(name)").font(.title.bold()).multilineTextAlignment(.center)
+        Text("You're connected to \(app.link.joined?.name ?? "your frame")").font(.title.bold()).multilineTextAlignment(.center)
         if again, !app.queue.waiting.isEmpty { Text("The photos that were waiting go to the frame now.").multilineTextAlignment(.center) }
         Button(again ? "Done" : "Choose photos", action: next).buttonStyle(.largeMain)
     }

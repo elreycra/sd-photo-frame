@@ -1,6 +1,6 @@
 import Foundation
 
-/// How a frame hangs.
+/// Which way a frame is turned, on a wall or on a shelf.
 public enum FrameWay: String, Codable, Sendable, CaseIterable {
     case landscape, portrait
 }
@@ -14,7 +14,7 @@ public struct Screen: Codable, Equatable, Sendable {
         self.height = height
     }
 
-    /// Width and height as it hangs.
+    /// Width and height the way it is turned.
     public func size(_ way: FrameWay) -> PixelSize {
         let long = max(width, height), short = min(width, height)
         return way == .landscape ? PixelSize(long, short) : PixelSize(short, long)

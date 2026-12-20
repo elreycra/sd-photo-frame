@@ -15,7 +15,7 @@ final class JoiningTests: PhoneTest {
         sleep(3)
         press("Fake frame")
         digits(Self.code)
-        see(text("You're connected to Fake frame"), 15)
+        leaveItTurned()
         press("Choose photos")
         let cancel = app.buttons["Cancel"].firstMatch
         see(cancel, 20)
@@ -35,7 +35,7 @@ final class JoiningTests: PhoneTest {
         see(text("That is not the code on the frame"))
         picture("wrong code")
         see(text("The frame shows a new code now. Scan it again."))
-        see(text("You're connected to Fake frame"), 15)
+        leaveItTurned()
     }
 
     /// What the real frame's code holds: a name, which the app swaps for the address it was given.
@@ -46,7 +46,7 @@ final class JoiningTests: PhoneTest {
         see(text("Type the 6 digits on your frame"), 15)
         press("Scan the code on the frame")
         press("Continue")
-        see(text("You're connected to Fake frame"), 15)
+        leaveItTurned()
     }
 
     /// Typing goes on when there is no camera, or when the person said no to it.
@@ -61,6 +61,6 @@ final class JoiningTests: PhoneTest {
         see(text("The app can't use the camera. Please type the 6 digits."))
         picture("no camera")
         digits(Self.code)
-        see(text("You're connected to Fake frame"), 15)
+        leaveItTurned()
     }
 }

@@ -57,11 +57,6 @@ struct SettingsView: View {
                 TextField("Name", text: s.name).multilineTextAlignment(.trailing).submitLabel(.done).accessibilityIdentifier("frameName")
             }
             .frame(minHeight: Size.touch)
-            Picker("Hangs in", selection: s.hangs) {
-                Text("Landscape").tag(FrameWay.landscape)
-                Text("Portrait").tag(FrameWay.portrait)
-            }
-            .frame(minHeight: Size.touch)
             VStack(alignment: .leading) {
                 Text("Brightness")
                 Slider(value: Binding(get: { Double(s.wrappedValue.brightness) }, set: { s.wrappedValue.brightness = Int($0.rounded()) }), in: 1...100) { Text("Brightness") }

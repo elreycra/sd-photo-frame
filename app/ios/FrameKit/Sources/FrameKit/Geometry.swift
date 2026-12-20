@@ -50,7 +50,7 @@ public enum Geometry {
 
     // MARK: Changes made in the editor
 
-    /// The same zoom and middle, in the shape of a frame that may hang another way.
+    /// The same zoom and middle, in the shape of a frame that may be turned another way.
     static func refill(_ photo: PixelSize, _ r: Recipe, zoom: Double, way: FrameWay, screen: Screen) -> Recipe {
         var out = r
         let full = fillBox(photo, turns: r.turns, way: way, screen: screen)
@@ -224,7 +224,7 @@ public enum Geometry {
 }
 
 extension Geometry {
-    /// Where the finished picture of a recipe ends up on a frame that hangs this way.
+    /// Where the finished picture of a recipe ends up on a frame that is turned this way.
     public static func placeOnFrame(_ photo: PixelSize, _ r: Recipe, hangs: FrameWay, screen: Screen) -> CGRect {
         place(pictureSize(photo, r, screen: screen, limit: longestSide), on: screen.size(hangs))
     }

@@ -259,13 +259,27 @@ private final class Waits: @unchecked Sendable {
     }
 
     func testTheFrameIsTurned() async throws {
-        let q = try queue([])
+        let away = PretendFrame()
+        await away.plan(reach: Array(repeating: .notNow, count: 10000))
+        let q = try queue([away]), size = PixelSize(800, 600)
+        let lying = Geometry.suggest(size, way: .landscape, screen: Screen()), upright = Geometry.suggest(size, way: .portrait, screen: Screen())
+        let sent = try await q.add(photo(), way: .landscape)
+        q.sendChosen(fullSize: false)
         let a = try await q.add(photo(), way: .landscape), b = try await q.add(photo(), way: .landscape)
         var r = q[b]!.recipe
         r.tilt = 3
-        q.edit(b, r)
+        q.edit(b, r, start: lying)
         q.frameIs(Screen(), hangs: .portrait)
-        XCTAssertEqual(q[a]?.recipe, Geometry.suggest(PixelSize(800, 600), way: .portrait, screen: Screen()))
+        XCTAssertEqual(q[a]?.recipe, upright)
         XCTAssertEqual(q[b]?.recipe, r, "an edit is never thrown away")
+        XCTAssertEqual(q[sent]?.recipe, lying, "a photo that was sent does not change any more")
+
+        // Start again goes to the new way. After that nobody has edited it.
+        q.edit(b, upright, start: upright)
+        XCTAssertFalse(q[b]!.edited)
+        q.frameIs(Screen(), hangs: .landscape)
+        XCTAssertEqual(q[a]?.recipe, lying)
+        XCTAssertEqual(q[b]?.recipe, lying)
+        await q.stop()
     }
 }

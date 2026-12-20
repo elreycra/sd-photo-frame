@@ -21,7 +21,7 @@ final class SendingTests: PhoneTest {
         pick([0, 1])
         press("Change photo 1")
         press("Portrait")
-        see(text("Your frame hangs in landscape. This picture will have black at the sides there."))
+        see(text("Your frame is turned to landscape. This picture will have black at the sides there."))
         press("Turn")
         press("Turn a quarter to the right")
         app.sliders["Straighten"].adjust(toNormalizedSliderPosition: 0.7)
@@ -52,6 +52,20 @@ final class SendingTests: PhoneTest {
         XCTAssertEqual(after.saved.suffix(2).filter { abs($0.width * 8 - $0.height * 5) <= 8 }.count, 1, "one portrait picture that fills the screen: \(after.log.suffix(6))")
         press("Done")
         see(text("Your frame is ready"))
+    }
+
+    /// The picker closes every time, and never brings back what was chosen before.
+    func testPickingAgainAndAgain() async throws {
+        start()
+        join()
+        pick([0, 1])
+        for total in 3...4 {
+            pick([2], button: "Add", total: total)
+            XCTAssertFalse(app.buttons["Change photo \(total + 1)"].exists)
+        }
+        app.navigationBars.buttons.firstMatch.tap()
+        see(app.buttons["Photos to send (4)"])
+        pick([3], total: 5)
     }
 
     /// The photos wait on the phone, also when the app is closed.

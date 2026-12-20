@@ -12,8 +12,9 @@ import SwiftUI
     var path: [Place] = []
     /// The first time, "You're connected" stays until the person goes on.
     private(set) var started: Bool
-    /// Whether the phone's photo picker is open.
+    /// Whether the phone's photo picker is open, and what was picked in it the last time.
     var choosing = false
+    var picked: [PhotosPickerItem] = []
     /// Whether a frame that forgot this phone is being joined again.
     var joiningAgain = false
     /// The person wanted to scan, but the camera is missing or not allowed.
@@ -42,7 +43,7 @@ import SwiftUI
     #if DEBUG
     /// For the screen tests.
     private static func forgetEverything() {
-        UserDefaults.standard.removeObject(forKey: "frame")
+        for key in ["frame", Turning.told] { UserDefaults.standard.removeObject(forKey: key) }
         try? FileManager.default.removeItem(at: URL.applicationSupportDirectory.appending(path: "Waiting"))
     }
     #endif
@@ -50,6 +51,13 @@ import SwiftUI
     /// From "You're connected" straight to the phone's photos.
     func start() {
         started = true
+        choosePhotos()
+    }
+
+    /// Opens the phone's photo picker. The old choice is cleared here and nowhere else:
+    /// changing it while the picker closes can keep the picker open.
+    func choosePhotos() {
+        picked = []
         choosing = true
     }
 
@@ -59,6 +67,7 @@ import SwiftUI
         started = false
     }
 
+    /// Which way the frame is turned, as far as we know.
     var hangs: FrameWay { link.joined?.hangs ?? .landscape }
 
     /// Copies the picked photos one by one. A photo may have to come from iCloud first.

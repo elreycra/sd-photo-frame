@@ -8,14 +8,14 @@ final class FrameScreenTests: PhoneTest {
         digits("000000")
         see(text("Those are not the digits"))
         digits(Self.code)
-        see(text("You're connected to Fake frame"), 15)
+        leaveItTurned()
         pick([0, 3])
         press("Send 2 photos")
         see(app.buttons["Done"], 30)
         press("Done")
 
         press("Photos on the frame")
-        see(app.buttons["Photo 2"])
+        bring(app.buttons["Photo 2"])
         let before = try await state().photos
         press("Photo 1")
         press("Delete from the frame")
@@ -52,7 +52,7 @@ final class FrameScreenTests: PhoneTest {
         app.navigationBars.buttons.firstMatch.tap()
         see(text("Your frame is out of reach"))
         try await trouble(["offline": false])
-        see(app.buttons["Photo 1"], 20)
+        see(text("Which way is your frame turned?"), 20)
 
         press("Settings")
         press("Disconnect this phone")
@@ -94,8 +94,9 @@ final class FrameScreenTests: PhoneTest {
         see(text("Your frame is ready"))
         picture("large home")
         press("Photos on the frame")
-        see(app.buttons["Photo 1"])
+        see(app.buttons["Landscape, chosen"])
         picture("large frame")
+        bring(app.buttons["Photo 1"])
     }
 
     private func start(_ more: [String]) { start(fresh: true, more) }

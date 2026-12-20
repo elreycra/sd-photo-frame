@@ -5,7 +5,6 @@ import SwiftUI
 /// The first screen once a frame is joined: choose photos, or look at the frame.
 struct HomeView: View {
     @Environment(AppModel.self) private var app
-    @State private var picked: [PhotosPickerItem] = []
     @State private var newest: UIImage?
 
     var body: some View {
@@ -25,7 +24,7 @@ struct HomeView: View {
 
                     if app.link.refused || app.queue.needsJoin { JoinAgainNotice() } else { reach }
 
-                    Button { app.choosing = true } label: { Label("Choose photos", systemImage: "photo.on.rectangle.angled") }
+                    Button { app.choosePhotos() } label: { Label("Choose photos", systemImage: "photo.on.rectangle.angled") }
                     .buttonStyle(.largeMain)
                     .disabled(app.copying != nil)
 
@@ -55,12 +54,7 @@ struct HomeView: View {
                 }
             }
         }
-        .photosPicker(isPresented: $app.choosing, selection: $picked, matching: .images, preferredItemEncoding: .current)
-        .onChange(of: picked) { _, items in
-            guard !items.isEmpty else { return }
-            picked = []
-            Task { await app.add(items) }
-        }
+        .background { PhotoChooser() }
         .task(id: Newest(count: app.link.status?.card.photos, home: app.path.isEmpty)) { await loadNewest() }
     }
 
@@ -85,5 +79,23 @@ struct HomeView: View {
         if let first = try? await client.photos(limit: 1).photos.first, let data = try? await client.picture(first.id, small: true) {
             newest = UIImage(data: data)
         }
+    }
+}
+
+/// The phone's own photo picker, the only one in the app. `AppModel.choosePhotos` opens it.
+///
+/// It is a view of its own on purpose. On iOS 17.5 the picker forgets the chosen photos and
+/// stays open when the view it belongs to is drawn again just before *Add* is tapped. The
+/// start screen is drawn again every time the frame says how it is. This view is not.
+private struct PhotoChooser: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        @Bindable var app = app
+        Color.clear
+            .photosPicker(isPresented: $app.choosing, selection: $app.picked, matching: .images, preferredItemEncoding: .current)
+            .onChange(of: app.picked) { _, items in
+                if !items.isEmpty { Task { await app.add(items) } }
+            }
     }
 }

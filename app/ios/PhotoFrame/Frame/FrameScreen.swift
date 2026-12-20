@@ -56,6 +56,7 @@ struct FrameScreen: View {
     @Environment(AppModel.self) private var app
     @State private var library = FrameLibrary()
     @State private var open: FramePhoto?
+    @State private var turning = Turning()
 
     var body: some View {
         Group {
@@ -91,6 +92,8 @@ struct FrameScreen: View {
     private func content(_ client: FrameClient, _ status: FrameStatus) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                Text("Which way is your frame turned?").font(.title3.bold())
+                TurnChoice(turning: turning)
                 CardView(status: status)
                 if library.photos.isEmpty {
                     Group {

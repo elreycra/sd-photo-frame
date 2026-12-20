@@ -12,7 +12,7 @@ public struct FrameLook: Equatable, Sendable {
         window: Shape(214.58, 133.36),
         picture: CGSize(width: 216.58, height: 135.36))
 
-    /// Sizes in millimetres, for a frame that hangs in landscape.
+    /// Sizes in millimetres, for a frame in landscape.
     public struct Shape: Equatable, Sendable {
         public var size: CGSize
         /// Radius of the corners.
@@ -68,19 +68,19 @@ public struct FrameLook: Equatable, Sendable {
         public var scale: CGFloat
     }
 
-    /// The whole frame in millimetres, the way it hangs.
-    public func outside(_ way: FrameWay) -> CGSize { hung((layers.first?.shape ?? window).size, way) }
+    /// The whole frame in millimetres, the way it is turned.
+    public func outside(_ way: FrameWay) -> CGSize { turned((layers.first?.shape ?? window).size, way) }
 
     /// The frame as large as it fits, in the middle of `area`.
     public func layout(in area: CGRect, way: FrameWay) -> Layout {
         let o = outside(way), k = min(area.width / o.width, area.height / o.height)
         func place(_ size: CGSize) -> CGRect {
-            let s = hung(size, way)
+            let s = turned(size, way)
             return CGRect(x: area.midX - s.width * k / 2, y: area.midY - s.height * k / 2, width: s.width * k, height: s.height * k)
         }
         return Layout(layers: layers.map { Placed(rect: place($0.shape.size), corner: $0.shape.corner * k) },
                       window: Placed(rect: place(window.size), corner: window.corner * k), picture: place(picture), scale: k)
     }
 
-    private func hung(_ s: CGSize, _ way: FrameWay) -> CGSize { way == .landscape ? s : CGSize(width: s.height, height: s.width) }
+    private func turned(_ s: CGSize, _ way: FrameWay) -> CGSize { way == .landscape ? s : CGSize(width: s.height, height: s.width) }
 }
