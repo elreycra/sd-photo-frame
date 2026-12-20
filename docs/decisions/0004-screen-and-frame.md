@@ -1,6 +1,6 @@
 # Decision 4: screen and frame
 
-**Status:** accepted for the screen, the board and the size, 2026-12-20. The store-bought frame was dropped the same day: the whole frame is now printed, see [decision 6](0006-printed-kit.md).
+**Status:** the size stands. The screen and board below are now only the backup, replaced by one all-in-one unit in [decision 7](0007-all-in-one-screen.md), 2026-12-20. The store-bought frame was dropped the same day: the whole frame is now printed, see [decision 6](0006-printed-kit.md).
 
 ## Context
 

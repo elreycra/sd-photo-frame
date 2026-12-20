@@ -36,7 +36,7 @@ Security is a second real argument. In 2025 researchers found that several popul
 
 ## Prototype board
 
-See [decision 4](decisions/0004-screen-and-frame.md) for the choice and why it changed. Another all-in-one, the Guition JC8012P4A1 (242.80 x 158.70 mm, seen between about $52 and $62), has a card slot, but we found nothing that says whether it can be reached from outside.
+The Guition JC8012P4A1, an all-in-one unit. See [decision 7](decisions/0007-all-in-one-screen.md) for why, and [decision 4](decisions/0004-screen-and-frame.md) for the parts we chose before and keep as a backup.
 
 ## Sources
 
