@@ -18,11 +18,15 @@ object FakeFrame {
 
     // The app may only use plain HTTP for this one name, and the tests live inside the app.
     private val client = OkHttpClient.Builder().dns(object : Dns {
-        override fun lookup(hostname: String) = listOf(InetAddress.getByName(address.substringBefore(':')))
+        override fun lookup(hostname: String) = listOf(InetAddress.getByName(address.substringBefore(':'))) // the same computer for both
     }).build()
 
-    private fun call(path: String, body: String? = null): ByteArray {
-        val r = Request.Builder().url("http://photoframe.local:${address.substringAfter(':')}/fake/$path")
+    /** The fake mailbox, as the owner would type it. */
+    val mailbox: String = "http://" + InstrumentationRegistry.getArguments().getString("mailbox")
+    const val PASSWORD = "only for these tests"
+
+    private fun call(path: String, body: String? = null, at: String = "http://photoframe.local:${address.substringAfter(':')}"): ByteArray {
+        val r = Request.Builder().url("$at/fake/$path")
         if (body != null) r.post(body.toRequestBody("application/json".toMediaType()))
         return client.newCall(r.build()).execute().use {
             check(it.isSuccessful) { "$path: ${it.code}" }
@@ -34,7 +38,25 @@ object FakeFrame {
         call("set", json)
     }
 
-    fun fine() = set("""{"offline":false,"bytesPerSecond":null,"dropNext":0,"loseAnswer":0,"freeBytes":null,"cardState":"ok"}""")
+    /** Trouble with the mailbox. */
+    fun away(json: String) {
+        call("set", json, mailbox)
+    }
+
+    /** The frame looks into its mailbox now. Answers how many photos it found. */
+    fun collect() = JSONObject(call("check", "{}").decodeToString()).getInt("collected")
+    val inMailbox: Int get() = JSONObject(call("state", at = mailbox).decodeToString()).getInt("waiting")
+
+    private fun lines(state: JSONObject) = state.getJSONArray("log").let { a -> List(a.length(), a::getString) }
+    val problems: List<String>
+        get() = (lines(state) + lines(JSONObject(call("state", at = mailbox).decodeToString()))).filter { "PROBLEM" in it }
+
+    fun fine() {
+        away("""{"offline":false,"bytesPerSecond":0,"dropNext":0,"loseAnswer":0,"busy":0,"full":false,"wifiLogin":false}""")
+        frameFine()
+    }
+
+    private fun frameFine() = set("""{"offline":false,"bytesPerSecond":null,"dropNext":0,"loseAnswer":0,"freeBytes":null,"cardState":"ok"}""")
 
     private val state get() = JSONObject(call("state").decodeToString())
     val code: String get() = state.getString("code")

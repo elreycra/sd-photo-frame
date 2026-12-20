@@ -1,11 +1,14 @@
 package com.example.photoframe
 
+import android.content.ContentResolver
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.core.content.IntentCompat
 import com.example.photoframe.ui.PhotoFrameTheme
 
 class MainActivity : ComponentActivity() {
@@ -28,6 +31,14 @@ class MainActivity : ComponentActivity() {
         val link = new.data
         // The link holds a key, so the activity does not keep it.
         intent = Intent(Intent.ACTION_MAIN)
-        if (new.action == Intent.ACTION_VIEW && link != null) app.opened(link.toString())
+        when (new.action) {
+            Intent.ACTION_VIEW -> if (link != null) app.opened(link.toString())
+            Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE -> {
+                // Only what another app offers. A "file:" address could point into this app's own storage.
+                val shared = IntentCompat.getParcelableArrayListExtra(new, Intent.EXTRA_STREAM, Uri::class.java)
+                    ?: listOfNotNull(IntentCompat.getParcelableExtra(new, Intent.EXTRA_STREAM, Uri::class.java))
+                app.add(shared.filter { it.scheme == ContentResolver.SCHEME_CONTENT })
+            }
+        }
     }
 }

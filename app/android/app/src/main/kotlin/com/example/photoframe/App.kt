@@ -1,10 +1,12 @@
 package com.example.photoframe
 
+import android.Manifest
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,12 +18,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import com.example.photoframe.background.SendService
+import com.example.photoframe.background.moving
 import com.example.photoframe.editor.EditorScreen
+import com.example.photoframe.kit.Stage
 import com.example.photoframe.screens.AwayScreen
 import com.example.photoframe.screens.ConnectedScreen
 import com.example.photoframe.screens.FrameScreen
@@ -47,6 +53,14 @@ fun App(app: AppModel) {
     }
     val pick = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }
 
+    val notes = rememberLauncherForActivityResult(RequestPermission()) { }
+    val send = {
+        app.send()
+        if (app.shouldAskForNotes()) notes.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+    val context = LocalContext.current
+    val moving = moving(photos, sending)
+
     // Look for the frame while the app is open, and send what waits as soon as it is opened.
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(owner, link.loaded) {
@@ -55,6 +69,10 @@ fun App(app: AppModel) {
             app.list.wake()
             app.link.watch()
         }
+    }
+    // Started while the app is on the screen, so it may go on after that.
+    LaunchedEffect(owner, moving) {
+        if (moving) owner.repeatOnLifecycle(Lifecycle.State.RESUMED) { SendService.start(context) }
     }
 
     if (!link.loaded) {
@@ -76,10 +94,10 @@ fun App(app: AppModel) {
     }
     screens.SaveableStateProvider(here) {
         when (place) {
-            null -> if (!link.connected) JoinScreen(app, again = false) else StartScreen(app, link, photos, sending, pick)
+            null -> if (!link.connected) JoinScreen(app, again = false, ready = photos.count { it.stage == Stage.Choosing }) else StartScreen(app, link, photos, sending, pick)
             Place.Turn -> TurnScreen(app, link)
-            Place.Connected -> ConnectedScreen(link, pick)
-            Place.ToSend -> ToSendScreen(app, link, photos, pick)
+            Place.Connected -> ConnectedScreen(app, link, photos, pick)
+            Place.ToSend -> ToSendScreen(app, link, photos, pick, send)
             Place.Editor -> Editor(app)
             Place.Sending -> SendingScreen(app, link, photos, sending)
             Place.Frame -> FrameScreen(app, link)

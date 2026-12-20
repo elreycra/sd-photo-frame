@@ -1,7 +1,11 @@
 package com.example.photoframe
 
+import android.Manifest
 import android.app.Application
+import android.content.Context
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -169,14 +173,22 @@ class AppModel(app: Application, private val saved: SavedStateHandle) : AndroidV
 
     // Picking
 
-    /** Copies the picked photos one by one. A photo may have to come from the cloud first. */
+    private val toCopy = ArrayDeque<Uri>()
+
+    /** Copies picked or shared photos one by one. A photo may have to come from the cloud first. */
     fun add(picked: List<Uri>) {
-        if (picked.isEmpty() || copying != null) return
+        if (picked.isEmpty()) return
+        only(Place.ToSend)
+        toCopy += picked
+        copying?.let { // more were shared while the first ones are still being copied
+            copying = it.copy(total = it.total + picked.size)
+            return
+        }
         copying = Copying(0, picked.size)
         unreadable = 0
-        only(Place.ToSend)
         viewModelScope.launch {
-            for (uri in picked) {
+            while (true) {
+                val uri = toCopy.removeFirstOrNull() ?: break
                 try {
                     list.add(link.state.value.hangs) { file ->
                         val from = home.contentResolver.openInputStream(uri) ?: throw IOException("Nothing to read")
@@ -244,6 +256,15 @@ class AppModel(app: Application, private val saved: SavedStateHandle) : AndroidV
         list.sendChosen(fullSize)
         setKeepFullSize(false)
         only(Place.Sending)
+    }
+
+    private val notes = app.getSharedPreferences("notes", Context.MODE_PRIVATE)
+
+    /** True once: the first time that somebody presses Send. Sending does not wait for the answer. */
+    fun shouldAskForNotes(): Boolean {
+        if (Build.VERSION.SDK_INT < 33 || notes.getBoolean("askedForNotes", false)) return false
+        notes.edit().putBoolean("askedForNotes", true).apply()
+        return home.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
     }
 
     fun setKeepFullSize(on: Boolean) {

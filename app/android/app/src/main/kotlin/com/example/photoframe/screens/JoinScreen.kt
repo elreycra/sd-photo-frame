@@ -29,6 +29,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -40,14 +41,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.photoframe.AppModel
+import com.example.photoframe.Place
 import com.example.photoframe.R
 import com.example.photoframe.home.LinkState
 import com.example.photoframe.kit.Box
 import com.example.photoframe.kit.CropShape
 import com.example.photoframe.kit.FrameAddress
 import com.example.photoframe.kit.FrameWay
+import com.example.photoframe.kit.QueuedPhoto
 import com.example.photoframe.kit.Recipe
 import com.example.photoframe.kit.Screen
+import com.example.photoframe.kit.Stage
 import com.example.photoframe.ui.Body
 import com.example.photoframe.ui.FrameAndMore
 import com.example.photoframe.ui.FrameView
@@ -87,7 +91,7 @@ private val stepSaver = listSaver<Step, Any?>(
  * an address is, so the app looks by itself and typing one comes last.
  */
 @Composable
-fun JoinScreen(app: AppModel, again: Boolean, invite: Boolean = false, cancel: () -> Unit = {}) {
+fun JoinScreen(app: AppModel, again: Boolean, invite: Boolean = false, ready: Int = 0, cancel: () -> Unit = {}) {
     var step by rememberSaveable(stateSaver = stepSaver) { mutableStateOf(Step(if (invite) Page.Invite else Page.Why)) }
     // Straight on to the digits when there is one frame, but not again after going back from there.
     var goOn by rememberSaveable { mutableStateOf(true) }
@@ -112,7 +116,7 @@ fun JoinScreen(app: AppModel, again: Boolean, invite: Boolean = false, cancel: (
         action = if (again) ({ TextButton(cancel) { Text(stringResource(R.string.cancel)) } }) else null,
     ) {
         when (step.page) {
-            Page.Why -> Why({ show(Step(Page.Look)) }) { show(Step(Page.Invite)) }
+            Page.Why -> Why(ready, { show(Step(Page.Look)) }) { show(Step(Page.Invite)) }
             Page.Invite -> Scrolling { HaveInvite(joining, scan) }
             Page.Look -> Scrolling { Look(app, goOn, scan, { a, name -> show(Step(Page.Digits, a, name)) }) { show(Step(Page.Address)) } }
             Page.Address -> Scrolling { Address { show(Step(Page.Digits, it)) } }
@@ -130,8 +134,9 @@ private fun EmptyFrame(modifier: Modifier, link: LinkState? = null) =
     FrameView(null, Recipe(shape = CropShape.Whole, way = link?.hangs ?: FrameWay.Landscape, box = Box.whole), link?.screen ?: Screen(), modifier)
 
 @Composable
-private fun Why(next: () -> Unit, invite: () -> Unit) = FrameAndMore({ EmptyFrame(it) }) {
+private fun Why(ready: Int, next: () -> Unit, invite: () -> Unit) = FrameAndMore({ EmptyFrame(it) }) {
     Heading(stringResource(R.string.join_title))
+    if (ready > 0) Notice(pluralStringResource(R.plurals.ready_photos, ready, ready), icon = R.drawable.ic_photos)
     Body(stringResource(R.string.join_why))
     LargeButton(stringResource(R.string.look), next, kind = Kind.Main)
     LargeButton(stringResource(R.string.have_invite), invite)
@@ -155,7 +160,7 @@ private fun HaveInvite(joining: JoinModel, scan: (() -> Unit)?) {
 
 /** The end of joining. */
 @Composable
-fun ConnectedScreen(link: LinkState, pick: () -> Unit) = ScreenFrame("", onBack = null) {
+fun ConnectedScreen(app: AppModel, link: LinkState, photos: List<QueuedPhoto>, pick: () -> Unit) = ScreenFrame("", onBack = null) {
     FrameAndMore({ EmptyFrame(it, link) }) {
         if (link.joined == null) {
             Heading(stringResource(R.string.connected_invite))
@@ -163,7 +168,9 @@ fun ConnectedScreen(link: LinkState, pick: () -> Unit) = ScreenFrame("", onBack 
         } else {
             Heading(stringResource(R.string.connected, link.joined.name))
         }
-        LargeButton(stringResource(R.string.choose_photos), pick, icon = R.drawable.ic_photos, kind = Kind.Main)
+        val ready = photos.count { it.stage == Stage.Choosing } // shared from another app before there was a frame
+        if (ready > 0) LargeButton(stringResource(R.string.to_send_count, ready), { app.only(Place.ToSend) }, icon = R.drawable.ic_photos, kind = Kind.Main)
+        LargeButton(stringResource(R.string.choose_photos), pick, icon = R.drawable.ic_photos, kind = if (ready > 0) Kind.Plain else Kind.Main)
     }
 }
 

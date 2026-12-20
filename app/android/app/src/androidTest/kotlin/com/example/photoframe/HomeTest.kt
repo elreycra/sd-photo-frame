@@ -5,7 +5,7 @@ import android.security.NetworkSecurityPolicy
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.photoframe.home.FoundFrame
 import com.example.photoframe.home.FrameFinder
-import com.example.photoframe.home.TokenBox
+import com.example.photoframe.home.SafeBox
 import com.example.photoframe.home.whereIs
 import com.example.photoframe.kit.FrameAddress
 import java.io.File
@@ -59,9 +59,9 @@ class HomeTest {
     }
 
     @Test fun theTokenIsNotReadableInTheFiles() {
-        val box = TokenBox(phone)
+        val box = SafeBox(phone, "token")
         box.save("frame1", "very-secret-token")
-        assertEquals("very-secret-token", TokenBox(phone).read("frame1"))
+        assertEquals("very-secret-token", SafeBox(phone, "token").read("frame1"))
         assertNull(box.read("frame2"))
         val files = File(phone.dataDir, "shared_prefs").listFiles()!!
         assertTrue(files.any { it.name == "token.xml" })

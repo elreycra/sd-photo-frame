@@ -61,7 +61,7 @@ fun QueuedPicture(app: AppModel, photo: QueuedPhoto, screen: Screen, modifier: M
 
 /** Each photo as it will look on the frame, the suggested crop already applied. */
 @Composable
-fun ToSendScreen(app: AppModel, link: LinkState, all: List<QueuedPhoto>, pick: () -> Unit) {
+fun ToSendScreen(app: AppModel, link: LinkState, all: List<QueuedPhoto>, pick: () -> Unit, sendAll: () -> Unit) {
     val photos = all.filter { it.stage == Stage.Choosing }
     val copying = app.copying
     ScreenFrame(
@@ -77,7 +77,7 @@ fun ToSendScreen(app: AppModel, link: LinkState, all: List<QueuedPhoto>, pick: (
             }
             val send = @Composable { modifier: Modifier ->
                 LargeButton(
-                    pluralStringResource(R.plurals.send, photos.size.coerceAtLeast(1), photos.size), app::send, modifier,
+                    pluralStringResource(R.plurals.send, photos.size.coerceAtLeast(1), photos.size), sendAll, modifier,
                     icon = R.drawable.ic_send, kind = Kind.Main, enabled = photos.isNotEmpty() && copying == null,
                 )
             }

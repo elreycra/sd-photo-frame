@@ -2,7 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- Only to scan the code on the frame. Typing the digits works without a camera. -->
+    <!-- So that photos on their way are still sent when the person leaves the app. Android wants a note on the screen for that. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Only to scan the code on the frame or an invite. Both work without a camera too. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
@@ -34,7 +38,16 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="photoframe" android:host="join" />
             </intent-filter>
+            <!-- The Share button of other apps. -->
+            <intent-filter android:label="@string/app_name_short">
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
         </activity>
+        <service android:name=".background.SendService" android:exported="false" android:foregroundServiceType="dataSync" />
+        <service android:name=".background.SendJob" android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE" />
         <!-- Lets older phones get the system photo picker through Google Play services. -->
         <service
             android:name="com.google.android.gms.metadata.ModuleDependencies"

@@ -194,7 +194,7 @@
 
     <!-- Sending -->
     <string name="sending_title">Sending</string>
-    <string name="keep_open">Please keep the app open until all photos are sent.</string>
+    <string name="keep_open">You can use other apps while your photos are sent.</string>
     <string name="nothing_sending">Nothing is being sent</string>
     <string name="row_done">On the frame</string>
     <string name="row_on_way">On its way</string>
@@ -276,6 +276,14 @@
     <plurals name="not_read">
         <item quantity="one">One photo could not be read, so it is not here.</item>
         <item quantity="other">%1$d photos could not be read, so they are not here.</item>
+    </plurals>
+    <plurals name="ready_photos">
+        <item quantity="one">1 photo is ready. Connect to your frame first, then you can send it.</item>
+        <item quantity="other">%1$d photos are ready. Connect to your frame first, then you can send them.</item>
+    </plurals>
+    <plurals name="note">
+        <item quantity="one">Sending your photo</item>
+        <item quantity="other">Sending %1$d of %2$d photos</item>
     </plurals>
     <plurals name="unsent">
         <item quantity="one">1 photo is still waiting for %2$s. Send it or take it off the list first.</item>
