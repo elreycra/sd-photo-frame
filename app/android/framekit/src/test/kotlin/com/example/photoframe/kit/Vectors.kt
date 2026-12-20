@@ -1,14 +1,16 @@
 package com.example.photoframe.kit
 
 import java.io.File
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.serializer
 
 /** The worked examples both apps share. */
 @Serializable
 class Vectors(
-    val screen: List<Int>, val limit: Int, val look: Map<String, List<Double>>,
+    val screen: List<Int>, val limit: Int,
     val geometry: List<Crop>, val suggestions: List<Suggestion>, val colours: List<Colour>, val placing: List<Placing>,
 ) {
     @Serializable class Spot(val picture: List<Double>, val photo: List<Double>)
@@ -23,11 +25,20 @@ class Vectors(
     @Serializable class Placing(val size: List<Int>, val screen: List<Int>, val placed: List<Int>)
 
     companion object {
-        val shared: Vectors by lazy {
-            Json { ignoreUnknownKeys = true }.decodeFromString(File(System.getProperty("shared"), "vectors.json").readText())
-        }
+        val shared: Vectors by lazy { read("vectors.json") }
     }
 }
+
+/** How the frame is drawn, in frame-look.json. */
+@Serializable
+class SharedLook(val layers: List<Layer>, val window: Opening, val picture: List<Double>) {
+    @Serializable class Layer(val name: String, val size: List<Double>, val corner: Double, val light: String, val dark: String)
+    @Serializable class Opening(val size: List<Double>, val corner: Double)
+}
+
+private val json = Json { ignoreUnknownKeys = true }
+inline fun <reified T> read(name: String): T = read(name, serializer<T>())
+fun <T> read(name: String, kind: KSerializer<T>): T = json.decodeFromString(kind, File(System.getProperty("shared"), name).readText())
 
 fun List<Int>.size2() = PixelSize(this[0], this[1])
 fun List<Double>.box() = Box(this[0], this[1], this[2], this[3])

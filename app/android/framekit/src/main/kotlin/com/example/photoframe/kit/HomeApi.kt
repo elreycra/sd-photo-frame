@@ -25,7 +25,7 @@ import okhttp3.Response
 import okio.BufferedSink
 import okio.source
 
-// The fields of app/shared/home-api.md
+// The fields of docs/home-api.md
 
 @Serializable data class FrameName(val id: String, val name: String = "")
 /** Not a data class, so the token cannot end up in a log by accident. */

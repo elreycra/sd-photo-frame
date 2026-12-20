@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.example.photoframe.home.FrameLink
+import com.example.photoframe.kit.FrameRefused
 import com.example.photoframe.kit.FrameSettings
 import java.io.IOException
 import java.util.TimeZone
@@ -20,6 +21,9 @@ class SettingsModel(private val link: FrameLink, private val scope: CoroutineSco
     var now by mutableStateOf<FrameSettings?>(null)
         private set
     var failed by mutableStateOf(false)
+        private set
+    /** The frame does not know the name of this phone's time zone, so it kept the one it had. */
+    var unknownTimeZone by mutableStateOf(false)
         private set
 
     /** What the frame has. */
@@ -59,7 +63,15 @@ class SettingsModel(private val link: FrameLink, private val scope: CoroutineSco
         if (new == old) return
         try {
             // Counted from what the frame last said, so a change that was cut off is sent again.
-            saved = (link.api ?: return).change(new.changesFrom(old))
+            val changes = new.changesFrom(old)
+            val api = link.api ?: return
+            unknownTimeZone = false
+            saved = try {
+                api.change(changes)
+            } catch (e: FrameRefused) {
+                if (e.code != "bad_request" || changes.timeZone == null) throw e
+                api.change(changes.copy(timeZone = null)).also { unknownTimeZone = true }
+            }
             failed = false
             link.check()
         } catch (_: IOException) {
@@ -73,5 +85,6 @@ class SettingsModel(private val link: FrameLink, private val scope: CoroutineSco
         saved = null
         now = null
         failed = false
+        unknownTimeZone = false
     }
 }

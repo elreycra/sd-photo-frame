@@ -23,7 +23,7 @@ dependencies {
 tasks.test {
     val shared = rootDir.resolve("../shared")
     inputs.dir(shared)
-    inputs.file(rootDir.resolve("../fake-frame/fake_frame.py"))
+    inputs.files(fileTree("../../fake-frame") { include("*.py") })
     maxParallelForks = 4
     systemProperty("shared", shared.path)
 }

@@ -146,6 +146,7 @@
 
     <!-- Settings -->
     <string name="settings_away">Your frame is out of reach. Settings can only be changed at home.</string>
+    <string name="unknown_time_zone">The frame does not know your phone\'s time zone, so it keeps the one it had. The hours may be off.</string>
     <string name="not_saved">That was not saved. Please try again.</string>
     <string name="set_frame">Frame</string>
     <string name="set_name">Name of the frame</string>

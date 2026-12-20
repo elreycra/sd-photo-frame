@@ -15,6 +15,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -38,6 +39,8 @@ import com.example.photoframe.kit.SendProblem
 import com.example.photoframe.kit.Stage
 import com.example.photoframe.ui.pictureOnFrame
 import java.io.File
+import java.util.SimpleTimeZone
+import java.util.TimeZone
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -320,6 +323,20 @@ class FlowTest {
         waitFor("Name of the frame")
         ui.onNode(hasText("Shuffled") and hasClickAction()).performScrollTo().performClick()
         ui.waitUntil(10_000) { runBlocking { app.link.api!!.settings() }.slideshow?.order == Order.Shuffled }
+
+        // A time zone the frame has never heard of: the hours are saved, and the person is told.
+        val zone = TimeZone.getDefault()
+        val known = runBlocking { app.link.api!!.settings() }.timeZone
+        try {
+            TimeZone.setDefault(SimpleTimeZone(0, "Nowhere/Land"))
+            ui.onNode(isToggleable()).performScrollTo().performClick()
+            waitFor("The frame does not know your phone's time zone")
+        } finally {
+            TimeZone.setDefault(zone)
+        }
+        val kept = runBlocking { app.link.api!!.settings() }
+        assertEquals(true, kept.schedule?.enabled)
+        assertEquals(known, kept.timeZone)
 
         ui.onNodeWithText("Disconnect this phone").performScrollTo().performClick()
         tap("Disconnect")

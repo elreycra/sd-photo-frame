@@ -20,11 +20,19 @@ class RulesTest {
         assertTrue(v.geometry.size >= 17 && v.suggestions.size >= 16 && v.colours.size >= 9 && v.placing.size >= 16)
     }
 
-    @Test fun `frame drawing`() {
+    @Test fun `screen and limit`() {
         assertEquals(listOf(screen.width, screen.height), v.screen)
         assertEquals(Geometry.LONGEST_SIDE, v.limit)
-        val mine = mapOf("outside" to FrameLook.outside, "mat" to FrameLook.mat, "window" to FrameLook.window, "picture" to FrameLook.picture)
-        assertEquals(v.look, mine.mapValues { listOf(it.value.width, it.value.height) })
+    }
+
+    /** If this fails, the shared look has changed: copy its numbers into FrameLook. */
+    @Test fun `the frame is drawn as agreed`() {
+        val look = read<SharedLook>("frame-look.json")
+        fun shape(size: List<Double>, corner: Double = 0.0) = FrameLook.Shape(size[0], size[1], corner)
+        fun colour(text: String) = text.removePrefix("#").toInt(16)
+        assertEquals(look.layers.map { FrameLook.Layer(it.name, shape(it.size, it.corner), colour(it.light), colour(it.dark)) }, FrameLook.layers)
+        assertEquals(shape(look.window.size, look.window.corner), FrameLook.window)
+        assertEquals(shape(look.picture), FrameLook.picture)
     }
 
     @Test fun crops() {

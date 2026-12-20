@@ -80,6 +80,8 @@ fun SettingsScreen(app: AppModel, link: LinkState) {
                 Notice(stringResource(R.string.settings_away), icon = R.drawable.ic_away)
             } else if (settings.failed) {
                 Notice(stringResource(R.string.not_saved), icon = R.drawable.ic_warning)
+            } else if (settings.unknownTimeZone) {
+                Notice(stringResource(R.string.unknown_time_zone), icon = R.drawable.ic_warning)
             }
             val s = settings.now
             if (s != null) Fields(s, link.atHome, settings::change) else if (link.atHome) CircularProgressIndicator()

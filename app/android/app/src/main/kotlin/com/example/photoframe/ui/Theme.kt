@@ -12,13 +12,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-/** The colours of app/shared/app-design.md that are not for buttons and text. */
-class FrameColours(val moulding: Color, val mouldingEdge: Color, val mat: Color)
+/** Whether the phone is set to dark. The frame is drawn differently then. */
+val LocalDark = staticCompositionLocalOf { false }
 
-private val lightFrame = FrameColours(Color(0xFF2E2824), Color(0xFF453D37), Color(0xFFF8F5EE))
-private val darkFrame = FrameColours(Color(0xFF15120F), Color(0xFF57504A), Color(0xFFF8F5EE))
-val LocalFrameColours = staticCompositionLocalOf { lightFrame }
-
+// The colours of app/shared/app-design.md. Those of the frame itself are in FrameLook.
 private val light = lightColorScheme(
     primary = Color(0xFF1F5F5B), onPrimary = Color.White,
     primaryContainer = Color(0xFFCFE3E0), onPrimaryContainer = Color(0xFF0C3330),
@@ -65,7 +62,7 @@ private val type = Typography().run {
 
 @Composable
 fun PhotoFrameTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalFrameColours provides if (darkTheme) darkFrame else lightFrame) {
+    CompositionLocalProvider(LocalDark provides darkTheme) {
         MaterialTheme(colorScheme = if (darkTheme) dark else light, typography = type, content = content)
     }
 }
