@@ -1,0 +1,16 @@
+{
+  "erc": {
+    "rule_severities": {
+      "footprint_filter": "warning",
+      "four_way_junction": "warning",
+      "simulation_model_issue": "warning",
+      "single_global_label": "warning"
+    }
+  },
+  "meta": {
+    "filename": "photoframe.kicad_pro",
+    "version": 3
+  },
+  "sheets": [],
+  "text_variables": {}
+}

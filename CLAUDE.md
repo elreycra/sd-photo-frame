@@ -22,6 +22,7 @@ One planning session owns `docs/`. Each part has its own session and stays in it
 
 ## Limits that always apply
 
+- This is a kit that people build for fun. Users buy every part themselves, the whole frame is 3D printed, and it must be easy to build and good to use. See decision 6.
 - The project owner pays nothing to run this. Do not add a service that bills them. The only open exception is the app store fees in decision 5, and nobody pays those without the owner saying so.
 - Never delete or change an owner's photos unless they asked.
 - No passwords, keys or tokens in the repo or on the SD card.
