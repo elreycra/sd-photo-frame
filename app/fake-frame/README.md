@@ -54,7 +54,7 @@ This also starts a fake mailbox on port 8090 and prints its address and password
 - It does not know how much memory or time a real frame needs.
 - It looks into the mailbox every 5 seconds, not once a minute.
 - The mailbox keeps everything in memory, and refuses what is not sealed. A real one takes any bytes.
-- The frame has not been compared with the real firmware yet.
+- Its answers are the same as those of the frame's real code, running on a computer. `compare.py` checks that for joining and the mailbox, and the firmware's tests do it for the rest. Neither has been tried on a real frame.
 
 ## Parts
 
@@ -66,6 +66,7 @@ This also starts a fake mailbox on port 8090 and prints its address and password
 | `seal.py` | Section 5, the encryption. Tested with all 32 [shared examples](../../docs/test-vectors/README.md) |
 | `qr.py` | Draws the code to scan |
 | `web.py` | What both servers share |
+| `compare.py` | Sends the same calls to the fake frame and to the frame's real code. Its first lines say how to run it |
 
 Tests: `python3 -m unittest` in this folder.
 

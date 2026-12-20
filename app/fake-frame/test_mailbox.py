@@ -62,7 +62,9 @@ class Away(test_fake_frame.FakeFrameTest):
     def setUp(self):
         super().setUp()
         self.mailbox, self.url = self.new_mailbox()
-        self.assertEqual(self.set_up()[0], 200)
+        status, answer = self.set_up()
+        self.assertEqual((status, set(answer)), (200, {"state", "url", "invite"}))
+        self.frame.away.check()
 
     def new_mailbox(self, password=PASSWORD):
         server = fake_mailbox.start(0, password)
@@ -208,7 +210,8 @@ class MailboxTest(Away):
         self.assertEqual(self.code(self.set_up("http://127.0.0.1:1")), (502, "mailbox_unreachable"))
         for url in ("", "mailbox", "http://example.com", self.url + "/", self.url + "/x", "https://a:b@example.com", None):
             self.assertEqual(self.code(self.call("PUT", "/api/v1/mailbox", {"url": url, "password": PASSWORD})), (400, "bad_request"), url)
-        for password in ("short", " sixteen letters and a space", "contraseña muy larga", None):
+        self.assertEqual(self.code(self.set_up(password="short")), (403, "mailbox_password"))
+        for password in ("", " sixteen letters and a space", "contraseña muy larga", None):
             self.assertEqual(self.code(self.call("PUT", "/api/v1/mailbox", {"url": self.url, "password": password})), (400, "bad_request"), password)
         self.assertEqual(self.invite(), before)
         self.assertEqual(self.post(before)[0], 201)
