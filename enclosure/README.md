@@ -11,8 +11,8 @@ A picture frame for your own photos, printed at home and held together by seven 
 ## What you need
 
 - A 3D printer with a bed of 220 x 220 mm or more
-- About 340 g of PETG in the main colour and 30 g in a light colour
-- **7 screws, M2.5 x 10 mm**, pan head with a cross. Use exactly this length: shorter ones hardly grip, longer ones can damage the screen
+- About 345 g of PETG in the main colour and 32 g in a light colour
+- **7 screws, M2.5 x 12 mm**, pan head with a cross. Use exactly this length: shorter ones hardly grip, longer ones can damage the screen
 - A small Phillips screwdriver, size PH1
 - Screen, board, card and power supply from the [shopping list](../hardware/shopping-list.md)
 - Two strips of household tape
@@ -37,16 +37,16 @@ Print each file once. They already lie the right way round, so do not let the sl
 
 | File | Lies on the bed with | Walls | PETG | Fast printer | Older printer |
 |---|---|---|---|---|---|
-| [rail-top](classic/stl/rail-top.stl) | Its sloping outside | 2 | 43 g | 0.9 h | 2.1 h |
-| [rail-bottom](classic/stl/rail-bottom.stl) | Its sloping outside | 2 | 42 g | 0.8 h | 2.1 h |
-| [rail-left](classic/stl/rail-left.stl) | Its sloping outside | 3 | 44 g | 0.9 h | 2.2 h |
-| [rail-right](classic/stl/rail-right.stl) | Its sloping outside | 3 | 44 g | 0.9 h | 2.1 h |
-| [back-left](classic/stl/back-left.stl) | The outside of the back | 2 | 52 g | 1.0 h | 2.5 h |
+| [rail-top](classic/stl/rail-top.stl) | Its sloping outside | 2 | 45 g | 0.9 h | 2.2 h |
+| [rail-bottom](classic/stl/rail-bottom.stl) | Its sloping outside | 2 | 44 g | 0.9 h | 2.2 h |
+| [rail-left](classic/stl/rail-left.stl) | Its sloping outside | 3 | 47 g | 0.9 h | 2.3 h |
+| [rail-right](classic/stl/rail-right.stl) | Its sloping outside | 3 | 46 g | 0.9 h | 2.2 h |
+| [back-left](classic/stl/back-left.stl) | The outside of the back | 2 | 51 g | 1.0 h | 2.5 h |
 | [back-right](classic/stl/back-right.stl) | The outside of the back | 2 | 60 g | 1.2 h | 2.9 h |
 | [board-tray](classic/stl/board-tray.stl) | Its floor | 2 | 6 g | 0.1 h | 0.3 h |
 | [disc](classic/stl/disc.stl) | The side with the two windows | 3 | 14 g | 0.3 h | 0.7 h |
 | [leg](classic/stl/leg.stl) | One of its flat sides | 3 | 63 g | 1.2 h | 3.0 h |
-| **Together** | | | **368 g** | **7.3 h** | **18 h** |
+| **Together** | | | **376 g** | **7.5 h** | **18 h** |
 
 These are estimates from the shapes, not from a slicer. They may be off by a third.
 
@@ -58,8 +58,8 @@ These are estimates from the shapes, not from a slicer. They may be off by a thi
 
 | Bed | What to do |
 |---|---|
-| 220 x 220 mm or larger, square | Nothing. They lie from corner to corner and fill 214 x 214 mm |
-| 250 x 210 mm, such as the Prusa MK3 and MK4 | Turn both by 7 degrees clockwise, seen from above. Then they fill 234 x 191 mm |
+| 220 x 220 mm or larger, square | Nothing. They lie from corner to corner and fill 215 x 215 mm |
+| 250 x 210 mm, such as the Prusa MK3 and MK4 | Turn both by 7 degrees clockwise, seen from above. Then they fill 235 x 192 mm |
 | 180 x 180 mm | They do not fit |
 
 ### The light inner edge
@@ -84,7 +84,7 @@ Plan about an hour. Install the software on the board before you start, because 
 
    ![Tray goes into the bottom rail](classic/pictures/step-2.jpg)
 
-3. Lay both long rails face down, a few millimetres too far apart. Lay the screen in, face down, with its two sockets on the right. Then push the rails together.
+3. You have already tested the parts on the table. Now lay both long rails face down, a few millimetres too far apart. Lay the screen in, face down, with its two sockets on the right. Then push the rails together.
 
    ![Screen goes between the long rails](classic/pictures/step-3.jpg)
 
@@ -92,7 +92,19 @@ Plan about an hour. Install the software on the board before you start, because 
 
    ![Side rails slide in](classic/pictures/step-4.jpg)
 
-5. Hold the board in your hand and plug in both cables. **Red goes to V and black to G**, see [the note on cables](NOTES.md#cables). Fold the wide cable flat and tape it to the screen. Slide the lower edge of the board into the tray at a slant, under the lip, then fold it flat.
+5. **The power is off and the USB-C plug is out.** Hold the board in your hand and plug in both cables, the same way round as in your [test on the table](../docs/build-guide.md#3-wake-it-up-on-the-table).
+
+   - **Two-wire cable:** red goes to V and black to G, see [the note on cables](NOTES.md#cables)
+   - **Wide cable:** at the board, use the socket marked DISPLAY, not the one marked CAMERA. Open the latch, push the cable in, close the latch
+
+   **Lay the wide cable in two loose loops,** as in the picture. You look from the other long side there.
+
+   - **First loop, at the screen:** the cable leaves its socket towards the near short side, turns back and runs down to the tray
+   - **Second loop, under the board:** it turns back once more and goes up into its socket
+   - Both loops stay round, about 5 mm high. **Do not fold the cable and do not pull it tight.** If some is left over, make the first loop longer
+   - If your cable only reaches its socket with a twist, stop and tell us. There is no room for a twist
+
+   Slide the lower edge of the board into the tray at a slant, under the lip, then lay it down.
 
    ![Board goes into the tray at a slant](classic/pictures/step-5.jpg)
 

@@ -88,7 +88,9 @@ def material(name, colour, rough=0.5, metal=0.0, glow=0.0, round_by=0.35, coat=0
 
 
 LOOK = {"Glass": ((0.012, 0.012, 0.014), 0.12, 0, 0), "Metal back": ((0.55, 0.56, 0.58), 0.38, 0.9, 0), "Screw posts": ((0.75, 0.70, 0.55), 0.3, 1, 0),
-        "Circuit board": ((0.015, 0.10, 0.16), 0.4, 0, 0), "Main chip": ((0.02, 0.02, 0.022), 0.4, 0, 0), "Wi-Fi module": ((0.6, 0.6, 0.62), 0.3, 1, 0),
+        "Circuit board": ((0.018, 0.02, 0.024), 0.42, 0, 0), "Camera socket": ((0.75, 0.70, 0.58), 0.5, 0, 0), "Display socket": ((0.75, 0.70, 0.58), 0.5, 0, 0),
+        "Ribbon socket": ((0.75, 0.70, 0.58), 0.5, 0, 0), "Raised plate": ((0.55, 0.56, 0.58), 0.38, 0.9, 0), "Upper ridge": ((0.55, 0.56, 0.58), 0.38, 0.9, 0),
+        "Lower ridge": ((0.55, 0.56, 0.58), 0.38, 0.9, 0), "Main chip": ((0.02, 0.02, 0.022), 0.4, 0, 0), "Wi-Fi module": ((0.6, 0.6, 0.62), 0.3, 1, 0),
         "microSD card": ((0.02, 0.10, 0.55), 0.4, 0, 0), "USB-C plug": ((0.03, 0.03, 0.033), 0.5, 0, 0)}
 
 
@@ -177,20 +179,6 @@ def smooth(pts, steps=16):
     return out + [tuple(pts[-1])]
 
 
-def strip(pts, across, width, colour, thick=0.35):
-    """A flat cable. across is the direction of its width."""
-    me, a = bpy.data.meshes.new("Ribbon"), Vector(across).normalized() * width / 2
-    v = [tuple(((Vector(p) + s * a) * K)) for p in pts for s in (-1, 1)]
-    me.from_pydata(v, [], [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(pts) - 1)])
-    o = bpy.data.objects.new("Ribbon", me)
-    o.modifiers.new("t", "SOLIDIFY").thickness = thick * K
-    me.materials.append(material("Ribbon", colour, 0.45, round_by=0))
-    for f in me.polygons:
-        f.use_smooth = True
-    bpy.context.collection.objects.link(o)
-    return o
-
-
 def box(x1, x2, y1, y2, z1, z2, colour, name="Box", rough=0.5, metal=0.0, at=None):
     me = bpy.data.meshes.new(name)
     bm = bmesh.new()
@@ -275,8 +263,8 @@ def bench(aim=(0, -10, 0), eye=(0.10, -0.80, 1.0), far=980, lens=70.0):
 
 def screen(at=None):
     out = part("REF screen", at)
-    for (x, y), h in ((P.SCREEN_RIBBON, 10), (P.SCREEN_POWER, 4)):
-        out.append(box(x - 2.5, x + 2.5, y - h, y + h, P.SCREEN_BODY_T, P.SCREEN_BODY_T + 2.2, (0.75, 0.73, 0.68), "Socket", at=at))
+    x, y = P.SCREEN_POWER
+    out.append(box(x - 2, x + 2, y - 3.3, y + 3.3, P.SCREEN_PLATE_Z, P.SCREEN_PLATE_Z + 0.4, (0.75, 0.70, 0.58), "Socket", at=at))
     return out
 
 
@@ -395,27 +383,41 @@ def step_4():
 
 def wires(angle):
     """Both cables of the screen. The board is tilted in its tray by this angle."""
-    hinge = around((0, P.BOARD_Y, P.PCB_BACK_Z), "X", angle)
-    part("REF main board", hinge)
-    at = lambda x, y, z: tuple((hinge @ (Vector((x, y, z)) * K)) / K)                        # noqa: E731
-    z, fold, w = P.SCREEN_BODY_T + 0.5, 26.5, P.RIBBON_W
-    sx, sy = P.BOARD_X + P.BOARD_RIBBON_Y, P.BOARD_MID_Y
-    a, b = at(sx, sy, P.BOARD_Z - P.BOARD_RIBBON_Z), at(sx, sy, P.BOARD_Z - P.BOARD_RIBBON_Z - 9)
-    ribbon = (0.82, 0.83, 0.85)
-    above = lambda pts: [(x, y, max(q, z)) if y > P.TRAY_METAL_Y else (x, y, q) for x, y, q in pts]          # on the metal, not in it     # noqa: E731
-    strip(above(smooth([a, b, (sx - 4, -62, z + 10), (fold + 4, -44, z), (fold, -20, z), (fold, P.SCREEN_RIBBON[1] + w / 2, z)], 10)), (1, 0.12, 0), w, ribbon)
-    strip([(fold - w / 2, P.SCREEN_RIBBON[1], z + 0.5), (P.SCREEN_RIBBON[0] - 1, P.SCREEN_RIBBON[1], z + 0.5)], (0, 1, 0), w, ribbon)
-    px = P.BOARD_X + P.BOARD_POWER_Y
+    pivot = Vector((0, P.BOARD_Y, P.PCB_BACK_Z))
+    part("REF main board", around(tuple(pivot), "X", angle))
+
+    def tilt(p, share):
+        """A cable point moves with the board, by its share of the angle."""
+        return tuple(Matrix.Rotation(math.radians(angle * share), 3, "X") @ (Vector(p) - pivot) + pivot)
+    band = ST._module("ribbon").way()
+    n, v, f = 460, [], []
+    for i in range(n + 1):
+        q = i * band.length / n
+        share = min(1.0, max(0.0, (q - band.length + 75) / 45))
+        share = share * share * (3 - 2 * share)
+        for k in range(5):
+            v.append(tuple(c * K for c in tilt(band.at(q, (k / 4 - 0.5) * P.RIBBON_W)[0], share)))
+        if i:
+            f += [(5 * (i - 1) + k, 5 * (i - 1) + k + 1, 5 * i + k + 1, 5 * i + k) for k in range(4)]
+    me = bpy.data.meshes.new("Ribbon")
+    me.from_pydata(v, [], f)
+    for q in me.polygons:
+        q.use_smooth = True
+    me.materials.append(material("Ribbon", (0.86, 0.88, 0.92), 0.4, round_by=0))
+    o = bpy.data.objects.new("Ribbon", me)
+    o.modifiers.new("t", "SOLIDIFY").thickness = P.RIBBON_T * K
+    bpy.context.collection.objects.link(o)
+    x, y, z = P.BOARD_X + P.BOARD_POWER_Y, P.BOARD_MID_Y, P.BOARD_Z - P.BOARD_TOP_T
     for k, colour in ((-0.9, (0.55, 0.01, 0.01)), (0.9, (0.015, 0.015, 0.015))):
-        a, b = at(px, sy + 2 * k, P.BOARD_Z - P.BOARD_TOP_T), at(px, sy + 2 * k, P.BOARD_Z - P.BOARD_TOP_T - 10)
-        tube(above(smooth([a, b, (px + k, -62, z + 12), (px + 2 + k, -46, z + 1), (20 + k, -34, z + 1), (44, P.SCREEN_POWER[1] - 10 + k, z + 1), (P.SCREEN_POWER[0] - 2, P.SCREEN_POWER[1] + k, z + 1)], 10)),
-             1.5, colour)
+        pts = [tilt((x, y + 2 * k, z), 1), tilt((x, y + 2 * k, z - 4), 1), tilt((x + 2 + k, y + 14, z + 1.5), 0.6), (19 + k, -60, 11), (30 + k, -46 + k, 12), (46, -33 + k, 13), (61, -27 + k, 13.5),
+               (69, P.SCREEN_POWER[1] + k, 12.5), (P.SCREEN_POWER[0], P.SCREEN_POWER[1] + k, P.SCREEN_PLATE_Z + 0.5)]
+        tube(smooth(pts, 10), 1.3, colour)
 
 
 @picture
 def step_5():
-    """Both cables are plugged in. The board goes into its tray at a slant, then folds down."""
-    bench((24, -44, 14), (-0.62, -0.42, 0.80), 600)
+    """Both cables are plugged in. The board goes into its tray at a slant, then folds down. Seen from the other long side."""
+    bench((36, -30, 12), (-0.10, 0.62, 0.80), 560)
     for n in RAILS:
         part(n)
     part("Board tray", colour=CREAM)

@@ -229,6 +229,11 @@ def screen(d):
     p.box("Metal back", "SCREEN_METAL_X_1", "SCREEN_METAL_X_2", "-SCREEN_METAL_H / 2", "SCREEN_METAL_H / 2", "SCREEN_GLASS_T", "SCREEN_BODY_T")
     posts = [(f"POST_{n}_X_{i}", f"{s}POST_{n}_Y") for n in ("CORNER", "MIDDLE") for i in (1, 2) for s in ("", "-")]
     p.rods("Screw posts", posts, "POST_D", "SCREEN_BODY_T", "SCREEN_T")
+    p.box("Raised plate", "SCREEN_PLATE_X_1", "SCREEN_PLATE_X_2", "SCREEN_PLATE_Y_1", "SCREEN_PLATE_Y_2", "SCREEN_BODY_T", "SCREEN_PLATE_Z")
+    for n, y in (("Upper", ("SCREEN_RIDGE_Y_1", "SCREEN_RIDGE_Y_2")), ("Lower", ("-SCREEN_RIDGE_Y_2", "-SCREEN_RIDGE_Y_1"))):
+        p.box(f"{n} ridge", "-SCREEN_RIDGE_X", "SCREEN_RIDGE_X", *y, "SCREEN_BODY_T", "SCREEN_RIDGE_Z")
+    x, y = "SCREEN_RIBBON_1", "SCREEN_RIBBON_2"
+    p.box("Ribbon socket", f"{x} - 1 mm", f"{x} + 1 mm", f"{y} - 8.25 mm", f"{y} + 8.25 mm", "SCREEN_PLATE_Z", "SCREEN_SOCKET_Z")
 
 
 def board(d):
@@ -238,6 +243,7 @@ def board(d):
     front = lambda t: f"BOARD_Z - {t}"   # noqa: E731
     p.box("Circuit board", "BOARD_X", "BOARD_END_X", "BOARD_Y", up("BOARD_W"), "BOARD_Z", "PCB_BACK_Z")
     p.box("USB-C socket", at("64.87 mm"), "PLUG_X", up("5.7 mm"), up("15.28 mm"), front("3.25 mm"), "BOARD_Z")
+    p.box("Camera socket", at("33.27 mm"), at("36.77 mm"), up("2.24 mm"), up("18.76 mm"), front("BOARD_RIBBON_Z"), "BOARD_Z")
     p.box("Display socket", at("47.03 mm"), at("50.53 mm"), up("2.24 mm"), up("18.76 mm"), front("BOARD_RIBBON_Z"), "BOARD_Z")
     p.box("Power socket", at("19.4 mm"), at("23 mm"), up("5.44 mm"), up("15.59 mm"), front("BOARD_TOP_T"), "BOARD_Z")
     p.box("Wi-Fi module", at("0.05 mm"), at("16.65 mm"), up("3.9 mm"), up("17.1 mm"), front("2.46 mm"), "BOARD_Z")

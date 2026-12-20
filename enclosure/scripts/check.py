@@ -2,7 +2,9 @@
 
 still()        compares every part with every other one, in landscape and in portrait, with the
                USB-C cable in place, standing and on a wall
-grip()         looks for screw holes that something cuts open
+ribbon(screen, board, cache)   the wide cable from the screen to the board, in its loose loops. Waveshare's
+               models are optional, see real()
+grip()         looks for screw holes that something cuts open, and for screws that are too long
 moves()        builds the frame step by step, takes the card out and turns the leg
 real(screen, board)   the same parts against Waveshare's own 3D models. Download both files
                yourself, they are Waveshare's and not part of this repo. Links are in ../NOTES.md
@@ -98,17 +100,70 @@ class Kit:
 
 
 def grip():
-    """Plastic around every screw, from the thread up to the head. Below 95 percent a hole is cut open."""
-    k, weak = Kit(), []
+    """Plastic around every screw, from the thread up to the head, and the room below its tip. Below 95 percent a hole is cut open."""
+    k, weak, short = Kit(), [], []
     z1, z2 = k.size["TAB_Z"] + 0.1, k.size["BACK_Z"] - 0.1
     for x, y in k.screws():
         ring = k.rod((x, y, z1), (x, y, z2), k.size["SCREW_HEAD_D"])
         k.tm.booleanOperation(ring, k.rod((x, y, z1), (x, y, z2), k.size["SCREW_HOLE"]), fusion.BooleanTypes.DifferenceBooleanType)
         full = ring.volume * 1000
         part = sum(k.clash([("ring", ring)], k.parts[o]) for o in OURS if o not in ("Leg", "Disc")) / full * 100
-        print(f"Plastic around the screw at ({x:.1f}, {y:.1f}): {part:.0f} %")
+        seat, r = k.size["BACK_Z"] + 2, (k.size["SCREW_HOLE"] + k.size["SCREW_HEAD_D"]) / 40      # where the head comes to rest
+        spots = [core.Point3D.create(x / 10 + r * a, y / 10 + r * b, 0) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+        bodies = [b for o in OURS if o not in ("Leg", "Disc") for _, b in k.parts[o]]
+
+        def plastic_at(z):
+            for q in spots:
+                q.z = z / 10
+            return any(b.pointContainment(q) == fusion.PointContainment.PointInsidePointContainment for b in bodies for q in spots)
+        while seat > z1 and not plastic_at(seat - 0.01):
+            seat -= 0.02
+        room = k.size["SCREEN_THREAD"] - (k.size["SCREW_L"] - (seat - k.size["SCREEN_T"]))
+        thin = room - 2 * 0.2 - (k.size["TAB_Z"] - k.size["SCREEN_T"])                             # both layers 0.2 mm thinner, no play left
+        print(f"Screw at ({x:.1f}, {y:.1f}): plastic around it {part:.0f} %, {seat - k.size['SCREEN_T']:.1f} mm to the post, {room:.1f} mm below its tip, {thin:.1f} mm if the plastic prints 0.2 mm thinner")
         weak += [(x, y)] if part < 95 else []
+        short += [(x, y)] if thin < 0.3 else []
     print("Screw holes cut open:", weak or "none")
+    print("Screws with less than 0.3 mm below their tip:", short or "none")
+
+
+def ribbon(screen=None, board=None, cache=None, least=0.05):
+    """The wide cable on its way from the screen to the board, with RIBBON_AIR on both sides."""
+    k, R = Kit(), _module("ribbon")
+    kinds = {n: [b for _, b in k.parts[n]] for n in (*RAILS, "Back left", "Back right", "Board tray", "Disc", "card", "plug", "REF screen", "REF main board")}
+    if screen:
+        kinds["Waveshare's screen"] = [b for _, b in bought(k, "screen", screen, cache)]
+    if board:
+        kinds["Waveshare's board"] = [b for _, b in bought(k, "board", board, cache)]
+
+    def room(b):
+        a, z = b.boundingBox.minPoint, b.boundingBox.maxPoint
+        return (a.x, a.y, a.z, z.x, z.y, z.z)
+    for name, band in (("as drawn", R.way()), ("all of it used, first loop further out", R.full())):
+        pieces = []
+        for p, along, wide, up, size, broad in band.pieces():
+            way = [core.Vector3D.create(*q) for q in (along, wide)]
+            box = core.OrientedBoundingBox3D.create(core.Point3D.create(*(q / 10 for q in p)), *way, size / 10, broad / 10, (k.size["RIBBON_T"] + 2 * k.size["RIBBON_AIR"]) / 10)
+            b = k.tm.createBox(box)
+            pieces.append((p, b, room(b)))
+
+        def hits(bodies):
+            v, at = 0.0, []
+            for b, r in [(b, room(b)) for b in bodies]:
+                for p, piece, q in pieces:
+                    if all(q[i] < r[i + 3] and r[i] < q[i + 3] for i in range(3)):
+                        x = k.clash([("cable", piece)], [("part", b)])
+                        if x > 1e-4:
+                            v += x
+                            at.append(p)
+            return round(v, 2), at
+        found = {}
+        for n, bodies in kinds.items():
+            v, at = hits(bodies)
+            if v > least:
+                found[n] = (v, [(round(min(p[i] for p in at)), round(max(p[i] for p in at))) for i in range(3)])
+        print(f"Wide cable, {name}, {band.length:.0f} mm of {k.size['RIBBON_L']:.0f} mm, smallest bend {k.size['RIBBON_R']:.1f} mm, {len(pieces)} pieces against {', '.join(kinds)}:", found or "free")
+        print("   Control, back 5 mm too close:", "found, the check works" if hits([b for _, b in k.moved("Back right", z=-5)])[0] > least else "NOT FOUND, the check is broken")
 
 
 def still(least=0.5):
@@ -192,18 +247,22 @@ def _load(path, m, cache):
     return got
 
 
+def bought(k, which, path, cache):
+    """Waveshare's own model of the "screen" or the "board", in its place in the frame."""
+    s = {n: v / 10 for n, v in k.size.items()}
+    if which == "screen":
+        return _load(path, _matrix([[0, -1, 0, 0], [-1, 0, 0, 0], [0, 0, -1, 0.48]]), cache)
+    return [q for q in _load(path, _matrix([[0, 1, 0, s["BOARD_X"]], [1, 0, 0, s["BOARD_Y"]], [0, 0, -1, s["BOARD_Z"]]]), cache)
+            if "PIN_HEADER" not in q[0].upper()]                        # we use the version without pins
+
+
 def real(which, path, cache):
     """which is "screen" or "board"."""
     k = Kit()
-    s = {n: v / 10 for n, v in k.size.items()}
-    if which == "screen":
-        bought = _load(path, _matrix([[0, -1, 0, 0], [-1, 0, 0, 0], [0, 0, -1, 0.48]]), cache)
-    else:
-        bought = [q for q in _load(path, _matrix([[0, 1, 0, s["BOARD_X"]], [1, 0, 0, s["BOARD_Y"]], [0, 0, -1, s["BOARD_Z"]]]), cache)
-                  if "PIN_HEADER" not in q[0].upper()]                  # we use the version without pins
-    print(len(bought), "solids in Waveshare's model of the", which)
+    theirs = bought(k, which, path, cache)
+    print(len(theirs), "solids in Waveshare's model of the", which)
     for o in OURS:
-        found = [(n[-30:], round(k.clash([(n, b)], k.parts[o]), 2)) for n, b in bought]
+        found = [(n[-30:], round(k.clash([(n, b)], k.parts[o]), 2)) for n, b in theirs]
         print(f"   {o}:", [q for q in found if q[1] > 0.05] or "free")
-    wrong = k.clash(bought, k.moved("Board tray", z=3))
+    wrong = k.clash(theirs, k.moved("Board tray", z=3))
     print("   Control, tray 3 mm too far back:", "found, the check works" if wrong > 1 or which == "screen" else "NOT FOUND, the check is broken")
