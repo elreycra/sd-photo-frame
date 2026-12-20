@@ -15,6 +15,8 @@ static const struct { const char *name; void (*run)(void); } tests[] = {
     { "where photos go on the screen", test_placing },
     { "turning photos", test_turning },
     { "decoder", test_decode },
+    { "landscape, portrait and touch", test_view },
+    { "turning during the slideshow", test_slideshow },
     { "damaged photos, normal", test_damaged_photo },
     { "damaged photos, progressive", test_damaged_progressive },
     { "damaged photos, pass per colour", test_damaged_passes },

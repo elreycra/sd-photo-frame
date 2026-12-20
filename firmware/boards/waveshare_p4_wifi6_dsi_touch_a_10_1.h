@@ -65,8 +65,10 @@
  * round as in the holder.
  *
  * Portrait follows from it: the frame is then turned a quarter to the left,
- * which puts the USB-C side down (enclosure/NOTES.md). Touch needs the same
- * turns as the picture. */
+ * which puts the USB-C side down (enclosure/NOTES.md).
+ *
+ * The owner's setting decides which of the two is used, and it can change at
+ * any time. pf_view.h turns the picture and the touch with it. */
 #define PF_LCD_ROTATION_LANDSCAPE 90
 #define PF_LCD_ROTATION_PORTRAIT ((PF_LCD_ROTATION_LANDSCAPE + 90) % 360)
 /* Timing [J], 60 Hz. The start-up commands for this panel are in [J] too. */
@@ -91,7 +93,9 @@
 #define PF_LCD_CONTROL_BRIGHTNESS 0x96
 
 /* Touch (GT911, at 0x5D or 0x14 [B]) and the screen's chip on one I2C bus
- * [S][B]. Reset and interrupt of the touch chip are not connected [S]. */
+ * [S][B]. Reset and interrupt of the touch chip are not connected [S]. [B] uses
+ * the touch without swapping or mirroring, so it reports the panel's own
+ * directions. */
 #define PF_I2C_SDA 7
 #define PF_I2C_SCL 8
 #define PF_TOUCH_RESET (-1)

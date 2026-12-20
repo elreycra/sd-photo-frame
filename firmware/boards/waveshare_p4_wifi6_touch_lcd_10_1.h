@@ -72,7 +72,8 @@
 #define PF_LCD_BACKLIGHT_PWM 26    /* [S][B] */
 #define PF_LCD_BACKLIGHT_HZ 5000   /* [B] */
 
-/* Touch (GT911) and other chips on one I2C bus [S][B] */
+/* Touch (GT911) and other chips on one I2C bus [S][B]. [B] uses the touch
+ * without swapping or mirroring, so it reports the panel's own directions. */
 #define PF_I2C_SDA 7
 #define PF_I2C_SCL 8
 #define PF_TOUCH_RESET 23          /* [S], not used by [B] */

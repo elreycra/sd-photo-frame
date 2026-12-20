@@ -133,7 +133,7 @@ static void decode_files(void)
         pf_source src;
         CHECK_ERR(pf_source_open_file(&state, &src, &fs, path), PF_OK);
         if (!state.file) continue;
-        pf_decode_options o = { 1280, 800, 90, 16 * MB };
+        pf_decode_options o = { .view = { 1280, 800, 90 }, .memory_limit = 16 * MB };
         pf_decode_result r;
         struct timespec a, b;
         count_from_here(p->limit);

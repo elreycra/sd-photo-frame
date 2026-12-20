@@ -18,6 +18,8 @@ Takes about half a minute. It needs a Mac with a C compiler, libjpeg-turbo and O
 | Library | Scanning, skipped files, names, duplicates, a full card, broken `library.json`, a card that is pulled out |
 | Power cuts | The power goes after every single write to a card in memory. Once with a simple model of a FAT card, and once with the FAT code the frame really uses, taken from ESP-IDF |
 | Decoder | Size, place, colours and direction for all 8 EXIF values, 4 panel directions and both ways to hang the frame. The place is checked with the app's own examples |
+| Turning the frame | Landscape and portrait are swapped at every possible moment of a slideshow, also in the middle of decoding. Touch turns with the picture |
+| Settings | The power goes at every write while a setting is saved, with the storage code of ESP-IDF |
 | Damaged input | 78,000 broken photos and texts, with memory checks on |
 | Large photos | Memory for photos up to 48 megapixels, and a library of 20,000 photos |
 
@@ -26,11 +28,11 @@ Takes about half a minute. It needs a Mac with a C compiler, libjpeg-turbo and O
 | Folder | What |
 |---|---|
 | `boards/` | One file per board with its pins and screen settings. The prototype is the default, `idf.py menuconfig` has the choice |
-| `main/` | Start-up program. For now it reports on card, time and memory |
-| `components/photo_core/` | Library, encryption and decoder. Plain C, the same on frame and computer |
-| `components/photo_core/port_esp/`, `port_host/` | The few parts that differ: files and cryptography |
+| `main/` | Start-up program. For now it reports on card, time and memory, and runs the slideshow without a screen |
+| `components/photo_core/` | Library, encryption, decoder, slideshow and settings. Plain C, the same on frame and computer |
+| `components/photo_core/port_esp/`, `port_host/` | The few parts that differ: files, cryptography and storage on the chip |
 | `test/` | The tests |
-| `docs/` | [Large photos](docs/large-photos.md), [library and `library.json`](docs/library.md), [first board](docs/first-board.md) |
+| `docs/` | [Large photos](docs/large-photos.md), [library and `library.json`](docs/library.md), [slideshow and turning](docs/slideshow.md), [first board](docs/first-board.md) |
 
 ## Build for the frame
 
@@ -80,7 +82,7 @@ To remove it, delete `~/esp/esp-idf-v6.0.3`, `~/.espressif` and `~/Library/Cache
 
 1. ~~Project structure, photo library and card logic, encryption, tests that run on a computer.~~ Done, see above.
 2. **M1, needs a board:** screen on, card read, slideshow.
-3. **M2:** Wi-Fi setup, the API in section 3 of the [interfaces](../docs/interfaces.md), and the small page at `/` that says which app to get. The frame does not serve an app. `GET /api/v1/status` needs `display`, with the screen size and whether the frame hangs landscape or portrait. Every field is in [home-api.md](../docs/home-api.md).
+3. **M2:** Wi-Fi setup, the API in section 3 of the [interfaces](../docs/interfaces.md), and the small page at `/` that says which app to get. The frame does not serve an app. `GET /api/v1/status` needs `display`, with the screen size and whether the frame hangs landscape or portrait. Every field is in [home-api.md](../docs/home-api.md). For `hangs` call `pf_slideshow_hang()` and wake up the slideshow. Check every field of a `PUT` before saving the first one, because a wrong value must change nothing.
    - **Time zones:** the app sends a name such as `Europe/Madrid`. The chip's clock needs the rule behind it, so the firmware carries a table from names to rules. An unknown name gives `bad_request`. Countries change their rules, so refresh the table with each release.
 4. **M3:** collecting photos from the mailbox.
 5. Updates with automatic return to the old version if the new one fails.
@@ -92,6 +94,7 @@ To remove it, delete `~/esp/esp-idf-v6.0.3`, `~/.espressif` and `~/Library/Cache
 - The Wi-Fi password and mailbox key live on the chip, never on the card.
 - Treat every file on the card and everything from the network as possibly broken or hostile.
 - Pins and screen settings live in one file per board. Our own board does not have one yet, its pins are in [hardware/pinmap.md](../hardware/pinmap.md). It has 16 MB of flash, so the 32 MB in `sdkconfig.defaults` has to move there too.
+- Landscape or portrait can change at any moment. Follow the [rules for turning](docs/slideshow.md#rules) for everything that is drawn, touched or kept.
 - `pf_place()` and the app's preview follow the same rule. Change both or neither.
 - The card is never formatted unless the owner asked. `format_if_mount_failed` stays false.
 

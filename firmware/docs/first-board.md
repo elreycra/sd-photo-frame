@@ -1,6 +1,6 @@
 # What to try first when the board arrives
 
-Nothing in this folder has run on a real board yet. Everything builds with ESP-IDF v6.0.3, but four files have never run anywhere, because they only work on the chip: `main/main.c`, `main/card.c` and the two in `components/photo_core/port_esp/`.
+Nothing in this folder has run on a real board yet. Everything builds with ESP-IDF v6.0.3, but three files have never run anywhere, because they only work on the chip: `main/main.c`, `main/card.c` and `components/photo_core/port_esp/pf_crypto_psa.c`.
 
 The prototype is the Waveshare ESP32-P4-WIFI6 board with the separate 10.1-DSI-TOUCH-A screen ([decision 4](../../docs/decisions/0004-screen-and-frame.md)).
 
@@ -26,7 +26,7 @@ In this order, because each step needs the one before it. Do all of it before th
 
 1. **Chip revision.** Programs for 3.x do not start on 1.3, and the other way round. Ask the board before building:
    `esptool --chip esp32p4 chip-id`
-2. **Build and start.** See [README.md](../README.md). Expect the first surprises in the four files above. The log should show about 32 MB of PSRAM.
+2. **Build and start.** See [README.md](../README.md). Expect the first surprises in the three files above. The log should show about 32 MB of PSRAM.
 3. **Card.** Use a FAT32 microSD card with:
    - everything in `test/build/large/`, made by `make -C firmware/test large`
    - real photos from at least two phones and one camera
@@ -34,12 +34,16 @@ In this order, because each step needs the one before it. Do all of it before th
 
    The program scans the card, then logs time and memory for each photo. Compare memory with [large-photos.md](large-photos.md).
 4. **Decode time.** This is the biggest unknown. Aim: a 12 MP photo well within the time one photo stays on screen. If not, see Plan B in large-photos.md. Also check how fast the card reads: 40 MHz on 4 lines is 20 MB a second at best, so a 33 MB photo takes at least 1.6 seconds just to read.
+   **Turning**, still without the screen: after the list of photos the program runs a slideshow in the log. Press BOOT to swap landscape and portrait, also several times quickly and while a large photo is being decoded.
+   - The log shows how long the turned picture took. This is the wait the owner will see, so it should feel immediate, also for photos of 12 MP and more.
+   - Pull the plug right after a press, and change the card. The next start has to log the last setting.
 5. **Wrong cards.** An exFAT card and a blank one. The frame must say so and change nothing. Compare the card before and after.
 6. **Screen.** Waveshare's own demo first, so a broken panel is not blamed on our code. Then our picture:
    - Colours right, no flicker.
    - Brightness. Waveshare's code uses register `0x96` of the chip at `0x45`, its web page says `0x86`. We follow the code.
    - Which way up. The holder has the screen turned by 180 degrees compared with Waveshare's drawing (section 6 of the [interfaces](../../docs/interfaces.md)), so lay the parts down like that first. If landscape is upside down, change `PF_LCD_ROTATION_LANDSCAPE` in the board file from 90 to 270. Portrait follows by itself, with the USB-C side down. Check that one too.
-   - Touch. A finger in each corner reports that same corner, in landscape and in portrait.
+   - Touch. A finger in each corner reports that same corner, in landscape and in portrait. Waveshare's code uses the touch without swapping or mirroring it, so it should match the panel as it is.
+   - Turning with the picture on the screen: no flicker or stripes while the setting is saved, nothing stretched or cut, and the photo after it is right as well. Touch a corner during the change.
    - A photo next to the app's preview: same crop and borders, to within 2 pixels (Q11).
 7. **Pull the card out** while it is scanning and while it is showing photos. No crash, and it works again when the card is back. The board has no card detect line. If a card stops answering, GPIO45 can switch its power off and on. No code for that yet.
 8. **Encryption on the chip.** Run `docs/test-vectors/envelope.json` on the board. The chip uses other code than the computer tests (`pf_crypto_psa.c`), so a pass on the computer says nothing about it. Time a 5 MB item.

@@ -11,3 +11,8 @@
 #else
 #error "No board chosen. Run idf.py menuconfig and open the Photo frame menu."
 #endif
+
+/* Landscape has to come out wide and portrait tall. */
+_Static_assert((PF_LCD_ROTATION_LANDSCAPE % 180 == 90) == (PF_LCD_NATIVE_WIDTH < PF_LCD_NATIVE_HEIGHT)
+               && (PF_LCD_ROTATION_PORTRAIT % 180 == 90) == (PF_LCD_NATIVE_WIDTH > PF_LCD_NATIVE_HEIGHT),
+               "the two PF_LCD_ROTATION_ values do not fit the panel");
