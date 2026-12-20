@@ -92,18 +92,29 @@ A second version of the program needs its own `-B` folder and `-DSDKCONFIG`, as 
 | Program | 1.9 MB | 6 MB, two slots |
 | All of it | 12.1 MB | 32 MB |
 
-### Images for the web installer
+### Files for the web installer
 
 ```
-firmware/tools/make-images.sh OUT
+python3 firmware/tools/make_installer.py OUT [CARD]
 ```
 
-| File | For | Size | Write to |
-|---|---|---|---|
-| `photoframe-chip-v1.bin` | chips below 3.0 | 2.0 MB | `0x2000` |
-| `photoframe-chip-v3.bin` | chips 3.0 and newer | 2.0 MB | `0x2000` |
+It builds both programs and writes `OUT/manifest.json` with the parts it names. The [installer page](../installer/README.md) reads the version of the chip and picks the parts that fit.
 
-Each holds the bootloader (`0x2000`), the partition table (`0x10000`), an empty start record (`0x17000`) and the program (`0x20000`). Writing one also clears the Wi-Fi password, the joined phones and the mailbox key. The photos on the card stay.
+| Part | Written to | Size |
+|---|---|---|
+| `bootloader.bin` | `0x2000` | 24 KB |
+| `partition-table.bin` | `0x10000` | 3 KB |
+| `start-record.bin`, empty, so the frame starts the program below | `0x17000` | 8 KB |
+| `photoframe.bin` | `0x20000` | 1.9 MB |
+
+| Folder | For chips |
+|---|---|
+| `old/` | 1.0 to 1.99 |
+| `new/` | 3.0 to 3.99 |
+
+**Nothing writes over the settings**, so a new version keeps the Wi-Fi, the phones and the mailbox key. They are the 24,576 bytes at `0x11000`. Erase exactly those to start fresh. The photos on the card stay either way.
+
+`CARD` is a second folder. It gets the two files for an update from the card.
 
 ### Install ESP-IDF
 

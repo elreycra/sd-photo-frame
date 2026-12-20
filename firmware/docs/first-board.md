@@ -31,7 +31,9 @@ Ask the chip for its version first, because there are two programs:
 esptool --chip esp32p4 chip-id
 ```
 
-Then use the web installer, or build it as the [README](../README.md#build-for-the-frame) says. If the computer cannot reach the chip, hold BOOT while you plug in the cable.
+Then use the web installer, or build it as the [README](../README.md#build-for-the-frame) says.
+
+The board has **one USB-C socket**, at the end with the light marked PWR. It is for installing and for power. The white plug marked USB is for the screen. No button is needed: the serial chip behind the socket (CH343P) restarts the board into its install mode by itself ([schematic](https://files.waveshare.com/wiki/ESP32-P4-WIFI6/ESP32-P4-WIFI6.pdf), page 1). If that fails, hold BOOT while you plug in the cable, then let go. In the closed frame BOOT faces the mat, so try this before you put the frame together.
 
 `idf.py monitor` shows what the program says. The first line has the version and the chip.
 
