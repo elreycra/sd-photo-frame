@@ -2,7 +2,7 @@
 
 An open source digital photo frame you build yourself. You print the frame on a 3D printer, buy a screen with the electronics built in and a few screws, and put it together with a screwdriver. Your photos live on an SD card inside the frame. When you run out of space, you put in a bigger card. There is no subscription and no company holding your pictures.
 
-**Status:** early design. The firmware core and the Android app are here and pass their tests on a computer and in an emulator, against a stand-in frame. The iPhone app is being finished. The frame's look is chosen but only sketched, and the choice of screen is open again, see [decision 7](docs/decisions/0007-all-in-one-screen.md). Nothing has run on real hardware yet.
+**Status:** being finished. The firmware core and both phone apps are here and pass their tests on a computer, in an emulator and in simulators, against a stand-in frame. The parts are chosen, see [decision 8](docs/decisions/0008-waveshare-parts-and-version-1.md). Nothing has run on real hardware yet.
 
 ## What makes it different
 
