@@ -137,4 +137,4 @@ The frame makes the box name, the tokens and the key, registers them with the ma
 
 - The frame first collects what is waiting, because the new key does not open it.
 - If the mailbox does not answer or refuses the password, nothing changes at all, also not for the phones at home. The answer is `mailbox_unreachable` or `mailbox_password`. Otherwise the app would say that old invites are blocked while they still work.
-- An item that the key does not open, or that holds no photo the frame can show, is removed from the mailbox. Nobody can use it any more, and it would be downloaded again every minute for 30 days.
+- An item that the key does not open, or that holds no photo the frame can show, is removed from the mailbox. Nobody can use it any more, and it would be downloaded again every minute for 30 days. Never remove one because of passing trouble, such as a missing or full card, too little memory or a broken download.
