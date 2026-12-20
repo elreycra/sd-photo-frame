@@ -236,8 +236,11 @@ private struct MailboxForm: View {
             Text("Password")
             field {
                 HStack {
-                    Group {
-                        if shown { TextField("", text: $password) } else { SecureField("", text: $password) }
+                    // Both stay in place. If the hidden one went away, the phone would offer to
+                    // save the password as soon as somebody presses Show, right or wrong.
+                    ZStack {
+                        SecureField("", text: $password).opacity(shown ? 0 : 1).allowsHitTesting(!shown).accessibilityHidden(shown)
+                        TextField("", text: $password).opacity(shown ? 1 : 0).allowsHitTesting(shown).accessibilityHidden(!shown)
                     }
                     .accessibilityLabel("Password of the mailbox")
                     Button(shown ? "Hide" : "Show") { shown.toggle() }.frame(minHeight: Size.touch).accessibilityLabel(shown ? "Hide the password" : "Show the password")

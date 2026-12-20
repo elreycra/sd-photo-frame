@@ -19,11 +19,16 @@ final class ShareTests: PhoneTest {
         let select = photos.buttons["Select"].firstMatch
         see(select, 20)
         select.tap()
-        let pictures = photos.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'"))
+        // Pictures on a new system, and cells on an old one.
+        let pictures = photos.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Photo,'"))
         see(pictures.firstMatch, 20)
-        for n in 0..<2 { pictures.element(boundBy: n).tap() }
+        let share = photos.buttons["Share"].firstMatch
+        pictures.element(boundBy: 0).tap()
+        // An old system needs a moment before a tap chooses a photo.
+        if !share.wait(for: \.isEnabled, toEqual: true, timeout: 4) { pictures.element(boundBy: 0).tap() }
+        pictures.element(boundBy: 1).tap()
         picture("photos app", of: photos)
-        photos.buttons["Share"].firstMatch.tap()
+        share.tap()
         let ours = photos.descendants(matching: .any).matching(NSPredicate(format: "label == 'Photo Frame'")).firstMatch
         see(ours, 20)
         picture("share window", of: photos)

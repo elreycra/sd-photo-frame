@@ -99,13 +99,13 @@ import SwiftUI
         while !Task.isCancelled {
             finder.start() // does nothing while it is looking already
             await check()
-            try? await Task.sleep(for: .seconds(atHome ? 10 : 5))
+            try? await Task.sleep(for: Trial.restless ? .milliseconds(200) : .seconds(atHome ? 10 : 5))
         }
     }
 
     func check() async {
         guard let client, let before = joined else { return }
-        let turnsBefore = turns
+        let turnsBefore = turns, tokenBefore = token
         do {
             let s = try await client.status()
             guard joined?.id == before.id else { return }
@@ -117,15 +117,19 @@ import SwiftUI
                 return
             }
             let wasAway = status == nil
-            status = s
-            refused = false
-            joined?.name = s.name
-            joined?.screen = s.display.screen
-            joined?.hangs = s.display.hangs
-            if let joined { told(joined) }
+            // Only news is written down, because every write draws the screens again.
+            if status != s || Trial.restless { status = s }
+            if refused { refused = false }
+            if var j = joined {
+                (j.name, j.screen, j.hangs) = (s.name, s.display.screen, s.display.hangs)
+                if j != joined || Trial.restless { joined = j }
+                told(j)
+            }
             heard(s, wasAway)
             if wasAway { back() }
         } catch FrameError.badToken {
+            // This phone got a new token in the meantime, with a new invite.
+            guard token == tokenBefore else { return await check() }
             status = nil
             refused = true
         } catch is CancellationError {

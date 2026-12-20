@@ -14,7 +14,7 @@ import XCTest
         continueAfterFailure = false
         try await trouble(["offline": false, "bytesPerSecond": 0, "dropNext": 0, "loseAnswer": 0, "freeBytes": NSNull(), "cardState": "ok"])
         if try await state().hangs != "landscape" { try await otherPhoneTurns("landscape") }
-        try await mailboxTrouble(["offline": false, "wifiLogin": false, "full": false, "loseAnswer": 0, "dropNext": 0, "busy": 0, "days": 0])
+        try await mailboxTrouble(["offline": false, "wifiLogin": false, "full": false, "loseAnswer": 0, "dropNext": 0, "busy": 0, "days": 0, "password": Self.password])
         if try await state().mailbox.state != "off" { _ = try await owner("DELETE", "mailbox") }
         problemsBefore = problems().count
     }
@@ -122,7 +122,9 @@ import XCTest
     }
 
     func press(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
-        let b = app.buttons[name].firstMatch
+        // A window can cover a button with the same name.
+        let all = app.buttons.matching(identifier: name)
+        let b = all.allElementsBoundByIndex.last { $0.isHittable } ?? all.firstMatch
         // It can be below the edge, in a long list or with very large text.
         if !b.waitForExistence(timeout: 10) { for _ in 0..<4 where !b.exists { app.swipeUp(velocity: .slow) } }
         see(b, 2, file: file, line: line)
@@ -134,6 +136,19 @@ import XCTest
     func bring(_ e: XCUIElement, down: Bool = true, file: StaticString = #filePath, line: UInt = #line) {
         for _ in 0..<8 where !(e.exists && e.isHittable) { down ? app.swipeUp(velocity: .slow) : app.swipeDown(velocity: .slow) }
         see(e, file: file, line: line)
+    }
+
+    /// Opens a link like a message or a web page does, while the app is running.
+    func follow(_ link: URL) {
+        XCUIDevice.shared.system.open(link)
+        let yes = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Open"].firstMatch
+        if yes.waitForExistence(timeout: 5) { yes.tap() }
+    }
+
+    /// The phone itself may offer to save a password when its field goes away.
+    func doNotSaveThePassword() {
+        let no = app.buttons["Not Now"].firstMatch
+        if no.waitForExistence(timeout: 4) { no.tap() }
     }
 
     func text(_ part: String) -> XCUIElement {
@@ -210,6 +225,14 @@ import XCTest
 
     /// Only there while the frame answers at home.
     var keepFullSize: XCUIElement { app.switches["keepFullSize"].firstMatch }
+
+    /// What was on the phone when a test failed.
+    override func record(_ issue: XCTIssue) {
+        var issue = issue
+        issue.add(XCTAttachment(screenshot: XCUIScreen.main.screenshot()))
+        issue.add(XCTAttachment(string: app.debugDescription))
+        super.record(issue)
+    }
 
     func picture(_ name: String, of other: XCUIApplication? = nil) {
         let a = XCTAttachment(screenshot: (other ?? app).screenshot())

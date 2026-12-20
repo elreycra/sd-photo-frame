@@ -25,7 +25,7 @@ final class AwayTests: PhoneTest {
         press("Connect")
         see(text("The password has at least 16 characters"))
         password.tap()
-        password.typeText(" but long enough")
+        password.typeText("this is not the one") // a field with a password empties itself first
         press("Connect")
         see(text("The mailbox says that this is not its password"))
         picture("mailbox form")
@@ -33,9 +33,10 @@ final class AwayTests: PhoneTest {
         let open = app.textFields["Password of the mailbox"]
         see(open)
         open.tap()
-        open.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 24) + Self.password)
+        open.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 30) + Self.password)
         press("Connect")
         see(text("Sending from away is on"), 30)
+        doNotSaveThePassword()
         see(text("Last checked"))
         picture("mailbox on")
 
@@ -65,6 +66,21 @@ final class AwayTests: PhoneTest {
         see(text("There is a new invite"), 30)
         let second = try await invite()
         XCTAssertNotEqual(second, first)
+
+        // Somebody changed the password of the mailbox.
+        try await mailboxTrouble(["password": "another one for the test"])
+        try await collect()
+        see(text("The mailbox did not accept the frame"), 20)
+        XCTAssertEqual(app.textFields["Address of the mailbox"].value as? String, mailbox.absoluteString)
+        try await mailboxTrouble(["password": Self.password])
+        let again = app.secureTextFields["Password of the mailbox"]
+        again.tap()
+        again.typeText(Self.password)
+        press("Connect")
+        see(text("Sending from away is on"), 30)
+        doNotSaveThePassword()
+        let third = try await invite()
+        XCTAssertEqual(third, second, "invites stay good")
 
         press("Turn off")
         app.alerts.buttons["Turn off"].tap()
@@ -180,31 +196,42 @@ final class AwayTests: PhoneTest {
         let link = URL(string: "photoframe://join#u=\(host)&" + invite[invite.index(after: mark)...])!
         start()
         see(app.buttons["Look for my frame"])
-        app.open(link)
+        follow(link)
         see(text("Send photos to this frame?"), 20)
         press("No")
         see(app.buttons["Look for my frame"])
-        app.open(URL(string: "photoframe://join#b=broken")!)
+        follow(URL(string: "photoframe://join#b=broken")!)
         see(text("That is not a complete invite"), 20)
         press("Cancel")
-        app.open(link)
+        follow(link)
         press("Yes, connect")
         skipThePhotosOfAnInvitedPhone()
 
         // Another frame: not without asking, and not while photos wait for this one.
         let other = URL(string: link.absoluteString.replacingOccurrences(of: "&b=", with: "&b=A"))!
-        app.open(other)
+        follow(other)
         see(text("Send to the other frame instead?"), 20)
         press("Keep this one")
         try await mailboxTrouble(["offline": true])
         pick([0])
         press("Send")
         see(text("Waiting for the internet"), 30)
-        app.open(other)
+        follow(other)
         see(text("1 photo is still waiting for the frame. Send them or take them off the list first."), 20)
         press("OK")
         try await mailboxTrouble(["offline": false])
         see(text("On its way"), 45)
+        press("Done")
+
+        // Later this phone is at the frame, and joins it with the digits. Then it can do both.
+        press("About the frame")
+        press("Join at home")
+        press("Look for my frame")
+        typeAddress()
+        digits(Self.code)
+        leaveItTurned()
+        press("Done")
+        see(text("free on the card"), 15)
     }
 
     private func skipThePhotosOfAnInvitedPhone() {

@@ -6,6 +6,9 @@ enum Trial {
     static let fresh = has("-fresh")
     /// `-findNothing`: do not look for frames, so a test never meets someone else's fake frame.
     static let findNothing = has("-findNothing")
+    /// `-restless`: the frame is asked five times a second, and every answer counts as news. The
+    /// phone's photo picker must cope with screens that are drawn again all the time.
+    static let restless = has("-restless")
     /// `-scanned <text> <text>…` at the end: what the camera reads, because a simulator has none.
     static let scanned: [String]? = {
         #if DEBUG

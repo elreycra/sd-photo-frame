@@ -54,9 +54,10 @@ final class SendingTests: PhoneTest {
         see(text("Your frame is ready"))
     }
 
-    /// The picker closes every time, and never brings back what was chosen before.
+    /// The picker closes every time, and never brings back what was chosen before. Also when
+    /// the screens behind it are drawn again all the time.
     func testPickingAgainAndAgain() async throws {
-        start()
+        start(["-restless"])
         join()
         pick([0, 1])
         for total in 3...4 {
