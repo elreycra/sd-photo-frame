@@ -60,7 +60,7 @@ out  = con * (grey + sat * (in - grey)) + 0.5 * (1 - con) + 0.25 b
 
 ## The drawing of the frame
 
-The look is in [frame-look.json](frame-look.json) and nowhere else in `shared/`. **It will change**: the frame is going to be printed, and the owner still has to choose how it looks. The border may become even, narrow or disappear. The picture, its shape and the placing rule do not change with it.
+The look is in [frame-look.json](frame-look.json) and nowhere else in `shared/`. It shows the **Classic** frame that the owner chose. **It can still change**, because the frame has not been printed yet and other styles may follow. The picture, its shape and the placing rule do not change with it.
 
 How to draw any look:
 
@@ -73,7 +73,8 @@ Each app keeps its copy in **one** file, sizes and colours together, with a test
 
 | Part today | Size | Source |
 |---|---|---|
-| `frame` | 284 x 233 | Placeholder |
-| `mat` | 241.3 x 190.3 | Placeholder, from the earlier plan with a store-bought frame |
+| `rail` | 282.58 x 201.36 | The window and an even border of 34, from [looks-waveshare](../../enclosure/looks-waveshare/README.md) |
+| `inner slope` | 264.58 x 183.36 | Starts 9 from the outside, in `looks.py`. Darker, because it faces inwards |
+| `liner` | 242.58 x 161.36 | Starts 20 from the outside, in `looks.py` |
 | `window` | 214.58 x 133.36 | `enclosure/params.py`. It hides 1 mm, about 6 pixels, of the picture per side |
 | `picture` | 216.58 x 135.36 | The lit area of the screen, section 6 of the interfaces |

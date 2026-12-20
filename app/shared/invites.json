@@ -1,0 +1,373 @@
+{
+ "about": "What people may type, scan or open to use a mailbox. Rules in sending-from-away.md. Both apps are tested against this list. The keys and tokens are made up. debugOnly: good in a debug build, refused in a normal one.",
+ "addresses": {
+  "good": [
+   {
+    "typed": "https://photo-mailbox.ana.workers.dev",
+    "url": "https://photo-mailbox.ana.workers.dev"
+   },
+   {
+    "typed": "https://photo-mailbox.ana.workers.dev/",
+    "url": "https://photo-mailbox.ana.workers.dev"
+   },
+   {
+    "typed": "  photo-mailbox.ana.workers.dev \n",
+    "url": "https://photo-mailbox.ana.workers.dev"
+   },
+   {
+    "typed": "HTTPS://Photo-Mailbox.Ana.Workers.Dev",
+    "url": "https://photo-mailbox.ana.workers.dev"
+   },
+   {
+    "typed": "https://mail.example.com:8443/",
+    "url": "https://mail.example.com:8443"
+   },
+   {
+    "typed": "https://mail.example.com:443",
+    "url": "https://mail.example.com"
+   },
+   {
+    "typed": "http://127.0.0.1:8090",
+    "url": "http://127.0.0.1:8090",
+    "debugOnly": true
+   },
+   {
+    "typed": "http://10.0.2.2:8090/",
+    "url": "http://10.0.2.2:8090",
+    "debugOnly": true
+   }
+  ],
+  "bad": [
+   {
+    "typed": "",
+    "why": "empty"
+   },
+   {
+    "typed": "http://photo-mailbox.ana.workers.dev",
+    "why": "not https"
+   },
+   {
+    "typed": "photo-mailbox",
+    "why": "no dot in the name"
+   },
+   {
+    "typed": "https://photo-mailbox.ana.workers.dev/box",
+    "why": "it has a path"
+   },
+   {
+    "typed": "https://photo-mailbox.ana.workers.dev/?a=1",
+    "why": "it has a question part"
+   },
+   {
+    "typed": "https://photo-mailbox.ana.workers.dev/#b=Zk3vQ0m8T1xY7bNcR4uWpA&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "why": "that is an invite, not the address"
+   },
+   {
+    "typed": "https://me:secret@photo-mailbox.ana.workers.dev",
+    "why": "a name and password do not belong here"
+   },
+   {
+    "typed": "https://photo mailbox.example.com",
+    "why": "a space in the middle"
+   },
+   {
+    "typed": "https://-mail.example.com",
+    "why": "a part of a name cannot start with a dash"
+   },
+   {
+    "typed": "https://mail..example.com",
+    "why": "an empty part in the name"
+   },
+   {
+    "typed": "https://mail.example.com:0",
+    "why": "not a real port"
+   },
+   {
+    "typed": "https://mail.example.com:99999",
+    "why": "not a real port"
+   },
+   {
+    "typed": "ftp://mail.example.com",
+    "why": "not https"
+   },
+   {
+    "typed": "http://127.0.0.1.example.com",
+    "why": "only looks like the fake mailbox"
+   },
+   {
+    "typed": "http://192.168.1.20:8090",
+    "why": "plain http, also in a debug build"
+   }
+  ]
+ },
+ "passwords": {
+  "good": [
+   {
+    "typed": "correct horse battery staple",
+    "password": "correct horse battery staple"
+   },
+   {
+    "typed": " 1234567890abcdef\n",
+    "password": "1234567890abcdef"
+   },
+   {
+    "typed": "a!\"#$%&'()*+,-./:;<=>?@[]^_`{|}~",
+    "password": "a!\"#$%&'()*+,-./:;<=>?@[]^_`{|}~"
+   }
+  ],
+  "bad": [
+   {
+    "typed": "",
+    "why": "empty"
+   },
+   {
+    "typed": "1234567890abcde",
+    "why": "15 characters"
+   },
+   {
+    "typed": "  1234567890abcd  ",
+    "why": "14 characters without the spaces around it"
+   },
+   {
+    "typed": "contraseña-muy-larga",
+    "why": "a letter with a sign on it cannot travel in a header"
+   },
+   {
+    "typed": "1234567890\tabcdef",
+    "why": "a tab in the middle"
+   },
+   {
+    "typed": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "why": "over 200 characters"
+   }
+  ]
+ },
+ "invites": {
+  "good": [
+   {
+    "link": "https://photo-mailbox.ana.workers.dev/#b=Zk3vQ0m8T1xY7bNcR4uWpA&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8&d=1280x800",
+    "mailbox": "https://photo-mailbox.ana.workers.dev",
+    "box": "Zk3vQ0m8T1xY7bNcR4uWpA",
+    "token": "q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ",
+    "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "hangs": "landscape"
+   },
+   {
+    "link": "https://photo-mailbox.ana.workers.dev/#b=Zk3vQ0m8T1xY7bNcR4uWpA&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8&d=800x1280",
+    "mailbox": "https://photo-mailbox.ana.workers.dev",
+    "box": "Zk3vQ0m8T1xY7bNcR4uWpA",
+    "token": "q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ",
+    "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "hangs": "portrait"
+   },
+   {
+    "link": "https://photo-mailbox.ana.workers.dev#b=Zk3vQ0m8T1xY7bNcR4uWpA&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8&d=1280x800",
+    "mailbox": "https://photo-mailbox.ana.workers.dev",
+    "box": "Zk3vQ0m8T1xY7bNcR4uWpA",
+    "token": "q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ",
+    "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "hangs": "landscape"
+   },
+   {
+    "link": "HTTPS://Photo-Mailbox.Ana.Workers.Dev/#b=Zk3vQ0m8T1xY7bNcR4uWpA&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8&d=1280x800",
+    "mailbox": "https://photo-mailbox.ana.workers.dev",
+    "box": "Zk3vQ0m8T1xY7bNcR4uWpA",
+    "token": "q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ",
+    "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "hangs": "landscape"
+   },
+   {
+    "link": "https://photo-mailbox.ana.workers.dev/#d=800x1280&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&b=Zk3vQ0m8T1xY7bNcR4uWpA",
+    "mailbox": "https://photo-mailbox.ana.workers.dev",
+    "box": "Zk3vQ0m8T1xY7bNcR4uWpA",
+    "token": "q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ",
+    "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "hangs": "portrait"
+   },
+   {
+    "link": "https://photo-mailbox.ana.workers.dev/#b=Zk3vQ0m8T1xY7bNcR4uWpA&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "mailbox": "https://photo-mailbox.ana.workers.dev",
+    "box": "Zk3vQ0m8T1xY7bNcR4uWpA",
+    "token": "q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ",
+    "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "hangs": "landscape"
+   },
+   {
+    "link": "https://photo-mailbox.ana.workers.dev/#b=Zk3vQ0m8T1xY7bNcR4uWpA&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8&d=big",
+    "mailbox": "https://photo-mailbox.ana.workers.dev",
+    "box": "Zk3vQ0m8T1xY7bNcR4uWpA",
+    "token": "q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ",
+    "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "hangs": "landscape"
+   },
+   {
+    "link": "https://photo-mailbox.ana.workers.dev/#b=Zk3vQ0m8T1xY7bNcR4uWpA&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8&d=1280x800&n=later",
+    "mailbox": "https://photo-mailbox.ana.workers.dev",
+    "box": "Zk3vQ0m8T1xY7bNcR4uWpA",
+    "token": "q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ",
+    "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "hangs": "landscape"
+   },
+   {
+    "link": "  https://photo-mailbox.ana.workers.dev/#b=Zk3vQ0m8T1xY7bNcR4uWpA&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8&d=1280x800\n",
+    "mailbox": "https://photo-mailbox.ana.workers.dev",
+    "box": "Zk3vQ0m8T1xY7bNcR4uWpA",
+    "token": "q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ",
+    "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "hangs": "landscape"
+   },
+   {
+    "link": "https://photo-mailbox.ana.workers.dev/#b=Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8&d=1280x800",
+    "mailbox": "https://photo-mailbox.ana.workers.dev",
+    "box": "Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-",
+    "token": "q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ",
+    "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "hangs": "landscape"
+   },
+   {
+    "link": "https://mail.example.com:8443/#b=Zk3vQ0m8T1xY7bNcR4uWpA&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8&d=1280x800",
+    "mailbox": "https://mail.example.com:8443",
+    "box": "Zk3vQ0m8T1xY7bNcR4uWpA",
+    "token": "q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ",
+    "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "hangs": "landscape"
+   },
+   {
+    "link": "photoframe://join#u=photo-mailbox.ana.workers.dev&b=Zk3vQ0m8T1xY7bNcR4uWpA&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8&d=1280x800",
+    "mailbox": "https://photo-mailbox.ana.workers.dev",
+    "box": "Zk3vQ0m8T1xY7bNcR4uWpA",
+    "token": "q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ",
+    "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "hangs": "landscape"
+   },
+   {
+    "link": "photoframe://join/#u=photo-mailbox.ana.workers.dev&b=Zk3vQ0m8T1xY7bNcR4uWpA&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8&d=800x1280",
+    "mailbox": "https://photo-mailbox.ana.workers.dev",
+    "box": "Zk3vQ0m8T1xY7bNcR4uWpA",
+    "token": "q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ",
+    "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "hangs": "portrait"
+   },
+   {
+    "link": "photoframe://join#u=mail.example.com%3A8443&b=Zk3vQ0m8T1xY7bNcR4uWpA&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8&d=1280x800",
+    "mailbox": "https://mail.example.com:8443",
+    "box": "Zk3vQ0m8T1xY7bNcR4uWpA",
+    "token": "q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ",
+    "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "hangs": "landscape"
+   },
+   {
+    "link": "http://10.0.2.2:8090/#b=Zk3vQ0m8T1xY7bNcR4uWpA&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8&d=1280x800",
+    "mailbox": "http://10.0.2.2:8090",
+    "box": "Zk3vQ0m8T1xY7bNcR4uWpA",
+    "token": "q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ",
+    "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "hangs": "landscape",
+    "debugOnly": true
+   },
+   {
+    "link": "photoframe://join#u=http%3A%2F%2F127.0.0.1%3A8090&b=Zk3vQ0m8T1xY7bNcR4uWpA&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8&d=1280x800",
+    "mailbox": "http://127.0.0.1:8090",
+    "box": "Zk3vQ0m8T1xY7bNcR4uWpA",
+    "token": "q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ",
+    "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "hangs": "landscape",
+    "debugOnly": true
+   }
+  ],
+  "bad": [
+   {
+    "link": "",
+    "why": "empty"
+   },
+   {
+    "link": "https://photo-mailbox.ana.workers.dev/",
+    "why": "nothing after the #"
+   },
+   {
+    "link": "http://photo-mailbox.ana.workers.dev/#b=Zk3vQ0m8T1xY7bNcR4uWpA&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8&d=1280x800",
+    "why": "not https"
+   },
+   {
+    "link": "https://photo-mailbox.ana.workers.dev/other#b=Zk3vQ0m8T1xY7bNcR4uWpA&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8&d=1280x800",
+    "why": "another page"
+   },
+   {
+    "link": "https://photo-mailbox.ana.workers.dev/?b=Zk3vQ0m8T1xY7bNcR4uWpA&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8&d=1280x800",
+    "why": "the key must come after the #, so that it is never sent"
+   },
+   {
+    "link": "https://me:secret@photo-mailbox.ana.workers.dev/#b=Zk3vQ0m8T1xY7bNcR4uWpA&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "why": "a name and password do not belong here"
+   },
+   {
+    "link": "https://photo-mailbox.ana.workers.dev/#t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8&d=1280x800",
+    "why": "no box"
+   },
+   {
+    "link": "https://photo-mailbox.ana.workers.dev/#b=Zk3vQ0m8T1xY7bNcR4uWpA&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8&d=1280x800",
+    "why": "no token"
+   },
+   {
+    "link": "https://photo-mailbox.ana.workers.dev/#b=Zk3vQ0m8T1xY7bNcR4uWpA&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&d=1280x800",
+    "why": "no key"
+   },
+   {
+    "link": "https://photo-mailbox.ana.workers.dev/#b=Zk3vQ0m8T1xY7bNcR4uWpA&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh&d=1280x800",
+    "why": "the key is cut off"
+   },
+   {
+    "link": "https://photo-mailbox.ana.workers.dev/#b=Zk3vQ0m8T1xY7bNcR4uWpA&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8A&d=1280x800",
+    "why": "the key is too long"
+   },
+   {
+    "link": "https://photo-mailbox.ana.workers.dev/#b=Zk3vQ0m8T1xY7bNcR4uWpA&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh=&d=1280x800",
+    "why": "not base64url without ="
+   },
+   {
+    "link": "https://photo-mailbox.ana.workers.dev/#b=Zk3vQ0m8T1xY7bNcR4uWp&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "why": "the box is too short"
+   },
+   {
+    "link": "https://photo-mailbox.ana.workers.dev/#b=Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_9Ab-_&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "why": "the box is too long"
+   },
+   {
+    "link": "https://photo-mailbox.ana.workers.dev/#b=..%2F..%2Fother-box-name-x&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "why": "signs that could lead to another address"
+   },
+   {
+    "link": "https://photo-mailbox.ana.workers.dev/#b=Zk3vQ0m8T1xY7bNcR4uWpA&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8&b=ApWu4RcNb7Yx1T8m0Qv3kZ",
+    "why": "the box appears twice"
+   },
+   {
+    "link": "photoframe://join#b=Zk3vQ0m8T1xY7bNcR4uWpA&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8&d=1280x800",
+    "why": "it does not say which mailbox"
+   },
+   {
+    "link": "photoframe://join#u=&b=Zk3vQ0m8T1xY7bNcR4uWpA&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "why": "it does not say which mailbox"
+   },
+   {
+    "link": "photoframe://join#u=mail.example.com%2Fbox&b=Zk3vQ0m8T1xY7bNcR4uWpA&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "why": "a path in the address"
+   },
+   {
+    "link": "photoframe://join#u=mail.example.com%40example.org&b=Zk3vQ0m8T1xY7bNcR4uWpA&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "why": "the real host is example.org"
+   },
+   {
+    "link": "photoframe://other#u=photo-mailbox.ana.workers.dev&b=Zk3vQ0m8T1xY7bNcR4uWpA&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "why": "another kind of link"
+   },
+   {
+    "link": "photoframe://join#u=http%3A%2F%2Fmail.example.com&b=Zk3vQ0m8T1xY7bNcR4uWpA&t=q7Xb2LmN9sKdE4vRtY6uIoP1aSdF3gHjZxC8vBnM0wQ&k=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "why": "not https, also in a debug build"
+   },
+   {
+    "link": "http://photoframe.local/#c=123456",
+    "why": "that is the code on the frame. The scanner takes it, but not as an invite"
+   }
+  ]
+ }
+}

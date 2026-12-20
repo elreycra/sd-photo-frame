@@ -1,6 +1,6 @@
-# Fake frame
+# Fake frame and fake mailbox
 
-A stand-in for the photo frame that runs on a computer, so the apps can be tried without hardware. It follows sections 1 to 3 of the [interfaces](../../docs/interfaces.md) and the exact fields in [home-api.md](../../docs/home-api.md). Needs only Python 3.9 or later.
+Stand-ins for the photo frame and the owner's mailbox that run on a computer, so the apps can be tried without hardware and without an account anywhere. They follow the [interfaces](../../docs/interfaces.md) and the exact fields in [home-api.md](../../docs/home-api.md). Needs only Python 3.9 or later.
 
 ```bash
 python3 fake_frame.py
@@ -16,20 +16,64 @@ It prints the 6 digits for joining. <http://127.0.0.1:8080/fake> shows the digit
 
 Photos land in `card/`, laid out like the real SD card. Copy photos or folders into it, then restart, to try a card that was filled on a computer. **Deleting a photo in the app deletes it there too**, so the fake frame refuses to start on a folder that already has files of its own.
 
+## Sending from away
+
+```bash
+python3 fake_frame.py --mailbox
+```
+
+This also starts a fake mailbox on port 8090 and prints its address and password. Type both into the app, under *Sending from away* on the Frame screen. Then press *Frame off* on the fake frame's page: the app is now "away", and photos go to the mailbox. Press *Frame on*, and the frame collects them within 5 seconds.
+
+<http://127.0.0.1:8090/fake> shows what is waiting and causes trouble: no internet, a full box, a dropped item, a lost answer, a hotel Wi-Fi that wants a login, 31 days later.
+
+- The fake mailbox speaks plain HTTP. Only debug builds of the apps accept that, and only for `127.0.0.1` and `10.0.2.2`. So a real phone cannot use it. Use a real mailbox there.
+- The fake frame also works with a real mailbox. Type its `https://` address into the app instead.
+- It forgets everything when it stops. Then set it up again in the app with the same address, and old invites work again.
+
 ## For automatic tests
 
-`--port 0 --no-announce --code 123456 --card <new folder>` picks a free port. The first line it prints is `Fake frame ready at http://127.0.0.1:<port>`.
+`--port 0 --no-announce --code 123456 --card <new folder>` picks a free port. The first line it prints is `Fake frame ready at http://127.0.0.1:<port>`. With `--mailbox 0 --mailbox-password "<16 characters or more>"` there is also a line `Fake mailbox ready at http://127.0.0.1:<port>, …`. `--check-every 0.5` makes the frame look into the mailbox twice a second.
 
-| Call | Does |
+| Call to the frame | Does |
 |---|---|
-| `GET /fake/state` | `hangs`, the digits, the link in the code to scan, the photos, the log, the trouble that is switched on |
+| `GET /fake/state` | `hangs`, the digits, the link in the code to scan, `mailbox` with the invite, the photos, the log, the trouble that is switched on |
 | `POST /fake/set` | Any of `{"offline":true, "bytesPerSecond":300000, "dropNext":1, "loseAnswer":1, "freeBytes":1000, "cardState":"missing", "forgetPhones":true}`. `"freeBytes":null` goes back to normal |
 | `POST /fake/button` | Presses the button on the frame |
+| `POST /fake/check` | Looks into the mailbox now. Answers when it is done: `{"collected":1,"state":"ok"}` |
 
-## Different from a real frame
+| Call to the mailbox | Does |
+|---|---|
+| `GET /fake/state` | Number of boxes, items waiting, the log, the trouble that is switched on |
+| `POST /fake/set` | Any of `{"offline":true, "bytesPerSecond":300000, "dropNext":1, "loseAnswer":1, "full":true, "wifiLogin":true, "days":31, "forgetBoxes":true, "password":"another one, 16 or more"}` |
 
-- It refuses every picture that breaks section 2, and says why. A real frame copes with more. `--lenient` only complains.
+**A test should fail when a log has a line with `PROBLEM`.** The fakes write it when an app makes a mistake that a real frame or mailbox would not notice: a picture that breaks section 2, an item that is not sealed, an IV that was used twice, a key in an address.
+
+## Different from the real ones
+
+- The frame refuses every picture that breaks section 2, and says why. A real one copes with more. `--lenient` only complains.
 - It does not know how much memory or time a real frame needs.
-- It has never been compared with the real firmware, because that does not exist yet.
+- It looks into the mailbox every 5 seconds, not once a minute.
+- The mailbox keeps everything in memory, and refuses what is not sealed. A real one takes any bytes.
+- Neither has been compared with the real firmware or the real mailbox yet.
+
+## Parts
+
+| File | What |
+|---|---|
+| `fake_frame.py` | The frame and its page |
+| `collect.py` | The frame's side of the mailbox |
+| `fake_mailbox.py` | The mailbox and its page. Also starts on its own |
+| `seal.py` | Section 5, the encryption. Tested with all 32 [shared examples](../../docs/test-vectors/README.md) |
+| `qr.py` | Draws the code to scan |
+| `web.py` | What both servers share |
 
 Tests: `python3 -m unittest` in this folder.
+
+## Code from others
+
+None. Everything here is ours and uses only what comes with Python. Two packages are used **if they happen to be installed**, and nothing is missing without them:
+
+| Package | For | Licence |
+|---|---|---|
+| [Pillow](https://github.com/python-pillow/Pillow) | Small pictures | MIT-CMU |
+| [cryptography](https://github.com/pyca/cryptography) | Faster opening of items | Apache 2.0 or BSD 3-Clause |

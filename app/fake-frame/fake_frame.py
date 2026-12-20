@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """A stand-in for the photo frame, so the apps can be tried without hardware.
 
-It follows sections 1 to 3 of docs/interfaces.md and docs/home-api.md. It is
+It follows docs/interfaces.md and docs/home-api.md. It is
 stricter than the real frame on purpose: a picture that breaks section 2 is refused,
 so mistakes in an app show up here. Only Python 3.9 or later is needed.
 
     python3 fake_frame.py            for an iPhone simulator or Android emulator here
     python3 fake_frame.py --lan      also for real phones on the same Wi-Fi
+    python3 fake_frame.py --mailbox  with a fake mailbox, to send from away
 
 Open http://127.0.0.1:8080/fake to see the screen and to cause trouble.
 """
@@ -31,10 +32,13 @@ import tempfile
 import threading
 import time
 from datetime import datetime, timezone
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, unquote, urlsplit
+from urllib.parse import unquote
 
+import collect
+import fake_mailbox
 import qr
+import web
+from web import ApiError
 
 try:
     import zoneinfo
@@ -53,12 +57,6 @@ START_SETTINGS = {
     "schedule": {"enabled": False, "on": "07:00", "off": "22:00"},
     "timeZone": "UTC", "brightness": 80,
 }
-
-
-class ApiError(Exception):
-    def __init__(self, status, code, message, **more):
-        super().__init__(message)
-        self.status, self.body = status, {"error": {"code": code, "message": message, **more}}
 
 
 def now():
@@ -185,6 +183,7 @@ class Frame:
         self.address = "photoframe.local"
         self.thumbs = {}
         self.log = []
+        self.away = collect.Collector(saved.get("mailbox"), self.keep, self.save_memory, lambda text: self.note(text))
         self.trouble = {"offline": False, "bytesPerSecond": 0, "dropNext": 0, "loseAnswer": 0, "freeBytes": None}
         for leftover in (self.card / ".frame/tmp").iterdir():
             leftover.unlink()
@@ -204,7 +203,11 @@ class Frame:
         return hashlib.sha256(token.encode()).hexdigest()
 
     def save_memory(self):
-        self.memory.write_text(json.dumps({"id": self.id, "tokens": sorted(self.tokens), "settings": self.settings}, indent=1))
+        with self.lock:
+            text = json.dumps({"id": self.id, "tokens": sorted(self.tokens), "settings": self.settings, "mailbox": self.away.box}, indent=1)
+            self.memory.touch()
+            self.memory.chmod(0o600)     # it holds the mailbox password
+            self.memory.write_text(text)
 
     def note(self, text):
         self.log = (self.log + [f"{datetime.now():%H:%M:%S}  {text}"])[-200:]
@@ -289,6 +292,20 @@ class Frame:
             self.note(f"Saved {p['width']}x{p['height']}, {p['bytes'] / 1e6:.2f} MB, from {p['sender'] or 'someone'}")
             return 201, {"id": pid, "duplicate": False}
 
+    def keep(self, data, meta):
+        """A photo from the mailbox."""
+        self.need_card()
+        if len(data) > self.free():
+            raise ApiError(507, "card_full", "not enough space on the card")
+        handle, name = tempfile.mkstemp(dir=self.card / ".frame/tmp", suffix=".jpg")
+        tmp = pathlib.Path(name)
+        try:
+            with os.fdopen(handle, "wb") as out:
+                out.write(data)
+            self.add(tmp, data, meta)
+        finally:
+            tmp.unlink(missing_ok=True)
+
     def delete(self, pid):
         with self.lock:
             self.need_card()
@@ -330,7 +347,7 @@ class Frame:
                 "id": self.id, "name": self.settings["name"], "version": "0.1.0-fake",
                 "card": {"state": self.card_state, "totalBytes": self.card_bytes if ok else 0,
                          "freeBytes": self.free() if ok else 0, "photos": len(self.photos) if ok else 0},
-                "wifi": {"ssid": "Fake Wi-Fi", "rssi": -52}, "mailbox": {"state": "off"},
+                "wifi": {"ssid": "Fake Wi-Fi", "rssi": -52}, "mailbox": {"state": self.away.state},
                 "skipped": [{"why": w, "count": n} for w, n in sorted(counts.items())] if ok else [],
                 "display": {"width": 1280, "height": 800, "hangs": self.settings["hangs"]},
             }
@@ -369,6 +386,7 @@ class Frame:
             return self.settings
 
     def reset_invite(self):
+        self.away.new_invite()      # raises if the mailbox does not take it. Then nothing changes
         with self.lock:
             token = secrets.token_urlsafe(32)
             self.tokens = {self.hash_token(token)}
@@ -399,46 +417,22 @@ class Frame:
 
 # --- HTTP -----------------------------------------------------------------------
 
-class Handler(BaseHTTPRequestHandler):
-    protocol_version = "HTTP/1.1"
+class Handler(web.Handler):
     server_version = "PhotoFrame/fake"
-    sys_version = ""
-    timeout = 60
+    most_body = 2 * MAX_BYTES
 
     @property
     def frame(self):
         return self.server.frame
 
-    def log_message(self, *args):
-        pass
-
-    def do_GET(self): self.run("GET")
-    def do_POST(self): self.run("POST")
-    def do_PUT(self): self.run("PUT")
-    def do_DELETE(self): self.run("DELETE")
-
-    def run(self, method):
-        self.left = 0
-        url = urlsplit(self.path)
-        path, query = url.path, parse_qs(url.query)
-        try:
-            if self.frame.trouble["offline"] and not path.startswith("/fake"):
-                return self.hang_up()
-            size = self.headers.get("Content-Length", "0")
-            if not size.isdigit():
-                raise ApiError(400, "bad_request", "bad Content-Length")
-            self.left = int(size)
-            self.route(method, path, query)
-        except ApiError as e:
-            self.skip_body()
-            self.send_json(e.status, e.body)
-        except (BrokenPipeError, ConnectionResetError, socket.timeout):
-            self.close_connection = True
+    @property
+    def trouble(self):
+        return self.server.frame.trouble
 
     def route(self, method, path, query):
         f = self.frame
         if path == "/" and method == "GET":
-            return self.send(200, "text/html; charset=utf-8", b"<!doctype html><title>Photo frame</title><h1>Photo frame</h1><p>Use the Photo Frame app to send photos here.")
+            return self.send_page("<!doctype html><title>Photo frame</title><h1>Photo frame</h1><p>Use the SD Photo Frame app to send photos here.")
         if path.startswith("/fake"):
             return self.fake(method, path, query)
         if not path.startswith("/api/v1/"):
@@ -446,8 +440,7 @@ class Handler(BaseHTTPRequestHandler):
         call = path[len("/api/v1/"):]
         if (method, call) == ("POST", "pair"):
             return self.send_json(200, f.pair(self.read_json()))
-        token = self.headers.get("Authorization", "")
-        if not token.startswith("Bearer ") or f.hash_token(token[7:]) not in f.tokens:
+        if f.hash_token(self.bearer()) not in f.tokens:
             raise ApiError(401, "bad_token", "join the frame first")
         if (method, call) == ("GET", "status"):
             return self.send_json(200, f.status())
@@ -459,6 +452,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(200, f.settings)
         if (method, call) == ("PUT", "settings"):
             return self.send_json(200, f.change_settings(self.read_json()))
+        if call == "mailbox" and method in ("GET", "PUT", "DELETE"):
+            if method == "PUT":
+                f.away.set_up(self.read_json())
+            if method == "DELETE":
+                f.away.turn_off()
+                return self.send(204, None, b"")
+            return self.send_json(200, f.away.describe(f.settings["hangs"]))
         if (method, call) == ("POST", "invite/reset"):
             return self.send_json(200, f.reset_invite())
         if (method, call) == ("POST", "card/format"):
@@ -519,32 +519,17 @@ class Handler(BaseHTTPRequestHandler):
         if size > f.free():
             raise ApiError(507, "card_full", "not enough space on the card")
         meta = self.read_meta()
-        with f.lock:
-            drop, lose = f.trouble["dropNext"] > 0, f.trouble["loseAnswer"] > 0
-            f.trouble["dropNext"] -= drop
-            if not drop:
-                f.trouble["loseAnswer"] -= lose
         handle, name = tempfile.mkstemp(dir=f.card / ".frame/tmp", suffix=".jpg")
         tmp = pathlib.Path(name)
         try:
             with os.fdopen(handle, "wb") as out:
-                while self.left:
-                    part = self.read_some(16384)
-                    if not part:
-                        f.note("The connection was lost in the middle of a photo")
-                        self.close_connection = True
-                        return
-                    out.write(part)
-                    if drop and self.left < size / 2:
-                        f.note("Dropped the connection on purpose")
-                        return self.hang_up()
-                    rate = f.trouble["bytesPerSecond"]
-                    if rate:
-                        time.sleep(len(part) / rate)
+                if not self.receive_body(out.write, f.note):
+                    return
             status, answer = f.add(tmp, tmp.read_bytes(), meta)
         finally:
             tmp.unlink(missing_ok=True)
-        if lose and not drop:
+        if f.trouble["loseAnswer"] > 0:
+            f.trouble["loseAnswer"] -= 1
             f.note("Saved it, but lost the answer on purpose")
             return self.hang_up()
         self.send_json(status, answer)
@@ -569,18 +554,18 @@ class Handler(BaseHTTPRequestHandler):
 
     def fake(self, method, path, query):
         f = self.frame
-        if not self.client_address[0].startswith("127."):
-            raise ApiError(404, "not_found", "only on the computer itself")
-        if method == "POST" and self.headers.get("Origin", "").split("//")[-1] not in ("", self.headers.get("Host", "")):
-            raise ApiError(403, "bad_request", "only from this page")
+        self.only_here(method)
         if (method, path) == ("GET", "/fake"):
-            return self.send(200, "text/html; charset=utf-8", fake_page(f).encode())
+            return self.send_page(fake_page(f))
         if (method, path) == ("GET", "/fake/state"):
             with f.lock:
                 return self.send_json(200, {"code": f.code, "link": f.link(), "hangs": f.settings["hangs"], "trouble": f.trouble, "cardState": f.card_state, "log": f.log,
+                                            "mailbox": f.away.describe(f.settings["hangs"]),
                                             "photos": [p["id"] for p in f.ordered()]})
         if (method, path) == ("GET", "/fake/photo"):
             return self.send_photo(query.get("id", [""])[0], False)
+        if (method, path) == ("POST", "/fake/check"):
+            return self.send_json(200, {"collected": f.away.check(), "state": f.away.state})
         if (method, path) == ("POST", "/fake/button"):
             return self.send_json(200, {"erased": f.press_button()})
         if (method, path) == ("POST", "/fake/set"):
@@ -601,51 +586,6 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(200, {"trouble": f.trouble, "cardState": f.card_state})
         raise ApiError(404, "not_found", "no such page")
 
-    # --- small helpers ---
-
-    def read_some(self, n):
-        part = self.rfile.read(min(n, self.left))
-        self.left -= len(part)
-        return part
-
-    def read_json(self):
-        if self.left > 65536:
-            raise ApiError(413, "too_large", "too much JSON")
-        try:
-            return json.loads(self.read_some(self.left) or b"{}")
-        except ValueError:
-            raise ApiError(400, "bad_request", "that is not JSON")
-
-    def skip_body(self):
-        """Reads what is left, so the phone gets the answer and not a broken connection."""
-        if self.left > 2 * MAX_BYTES:
-            self.close_connection = True
-            return
-        while self.left and self.read_some(65536):
-            pass
-
-    def hang_up(self):
-        self.close_connection = True
-        try:
-            # Closing with zero wait sends a reset, like a frame that lost power.
-            self.connection.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
-            self.connection.shutdown(socket.SHUT_RDWR)
-        except OSError:
-            pass
-
-    def send_json(self, status, body):
-        self.send(status, "application/json; charset=utf-8", json.dumps(body, ensure_ascii=False).encode())
-
-    def send(self, status, kind, body):
-        self.send_response(status)
-        if kind:
-            self.send_header("Content-Type", kind)
-        if status != 204:
-            self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(body)
-
 
 def fake_page(f):
     tall = f.settings["hangs"] == "portrait"
@@ -663,12 +603,12 @@ def fake_page(f):
 .screen{{width:{w}px;height:{h}px;background:#000;max-width:100%}}img{{width:100%;height:100%;object-fit:contain;display:block}}
 figure{{margin:0 0 24px}}button{{font:inherit;padding:8px 12px;margin:0 6px 8px 0}}b.code{{font-size:40px;letter-spacing:.15em}}pre{{white-space:pre-wrap}}</style>
 <h1>{html.escape(f.settings["name"])}</h1><p>Code to join: <b class=code>{f.code}</b></p><p>{qr.svg(f.link())}<br>{html.escape(f.link())}</p>
-<p>Turned to <b>{f.settings["hangs"]}</b>. Card: {f.card_state}, {len(f.photos)} photos. Now: {html.escape(json.dumps(f.trouble))}</p>
+<p>Turned to <b>{f.settings["hangs"]}</b>. Card: {f.card_state}, {len(f.photos)} photos. Mailbox: {f.away.state}. Now: {html.escape(json.dumps(f.trouble))}</p>
 <h2>Cause trouble</h2><p>
 {button("Frame off", {"offline": True})}{button("Frame on", {"offline": False})}{button("Slow Wi-Fi", {"bytesPerSecond": 300000})}{button("Normal Wi-Fi", {"bytesPerSecond": 0})}
 {button("Drop the next photo", {"dropNext": 1})}{button("Lose the next answer", {"loseAnswer": 1})}{button("Card full", {"freeBytes": 1000})}{button("Card not full", {"freeBytes": None})}
 {button("Pull the card", {"cardState": "missing"})}{button("Put it back", {"cardState": "ok"})}{button("Forget all phones", {"forgetPhones": True})}
-<button onclick='go("/fake/button",{{}})'>Press the button on the frame</button></p>
+<button onclick='go("/fake/button",{{}})'>Press the button on the frame</button><button onclick='go("/fake/check",{{}})'>Look in the mailbox now</button></p>
 <h2>On the screen, newest first</h2>{pictures or "<p>No photos yet."}
 <h2>Log</h2><pre>{html.escape(chr(10).join(reversed(f.log)))}</pre>
 <script>async function go(u,b){{await fetch(u,{{method:"POST",headers:{{"Content-Type":"application/json"}},body:JSON.stringify(b)}});location.reload()}}
@@ -678,16 +618,10 @@ let seen;setInterval(async()=>{{try{{const s=await(await fetch("/fake/state")).t
 
 # --- Start ----------------------------------------------------------------------
 
-class Server(ThreadingHTTPServer):
-    daemon_threads = True
-
+class Server(web.Server):
     def __init__(self, address, frame):
         super().__init__(address, Handler)
         self.frame = frame
-
-    def handle_error(self, request, client_address):
-        if not isinstance(sys.exc_info()[1], (ConnectionError, socket.timeout)):
-            super().handle_error(request, client_address)
 
 
 def lan_address():
@@ -720,6 +654,9 @@ def main():
     a.add_argument("--code", help="use these 6 digits for joining")
     a.add_argument("--lenient", action="store_true", help="accept pictures that break section 2, and only complain")
     a.add_argument("--no-announce", action="store_true", help="do not use mDNS")
+    a.add_argument("--mailbox", nargs="?", type=int, const=8090, metavar="PORT", help="start a fake mailbox as well, on port 8090 or this one. 0 picks a free one")
+    a.add_argument("--mailbox-password", help="its password, at least 16 characters. Without it one is made up")
+    a.add_argument("--check-every", type=float, default=5, help="seconds between two looks into the mailbox. The real frame takes 60")
     o = a.parse_args()
     if o.code and not re.fullmatch(r"\d{6}", o.code):
         a.error("--code needs 6 digits")
@@ -734,6 +671,12 @@ def main():
     print(f"Code to join: {frame.code}. See the screen at http://127.0.0.1:{port}/fake", flush=True)
     if not o.lan:
         print(f"Android emulator: type 10.0.2.2:{port}. For real phones start it with --lan", flush=True)
+    if o.mailbox is not None:
+        password = o.mailbox_password or secrets.token_urlsafe(12)
+        where = fake_mailbox.start(o.mailbox, password).server_address[1]
+        print(f"Fake mailbox ready at http://127.0.0.1:{where}, in an Android emulator http://10.0.2.2:{where}", flush=True)
+        print(f"Its password: {password}. Cause trouble at http://127.0.0.1:{where}/fake", flush=True)
+    threading.Thread(target=frame.away.watch, args=(o.check_every, lambda: frame.trouble["offline"]), daemon=True).start()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     try:
         server.serve_forever()
