@@ -94,7 +94,9 @@ struct pf_frame {
     pthread_mutex_t decode_lock;   /* one photo at a time, they can need a lot of memory */
     pthread_mutex_t mailbox_lock;  /* guards login, and held during every talk with the mailbox */
     atomic_int mailbox_waiting;
+    int old_failures;
     pf_mailbox_login login;
+    pf_mailbox_login old;          /* the mailbox before it, until it is empty */
     uint32_t unreadable[16];       /* items that could not be opened once, as hashes */
 
     /* ---- only used by the screen ---- */

@@ -100,7 +100,7 @@ $(BUILD)/config.mk: find_libs.sh
 $(BUILD)/tests: $(TEST_SRC) $(CORE_SRC) $(HEADERS) $(BUILD)/config.mk Makefile
 	$(CC) $(ARCH_FLAGS) -g -O1 $(WARN) $(SANITIZE) $(INC) $(TEST_SRC) $(CORE_SRC) $(LIB_LDLIBS) -lm $(QUIET_LD) -o $@
 
-frame: $(BUILD)/frame_sim $(BUILD)/screens
+frame: $(BUILD)/frame_sim $(BUILD)/screens $(BUILD)/tables
 	$(BUILD)/screens
 	cd frame && FRAME_SIM=../$(BUILD)/frame_sim python3 -W ignore test_frame.py
 	cd frame && FRAME_SIM=../$(BUILD)/frame_sim python3 -W ignore test_setup.py
@@ -110,7 +110,7 @@ screens: $(BUILD)/screens
 	@mkdir -p ../docs/screens
 	$(BUILD)/screens ../docs/screens
 
-$(BUILD)/frame_sim $(BUILD)/screens: $(BUILD)/%: frame/%.c $(FRAME_SRC) $(FRAME_HEADERS) $(BUILD)/config.mk Makefile
+$(BUILD)/frame_sim $(BUILD)/screens $(BUILD)/tables: $(BUILD)/%: frame/%.c $(FRAME_SRC) $(FRAME_HEADERS) $(BUILD)/config.mk Makefile
 	$(CC) $(ARCH_FLAGS) -g -O1 $(WARN) $(SANITIZE) -I$(FRAME)/include -I$(FRAME)/src $(INC) $< $(FRAME_SRC) $(LIB_LDLIBS) -lz -lm $(QUIET_LD) -o $@
 
 $(BUILD)/fat/%.o: %.c $(wildcard fat/include/*.h fat/include/*/*.h) $(BUILD)/config.mk Makefile

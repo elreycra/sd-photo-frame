@@ -271,8 +271,8 @@ static void web(void *ctx, pf_web_call *c)
     int fd = socket(AF_INET, SOCK_STREAM, 0);
     if (connect(fd, (struct sockaddr *)&a, sizeof a)) { close(fd); return; }
     size_t body = c->json ? strlen(c->json) : 0;
-    int n = snprintf(head, sizeof head, "%s %s HTTP/1.1\r\nHost: %s\r\nAuthorization: Bearer %s\r\nConnection: close\r\nContent-Length: %zu\r\n\r\n%s",
-                     c->method, path, host, c->token, body, c->json ? c->json : "");
+    int n = snprintf(head, sizeof head, "%s %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: %s\r\nAuthorization: Bearer %s\r\nConnection: close\r\nContent-Length: %zu\r\n\r\n%s",
+                     c->method, path, host, c->agent, c->token, body, c->json ? c->json : "");
     send(fd, head, (size_t)n, 0);
     size_t cap = c->cap + 8192, got = 0;
     char *all = malloc(cap + 1);
