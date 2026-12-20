@@ -1,34 +1,80 @@
 # Enclosure notes
 
-**Nothing has been printed or fitted yet.** Everything here was checked on a computer only, against Waveshare's drawings and 3D models. No part has been bought. The sizes are in [params.py](params.py): change one there and run the scripts again.
+**Nothing has been printed or fitted yet.** Everything here was checked on a computer only, against Waveshare's drawings and 3D models. No part has been bought. The sizes are in [params.py](params.py).
 
 ## State
 
 | Step | State |
 |---|---|
 | Paper mock-up and mat cutting template | Ready to print: [Letter](mockup/mat-template-letter.pdf), [A4](mockup/mat-template-a4.pdf) |
-| Layout for the separate screen and board | Planned and drawn: [layout.pdf](holder/layout.pdf) |
-| 3D models, STEP and STL files | Not started. Waiting for a CAD tool |
+| Layout for the separate screen and board | Drawn: [layout.pdf](holder/layout.pdf) |
+| Holder, back cover, stand, clips, printable mat | First version drawn in Fusion. Ready for a test print once a real frame is measured |
 
-## Planned layout
+Pictures: [front](pictures/front-landscape.png), [front, portrait](pictures/front-portrait.png), [back](pictures/back-landscape.png), [back, portrait](pictures/back-portrait.png), [inside](pictures/inside.png), [card opening](pictures/card-opening.png).
+
+## Layout
 
 The main board does not go behind the screen. It lies in the 28 mm strip below it, hidden by the mat.
 
 - **Card:** the underside of the board faces the back. The card lies in an opening of the back cover, about 5 mm deep, and slides out sideways. No tools needed.
-- **USB-C:** next to the card, in the same opening, which is 49 x 23 mm. A straight plug fits inside it and the cable leaves towards the back.
+- **USB-C:** next to the card, in the same opening, which is 49 x 22 mm. A straight plug fits inside it and the cable leaves towards the back. Two slots beside it take a cable tie.
+- **Screen:** turned by 180 degrees, so its sockets are on the side of the board. The firmware may have to turn the picture.
 - **Holder:** a ring that fills the frame opening and keeps the screen in the middle, in two halves.
-- **Back cover:** in two parts, screwed to the ring and to the four M2.5 screw posts at the corners of the screen. It gets slots to let heat out.
+- **Back cover:** in two parts, screwed to the holder and to the four M2.5 screw posts at the corners of the screen. Slots let heat out.
+- **Stand:** one part for landscape and portrait. Turn it a quarter and use the same four screws. In portrait the USB-C side is down.
+- **Clips:** four, screwed to the back of a wooden frame. They only work if the cover sticks out of the frame.
 - **Depth:** 19.5 mm from the lip of the frame to the back of the cover, mat included and the frame's glass taken out. In a frame 12.7 mm deep inside, 6.8 mm sticks out at the back.
+- **Visible mat:** about 13 mm at the short ends and 28 mm along the long sides.
 
-Putting the board behind the screen would be about 4 mm deeper, with the Wi-Fi antenna right against the metal back of the screen.
+### Cables
 
-`python3 holder/layout.py` checks clearances, cable lengths and printer size. All pass. The tightest are the card sliding past a 7 mm thick plug (0.5 mm) and the board to the cover (0.6 mm).
+Waveshare's page lists them with the screen, see [decision 4](../docs/decisions/0004-screen-and-frame.md).
 
-### What this layout needs from others
+| Cable | Length | Path in our layout | Spare |
+|---|---|---|---|
+| 22-pin ribbon | About 200 mm | 171 mm | 29 mm |
+| Power, 2-pin to 4-pin | About 150 mm | 97 mm | 53 mm |
 
-1. **Buy the board without soldered pins.** That is the plain `ESP32-P4-WIFI6`. The `-M` version and KIT-B have 11 mm pins on the side where the card is. They would make the frame about 8 mm deeper and put a row of pins on each side of the card.
-2. **Check that the two cables are included.** KIT-B lists a 200 mm ribbon cable and a 2-pin to 4-pin power cable. The plain board lists neither, and we found no contents list for the screen on its own.
-3. **The BOOT and RESET buttons face the mat**, so they cannot be reached once assembled. The circuit diagram shows the usual automatic reset over USB, so loading firmware should not need them. This is not tested. Where `docs/interfaces.md` asks for a button press, the prototype can use the touch screen, or we add a small push button to the back cover.
+The 12 cm display cable on the same list is too short for this layout. Before the screen was turned, the power cable had only 12 mm to spare.
+
+## Parts to print
+
+All fit a 220 x 220 mm printer and need no supports. The files in [print/](print) already lie the right way round.
+
+| File | How many | Size on the printer, mm | Plastic if solid |
+|---|---|---|---|
+| [holder-a](print/holder-a.stl) | 1 | 101.2 x 201.5 x 15.5 | 35 cm3 |
+| [holder-b](print/holder-b.stl) | 1 | 151.2 x 201.5 x 15.5 | 42 cm3 |
+| [cover-a](print/cover-a.stl) | 1 | 81.2 x 201.5 x 7.2 | 38 cm3 |
+| [cover-b](print/cover-b.stl) | 1 | 171.2 x 201.5 x 7.2 | 76 cm3 |
+| [stand](print/stand.stl) | 1 | 137.8 x 83.0 x 50.0 | 50 cm3 |
+| [frame-clip](print/frame-clip.stl) | 4 | 21.0 x 9.8 x 14.0 | 1 cm3 each |
+| [mat-to-print-a](print/mat-to-print-a.stl), [b](print/mat-to-print-b.stl) | 1 each, only without a card mat | 126.4 x 202.0 x 1.5 | 17 cm3 each |
+
+The printed mat has a visible joint in the middle. A card mat looks better.
+
+Screws: 13 of M3 x 10 (9 for the cover, 4 for the stand), 4 M3 nuts, 4 of M2.5 x 10 into the screen, and 4 wood screws of about 3 x 10 for the clips. The M2.5 screws go about 2.8 mm into threads that are 4.2 mm deep. Do not use longer ones.
+
+## What was checked on the computer
+
+| Check | Result |
+|---|---|
+| Our parts and the stand-ins against each other | No overlaps |
+| Waveshare's own models of the screen and board against our parts | No overlaps, also with the board pushed to each side within its play |
+| Same checks with a board placed wrongly on purpose | Found, so the checks work |
+| Frame depth 8.7 and 15.9, frame opening about 1 mm larger and smaller, thicker mat and cover | Model still builds, no overlaps. All put back |
+| STL files | Closed, fit the printer, nothing hangs in the air |
+| Layout and cable lengths, `python3 holder/layout.py` | All 14 pass |
+
+The tightest places are the card sliding past a 7 mm thick plug (0.5 mm) and the board to the cover (0.6 mm).
+
+**Not checked:** which side the contacts of the ribbon cable must face after two folds, how warm the closed back gets, Wi-Fi beside the metal edge of the screen, whether the stand is steady, and how strong the parts are.
+
+### Known limits
+
+1. **Use the board without soldered pins,** the plain `ESP32-P4-WIFI6`. The `-M` version has 11 mm pins on the side where the card is, and they do not fit.
+2. **Deep frames need another way to hold the cover.** In a frame 38 mm deep the cover sits 18.6 mm inside, so the clips and the stand do not fit.
+3. **BOOT and RESET face the mat** and cannot be reached once assembled.
 
 ## Sizes and where they come from
 
@@ -71,13 +117,11 @@ Published figures for 8x10 frames, not our own measurements.
 
 | Guess | Value in mm | How to settle it |
 |---|---|---|
-| Depth of your frame | 12.7 | Measure from the back of the glass to the back of the frame |
+| Depth of your frame | 12.7 | Take the glass out. Measure from the inside of the front lip to the back of the frame |
 | Width of the frame itself | 15 | Measure from the opening to the outside edge |
 | How far the card goes into the slot | 5.2 of 15 | Measure on the board |
 | Space the ribbon cable needs to turn above its socket | 3 | Try it with the real cable |
 | Length of a straight USB-C plug with the cable's first bend | 30 | Measure the cable you will use |
-
-Not checked at all yet: which side the contacts of the ribbon cable must face after two folds, how warm the closed back gets, and Wi-Fi reception beside the metal edge of the screen.
 
 ## Files
 
@@ -86,5 +130,9 @@ Not checked at all yet: which side the contacts of the ribbon cable must face af
 | [params.py](params.py) | Every size, with its source |
 | [mockup/make_template.py](mockup/make_template.py) | Makes the two paper templates |
 | [holder/layout.py](holder/layout.py) | Checks the layout and draws [layout.pdf](holder/layout.pdf) |
+| [fusion/photo-frame.f3d](fusion/photo-frame.f3d) | The editable 3D model |
+| [fusion/](fusion/README.md) | How to change the model, and the scripts that build, check and export it |
+| [step/](step) | Every printed part as STEP, in its place in the frame |
+| [print/](print) | Every printed part as STL, ready for the printer |
 
-The scripts need only Python.
+`params.py`, the two layout scripts and `fusion/stl.py` need only Python. The other scripts in `fusion/` run inside Fusion.

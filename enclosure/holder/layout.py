@@ -94,9 +94,8 @@ def box(p, x1, x2, y1, y2, colour=None, width=0.2, dash=None, grey=0.2):
 def back_view():
     p = Page(279.4, 215.9, 139.7, 107.95)
 
-    def b(name, *a, **k):  # seen from the back, so x is mirrored
-        x1, x2, y1, y2 = (BOX[name] if isinstance(name, str) else name)[:4]
-        box(p, -x1, -x2, y1, y2, *a, **k)
+    def b(name, *a, **k):
+        box(p, *(BOX[name] if isinstance(name, str) else name)[:4], *a, **k)
 
     b((-P.FRAME_W / 2, P.FRAME_W / 2, -P.FRAME_H / 2, P.FRAME_H / 2))
     b((-P.RING_W / 2, P.RING_W / 2, -P.RING_H / 2, P.RING_H / 2), GREY, 0.15)
@@ -110,23 +109,23 @@ def back_view():
         b((x - 2.5, x + 2.5, y - 2.5, y + 2.5), (1, 1, 1), 0.15)
     b("board", GREEN)
     p.pen(0.6, 0.35)
-    p.line(-(bx + P.BOARD_POWER_Y), mid_y, -P.SCREEN_POWER[0], P.SCREEN_POWER[1])
+    p.line(bx + P.BOARD_POWER_Y, mid_y, *P.SCREEN_POWER)
     b("usb plug", (0.85, 0.85, 0.85))
     b("card", RED)
     b((bx + 55.45, bx + P.CARD_MOUTH_Y, by + P.CARD_SLOT_X[0], by + P.CARD_SLOT_X[1]), (0.75, 0.75, 0.75))
     b((wx1, wx2, wy1, wy2), None, 0.5, (2, 1), 0.0)
     for x, dash in ((P.RING_SPLIT_X, (1, 1)), (P.COVER_SPLIT_X, (5, 2))):
         p.pen(0.25, 0.4, dash)
-        p.line(-x, -P.RING_H / 2, -x, P.RING_H / 2)
-    p.text(-100, 92, "Plan seen from the back, true size", 12, bold=True)
-    p.text(-100, 85, "Landscape. Red: microSD card. Thick dashes: opening in the back cover.", 8)
-    p.text(-100, 79.5, "Short dashes: joint in the holder. Long dashes: joint in the cover.", 8)
-    p.text(30, 45, "Screen", 10)
-    p.text(-P.SCREEN_POWER[0] + 3, P.SCREEN_POWER[1] + 2, "Power cable", 7)
-    p.text(-43, P.SCREEN_RIBBON[1] - 1, "Ribbon cable", 7)
-    p.text(-bx - 42, mid_y - 1, "Main board", 8)
-    p.text(-wx2 + 1, wy2 + 3, "Card and USB-C opening", 7)
-    p.text(-usb_x - 25, mid_y - 1, "USB-C", 7)
+        p.line(x, -P.RING_H / 2, x, P.RING_H / 2)
+    p.text(-18, 92, "Plan seen from the back, true size", 12, bold=True)
+    p.text(-18, 85, "Landscape. Red: microSD card. Thick dashes: opening in the back cover.", 8)
+    p.text(-18, 79.5, "Short dashes: joint in the holder. Long dashes: joint in the cover.", 8)
+    p.text(-85, 45, "Screen", 10)
+    p.text(P.SCREEN_POWER[0] + 2, P.SCREEN_POWER[1], "Power cable", 7)
+    p.text(48, P.SCREEN_RIBBON[1] - 1, "Ribbon cable", 7)
+    p.text(bx + 25, mid_y - 1, "Main board", 8)
+    p.text(wx1 + 1, wy2 + 3, "Card and USB-C opening", 7)
+    p.text(usb_x + 10, mid_y - 1, "USB-C", 7)
     return p
 
 
