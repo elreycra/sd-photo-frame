@@ -109,7 +109,10 @@ Only needed for sending from away. What the mailbox itself does is in section 4 
 {"url":"https://photo-mailbox.example.workers.dev","password":"…"}
 ```
 
-The frame makes the box name, the tokens and the key, registers them with the mailbox, and then answers like `GET`. If that fails nothing changes, and the old mailbox stays.
+The frame makes the box name, the tokens and the key, registers them with the mailbox, and then answers like `GET`. If that fails nothing changes, and the old mailbox stays. The frame answers within 25 seconds, and the app waits 30.
+
+- **Same address as now:** the frame registers the same box, tokens and key again. So an owner who has to type the password again does not break the invites that the family already has.
+- **Another address:** everything is new. Once the new mailbox works, the frame collects what waits in the old one and removes the old box, as far as it still answers.
 
 ```json
 {"state":"ok","url":"https://photo-mailbox.example.workers.dev",
@@ -130,4 +133,8 @@ The frame makes the box name, the tokens and the key, registers them with the ma
 
 `DELETE` removes the box with everything in it, forgets the password and answers `204`. If the mailbox cannot be reached the frame still forgets it and answers `204`.
 
-`POST /api/v1/invite/reset` also makes a new box key and new sender and frame tokens when a mailbox is set up.
+`POST /api/v1/invite/reset` also makes a new box key and new sender and frame tokens when a mailbox is set up. The box keeps its name.
+
+- The frame first collects what is waiting, because the new key does not open it.
+- If the mailbox does not answer or refuses the password, nothing changes at all, also not for the phones at home. The answer is `mailbox_unreachable` or `mailbox_password`. Otherwise the app would say that old invites are blocked while they still work.
+- An item that the key does not open, or that holds no photo the frame can show, is removed from the mailbox. Nobody can use it any more, and it would be downloaded again every minute for 30 days.
