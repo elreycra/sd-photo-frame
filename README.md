@@ -26,11 +26,11 @@ The app has a simple editor that shows how each photo will look on the frame bef
 | [docs/plan.md](docs/plan.md) | Milestones, order of work, risks |
 | [docs/interfaces.md](docs/interfaces.md) | The rules every part has to agree on |
 | [docs/decisions](docs/decisions) | Why we chose what we chose |
-| [hardware](hardware) | Our own circuit board, an optional extra |
+| [hardware](hardware) | The [shopping list](hardware/shopping-list.md). Also a circuit board of our own on paper, which nobody needs |
 | [firmware](firmware) | Code that runs on the frame |
 | [enclosure](enclosure) | The 3D printed frame |
 | [app](app) | iPhone app and Android app, each with the photo editor |
-| [mailbox](mailbox) | Small relay each owner runs for free |
+| [mailbox](mailbox) | Optional: your own free mailbox, for photos sent from away |
 
 ## Licence
 

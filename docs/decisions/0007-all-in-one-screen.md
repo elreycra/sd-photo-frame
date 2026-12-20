@@ -60,7 +60,7 @@ Some people report trouble with the card on this unit:
 - One owner's card never worked, and the cause was not found. The same software ran with a card on another unit of the same version.
 - Other crashes come from the card and the Wi-Fi chip sharing one controller. Our backup board is wired the same way, so this is not a reason to prefer it. The firmware session is working on it.
 - One project says this board has no pull-up resistors on the card lines. The circuit board session found them in Guition's circuit diagram: they only work once the firmware has switched on the supply they hang on.
-- The same diagram shows the card getting its power from a pin of the main chip. Espressif allows 50 mA there, and a card can need more while writing. That may explain some of the reports, but it is a guess. The diagram seems to be for an older version of the unit. See the [shopping list](../../hardware/shopping-list.md) for the sources.
+- The same diagram shows the card getting its power from a pin of the main chip. Espressif allows 50 mA there, and a card can need more while writing. That may explain some of the reports, but it is a guess. The diagram seems to be for an older version of the unit. See the [page about this unit](../../hardware/on-hold/guition-jc8012p4a1.md) for the sources.
 
 ## Must be tested on the first unit
 

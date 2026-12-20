@@ -75,7 +75,7 @@ Chance and impact from 1 to 5, biggest first.
 | microSD card, USB-C supply, cable, plastic, screws | About $46 plus one shop's shipping and $7 for the other. The screws are a placeholder, see the [shopping list](../hardware/shopping-list.md) |
 | Our own boards | On hold |
 
-**For a builder:** the same parts as the prototype. Someone who buys everything pays about $137, plus some of the shipping, tax and any import duty. See the [shopping list](../hardware/shopping-list.md).
+**For a builder:** the same parts as the prototype. Someone who buys everything pays about $137 in one colour or $154 in two, plus some of the shipping, tax and any import duty. See the [shopping list](../hardware/shopping-list.md).
 
 What the circuit board session worked out from price lists, for board and Waveshare screen together:
 
@@ -84,7 +84,7 @@ What the circuit board session worked out from price lists, for board and Wavesh
 | Our own board | $84.47 | $66.68 | $63.94 |
 | Ready-made board | $81.70 | $80.58 | $80.58 |
 
-Our own board only pays off from about 100 pieces, so it stays an optional extra. A bare panel could pay off from roughly 25 to 50 frames, if one is found that fits. See [hardware/parts-and-cost.md](../hardware/parts-and-cost.md).
+Our own board only pays off from about 100 pieces, so it stays an optional extra. A bare panel without touch could pay off from roughly 16 to 24 frames, and one with touch from 19 to 33, if one is found that fits. See [hardware/parts-and-cost.md](../hardware/parts-and-cost.md).
 
 ## Going public
 

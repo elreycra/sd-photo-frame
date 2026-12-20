@@ -11,6 +11,19 @@ This project uses the work of the people below. Thank you. Each part keeps its o
 
 This software is based in part on the work of the Independent JPEG Group.
 
+## In the circuit diagram
+
+Only for our own board, which nobody needs to build a frame.
+
+| What | Used for | Licence |
+|---|---|---|
+| [Footprint of the ESP32-P4](https://github.com/espressif/kicad-libraries), by Espressif | `hardware/kicad/lib/photoframe.pretty/ESP32-P4.kicad_mod` | CC BY-SA 4.0, with an exception for designs that use it |
+| 28 symbols of the [KiCad libraries](https://gitlab.com/kicad/libraries) | Inside the circuit diagram | CC BY-SA 4.0, with the same exception |
+
+## In the mailbox
+
+Nothing in the program itself. [Wrangler](https://github.com/cloudflare/workers-sdk), by Cloudflare (MIT or Apache-2.0), is only used to test it and put it online.
+
 ## In the Android app
 
 | What | Used for | Licence |
