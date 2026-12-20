@@ -160,17 +160,12 @@ def on_wall(way, steps=16):
 
 # --- Cables inside ------------------------------------------------------------------------------
 def inside():
-    """Length that the two cables of the screen need. The ribbon folds once, flat on the metal."""
-    fold = (P.TRAY_GAP[0] + P.TRAY_GAP[1]) / 2 + 4
-    low = P.BOARD_Z - P.BOARD_RIBBON_Z - P.RIBBON_BEND
-    socket = P.BOARD_X + P.BOARD_RIBBON_Y
-    ribbon = [(socket, P.BOARD_MID_Y, P.BOARD_Z - P.BOARD_RIBBON_Z), (socket, P.BOARD_MID_Y, low), (fold, P.BOARD_MID_Y, low), (fold, P.TRAY_GLASS_Y - 2, low),
-              (fold, P.TRAY_GLASS_Y + 3, P.SCREEN_BODY_T + 0.6), (fold, P.SCREEN_RIBBON[1], P.SCREEN_BODY_T + 0.6), (P.SCREEN_RIBBON[0], P.SCREEN_RIBBON[1], P.SCREEN_BODY_T + 0.6)]
+    """Length that the two cables of the screen need."""
     x = P.TRAY_GAP[0] + 5
     power = [(P.BOARD_X + P.BOARD_POWER_Y, P.BOARD_MID_Y, P.BOARD_Z - P.BOARD_TOP_T), (x, P.TRAY_GLASS_Y - 2, 4.0), (x, P.TRAY_GLASS_Y + 4, P.SCREEN_BODY_T + 1.5),
              (P.SCREEN_POWER[0] - 12, P.SCREEN_POWER[1], P.SCREEN_BODY_T + 1.5), (P.SCREEN_POWER[0], P.SCREEN_POWER[1], P.SCREEN_BODY_T + 1.5)]
     long = lambda p: sum(math.dist(a, b) for a, b in zip(p, p[1:])) + 10        # 10 for the bends     # noqa: E731
-    return ribbon, long(ribbon), power, long(power)
+    return _module("ribbon").way(), power, long(power)
 
 
 if __name__ == "__main__":
@@ -189,12 +184,17 @@ if __name__ == "__main__":
         say(f"Push from behind at the top that tips it, {way}", behind, 0.8, "N")
         say(f"Tightest bend of the USB-C cable, standing, {way}", tightest(standing(way)), P.CABLE_R)
         say(f"Tightest bend of the USB-C cable, on a wall, {way}", tightest(on_wall(way)), P.CABLE_R - 2)
-    _, ribbon, _, power = inside()
-    say("Spare ribbon cable", P.RIBBON_L - ribbon, 10)
+    band, _, power = inside()
+    say("Spare ribbon cable", P.RIBBON_L - 2 * 3 - band.length, 10)          # 3 mm of it sit in each socket
+    say("Smallest bend of the ribbon cable", min(q[2] for q in band.bends), 2.5)
+    say("Straight end of the ribbon cable at the board", band.end, 2)
     say("Spare power cable", P.POWER_L - power, 10)
     grip = P.SCREW_L - (P.BACK_Z - P.SCREEN_T)
     say("Screw in the metal thread", grip, 2.5)
     say("Room below the tip of the screw", P.SCREEN_THREAD - grip, 0.5)
+    say("The same, if every printed layer of the stack is 0.2 mm too thin", P.SCREEN_THREAD - grip - 2 * 0.2 - 0.1, 0.3)
+    say("The same, and the screw is 0.35 mm too long", P.SCREEN_THREAD - grip - 2 * 0.2 - 0.1 - 0.35, 0.3)
+    say("Leg above its hooks", P.LEG_HOLE[1] - P.LEG_BASE_Z, 8)
     say("Screw heads stay inside the rim", P.RIM_Z - P.BACK_Z - P.SCREW_HEAD_T, 0.2)
     say("Printed disc stays inside the rim", P.RIM_Z - P.DISC_OUT_Z - P.DISC_GAP, 0.2)
     say("Cable of the plug above the table, portrait", P.OUT_W / 2 - (P.PLUG_X + P.PLUG_L + P.CABLE_R + 2 + P.CABLE_D / 2), 10)

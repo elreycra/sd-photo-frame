@@ -2,6 +2,8 @@
 
 still()        compares every part with every other one, in landscape and in portrait, with the
                USB-C cable in place, standing and on a wall
+ribbon(screen, board, cache)   the wide cable from the screen to the board, in its loose loops. Waveshare's
+               models are optional, see real()
 grip()         looks for screw holes that something cuts open
 moves()        builds the frame step by step, takes the card out and turns the leg
 real(screen, board)   the same parts against Waveshare's own 3D models. Download both files
@@ -111,6 +113,44 @@ def grip():
     print("Screw holes cut open:", weak or "none")
 
 
+def ribbon(screen=None, board=None, cache=None, least=0.05):
+    """The wide cable on its way from the screen to the board, with RIBBON_AIR on both sides."""
+    k, band = Kit(), _module("ribbon").way()
+    kinds = {n: [b for _, b in k.parts[n]] for n in (*RAILS, "Back left", "Back right", "Board tray", "Disc", "card", "plug", "REF screen", "REF main board")}
+    if screen:
+        kinds["Waveshare's screen"] = [b for _, b in bought(k, "screen", screen, cache)]
+    if board:
+        kinds["Waveshare's board"] = [b for _, b in bought(k, "board", board, cache)]
+
+    def room(b):
+        a, z = b.boundingBox.minPoint, b.boundingBox.maxPoint
+        return (a.x, a.y, a.z, z.x, z.y, z.z)
+    pieces = []
+    for p, along, wide, up, size, broad in band.pieces():
+        way = [core.Vector3D.create(*q) for q in (along, wide)]
+        box = core.OrientedBoundingBox3D.create(core.Point3D.create(*(q / 10 for q in p)), *way, size / 10, broad / 10, (k.size["RIBBON_T"] + 2 * k.size["RIBBON_AIR"]) / 10)
+        b = k.tm.createBox(box)
+        pieces.append((p, b, room(b)))
+
+    def hits(bodies):
+        v, at = 0.0, []
+        for b, r in [(b, room(b)) for b in bodies]:
+            for p, piece, q in pieces:
+                if all(q[i] < r[i + 3] and r[i] < q[i + 3] for i in range(3)):
+                    x = k.clash([("cable", piece)], [("part", b)])
+                    if x > 1e-4:
+                        v += x
+                        at.append(p)
+        return round(v, 2), at
+    found = {}
+    for n, bodies in kinds.items():
+        v, at = hits(bodies)
+        if v > least:
+            found[n] = (v, [(round(min(p[i] for p in at)), round(max(p[i] for p in at))) for i in range(3)])
+    print(f"Wide cable, {band.length:.0f} mm of {k.size['RIBBON_L']:.0f} mm, smallest bend {k.size['RIBBON_R']:.1f} mm, {len(pieces)} pieces against {', '.join(kinds)}:", found or "free")
+    print("   Control, back 5 mm too close:", "found, the check works" if hits([b for _, b in k.moved("Back right", z=-5)])[0] > least else "NOT FOUND, the check is broken")
+
+
 def still(least=0.5):
     k, st = Kit(), _module("stand")
     names = list(k.parts)
@@ -192,18 +232,22 @@ def _load(path, m, cache):
     return got
 
 
+def bought(k, which, path, cache):
+    """Waveshare's own model of the "screen" or the "board", in its place in the frame."""
+    s = {n: v / 10 for n, v in k.size.items()}
+    if which == "screen":
+        return _load(path, _matrix([[0, -1, 0, 0], [-1, 0, 0, 0], [0, 0, -1, 0.48]]), cache)
+    return [q for q in _load(path, _matrix([[0, 1, 0, s["BOARD_X"]], [1, 0, 0, s["BOARD_Y"]], [0, 0, -1, s["BOARD_Z"]]]), cache)
+            if "PIN_HEADER" not in q[0].upper()]                        # we use the version without pins
+
+
 def real(which, path, cache):
     """which is "screen" or "board"."""
     k = Kit()
-    s = {n: v / 10 for n, v in k.size.items()}
-    if which == "screen":
-        bought = _load(path, _matrix([[0, -1, 0, 0], [-1, 0, 0, 0], [0, 0, -1, 0.48]]), cache)
-    else:
-        bought = [q for q in _load(path, _matrix([[0, 1, 0, s["BOARD_X"]], [1, 0, 0, s["BOARD_Y"]], [0, 0, -1, s["BOARD_Z"]]]), cache)
-                  if "PIN_HEADER" not in q[0].upper()]                  # we use the version without pins
-    print(len(bought), "solids in Waveshare's model of the", which)
+    theirs = bought(k, which, path, cache)
+    print(len(theirs), "solids in Waveshare's model of the", which)
     for o in OURS:
-        found = [(n[-30:], round(k.clash([(n, b)], k.parts[o]), 2)) for n, b in bought]
+        found = [(n[-30:], round(k.clash([(n, b)], k.parts[o]), 2)) for n, b in theirs]
         print(f"   {o}:", [q for q in found if q[1] > 0.05] or "free")
-    wrong = k.clash(bought, k.moved("Board tray", z=3))
+    wrong = k.clash(theirs, k.moved("Board tray", z=3))
     print("   Control, tray 3 mm too far back:", "found, the check works" if wrong > 1 or which == "screen" else "NOT FOUND, the check is broken")
