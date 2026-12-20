@@ -15,6 +15,8 @@ import Observation
     public private(set) var outOfReach = false
     /// The mailbox had no room. It is tried again every 10 minutes.
     public private(set) var mailboxFull = false
+    /// It is drawing, sending or looking for a way now, and not waiting for a better moment.
+    public private(set) var isWorking = false
 
     @ObservationIgnored public let store: QueueStore
     @ObservationIgnored private let routes: [any SendRoute]
@@ -166,7 +168,8 @@ import Observation
 
     private func run() async {
         // No await between the last look at the list and this, so no photo can slip through.
-        defer { loop = nil }
+        defer { loop = nil; isWorking = false }
+        isWorking = true
         while !Task.isCancelled, !waiting.isEmpty {
             let outcome: Outcome
             switch await look() {
@@ -192,7 +195,9 @@ import Observation
                 let sleep = sleep
                 let nap = Task { await sleep(.seconds(seconds)) }
                 self.nap = nap
+                isWorking = false
                 await nap.value
+                isWorking = true
                 mailboxFull = false
             }
         }

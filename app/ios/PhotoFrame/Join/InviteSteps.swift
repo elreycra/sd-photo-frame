@@ -114,12 +114,13 @@ struct ConnectedAway: View {
     /// This phone is new, so its photos come next.
     let choose: Bool
     let next: () -> Void
+    @Environment(AppModel.self) private var app
 
     var body: some View {
         tick
         Text("You're connected").font(.title.bold()).multilineTextAlignment(.center)
         Text("Photos you send go to the frame by themselves.").multilineTextAlignment(.center)
-        Button(choose ? "Choose photos" : "Done", action: next).buttonStyle(.largeMain)
+        Button(!choose ? "Done" : app.sharedPhotos > 0 ? "Show my photos" : "Choose photos", action: next).buttonStyle(.largeMain)
     }
 }
 

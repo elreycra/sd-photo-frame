@@ -42,7 +42,7 @@ final class SendingTests: PhoneTest {
         XCTAssertTrue(keepFullSize.waitForNonExistence(timeout: 20), "full size is only offered at home")
         press("Send 2 photos")
         see(text("Your frame is out of reach"))
-        XCTAssertEqual(app.staticTexts.matching(identifier: "Waiting for the frame").count, 2)
+        XCTAssertEqual(app.staticTexts.matching(identifier: "Waiting for the frame. It goes out when you are home.").count, 2)
         try await trouble(["offline": false])
         see(app.buttons["Done"], 45)
         picture("sent")

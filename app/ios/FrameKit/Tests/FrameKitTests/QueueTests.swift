@@ -279,6 +279,24 @@ private final class Waits: @unchecked Sendable {
         XCTAssertFalse(q.mailboxFull)
     }
 
+    func testTheInboxOfTheShareButton() throws {
+        let inbox = SharedInbox(folder: folder.appending(path: "Shared"))
+        XCTAssertEqual(inbox.photos, [])
+        let texts = (0..<5).map { "photo \($0)" }
+        for t in texts {
+            let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+            files.append(file)
+            try Data(t.utf8).write(to: file)
+            try inbox.put(file)
+            Thread.sleep(forTimeInterval: 0.002)
+        }
+        XCTAssertEqual(try inbox.photos.map { try String(contentsOf: $0, encoding: .utf8) }, texts, "in the order they were shared")
+        inbox.remove(inbox.photos[0])
+        XCTAssertEqual(inbox.photos.count, 4)
+        inbox.clear()
+        XCTAssertEqual(inbox.photos, [])
+    }
+
     func testTakingAPhotoOffWhileItIsSent() async throws {
         let frame = PretendFrame(), q = try queue([frame])
         await frame.holdOn(true)

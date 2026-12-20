@@ -18,7 +18,7 @@ struct SendingView: View {
                         Notice(text: "Your frame is out of reach. The photos wait here. Open the app at home and they go by themselves.", icon: "wifi.slash")
                     }
                 } else if !app.queue.waiting.isEmpty {
-                    Text("Please keep the app open until all photos are sent.").foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    Text("If you leave the app, it goes on for about half a minute. The rest goes out when you open it again.").foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }
                 if photos.isEmpty { Text("Nothing is being sent").foregroundStyle(.secondary).padding(.top, 60) }
                 ForEach(photos) { Row(photo: $0) }

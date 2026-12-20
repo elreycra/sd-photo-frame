@@ -5,7 +5,7 @@ import SwiftUI
 
 /// Everything the screens share.
 @Observable final class AppModel {
-    enum Place: Hashable { case toSend, sending, frame }
+    enum Place: Hashable { case toSend, sending, frame, away }
 
     /// A window over everything else, about joining.
     enum Sheet: Hashable, Identifiable {
@@ -31,8 +31,11 @@ import SwiftUI
     private var startsNext = false
     /// The person wanted to scan, but the camera is missing or not allowed.
     var noCamera = false
-    /// Photos being copied from the phone's library: how many, and how many are done.
+    /// Photos being copied from the phone's library or the Share button: how many, and how many are done.
     private(set) var copying: (done: Int, total: Int)?
+    private let inbox = SharedInbox()
+    /// Photos from the Share button that are not on the list yet, because there is no frame.
+    private(set) var sharedPhotos = 0
     /// How many could not be read the last time.
     var unreadable = 0
 
@@ -61,15 +64,16 @@ import SwiftUI
     #if DEBUG
     /// For the screen tests.
     private static func forgetEverything() {
-        for key in ["frame", Turning.told, InviteKeeper.mark, AwaySection.told] { UserDefaults.standard.removeObject(forKey: key) }
+        SharedInbox()?.clear()
+        for key in ["frame", Turning.told, InviteKeeper.mark, AwayScreen.told] { UserDefaults.standard.removeObject(forKey: key) }
         try? FileManager.default.removeItem(at: URL.applicationSupportDirectory.appending(path: "Waiting"))
     }
     #endif
 
-    /// From "You're connected" straight to the phone's photos.
+    /// From "You're connected" straight to the phone's photos, or to those that were shared before.
     func start() {
         started = true
-        choosePhotos()
+        if sharedPhotos > 0 { Task { await takeShared() } } else { choosePhotos() }
     }
 
     /// Opens the phone's photo picker. The old choice is cleared here and nowhere else:
@@ -181,15 +185,32 @@ import SwiftUI
 
     /// Copies the picked photos one by one. A photo may have to come from iCloud first.
     func add(_ items: [PhotosPickerItem]) async {
+        await add(items) { item in
+            guard let picked = try await item.loadTransferable(type: PickedPhoto.self) else { throw PictureError.notAPhoto }
+            return picked.url
+        }
+    }
+
+    /// Photos that came through the phone's Share button. Call it whenever the app is opened.
+    func takeShared() async {
+        let files = inbox?.photos ?? []
+        sharedPhotos = files.count
+        // Without a frame they stay where they are until this phone has joined one.
+        guard started else { return }
+        await add(files) { $0 }
+        sharedPhotos = inbox?.photos.count ?? 0
+    }
+
+    private func add<Item>(_ items: [Item], _ file: (Item) async throws -> URL) async {
         guard !items.isEmpty, copying == nil else { return }
         copying = (0, items.count)
         unreadable = 0
         path = [.toSend]
         for item in items {
             do {
-                guard let picked = try await item.loadTransferable(type: PickedPhoto.self) else { throw PictureError.notAPhoto }
-                defer { try? FileManager.default.removeItem(at: picked.url) }
-                try await queue.add(picked.url, way: hangs)
+                let url = try await file(item)
+                defer { try? FileManager.default.removeItem(at: url) }
+                try await queue.add(url, way: hangs)
             } catch {
                 unreadable += 1
             }

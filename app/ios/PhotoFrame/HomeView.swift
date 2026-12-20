@@ -51,6 +51,7 @@ struct HomeView: View {
                 case .toSend: ToSendView()
                 case .sending: SendingView()
                 case .frame: FrameScreen()
+                case .away: AwayScreen()
                 }
             }
         }

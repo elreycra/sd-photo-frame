@@ -97,7 +97,7 @@ struct FrameScreen: View {
                 Text("Which way is your frame turned?").font(.title3.bold())
                 TurnChoice(turning: turning)
                 CardView(status: status)
-                AwaySection(client: client)
+                AwayRow(state: status.mailbox?.state)
                 if library.photos.isEmpty {
                     Group {
                         if library.loaded || status.card.condition != .ok {

@@ -433,6 +433,6 @@ private struct Connected: View {
         Image(systemName: "checkmark.circle.fill").font(.system(size: 72)).foregroundStyle(Color.accentColor).padding(.top, 40).accessibilityHidden(true)
         Text("You're connected to \(app.link.joined?.name ?? "your frame")").font(.title.bold()).multilineTextAlignment(.center)
         if again, !app.queue.waiting.isEmpty { Text("The photos that were waiting go to the frame now.").multilineTextAlignment(.center) }
-        Button(again ? "Done" : "Choose photos", action: next).buttonStyle(.largeMain)
+        Button(again ? "Done" : app.sharedPhotos > 0 ? "Show my photos" : "Choose photos", action: next).buttonStyle(.largeMain)
     }
 }

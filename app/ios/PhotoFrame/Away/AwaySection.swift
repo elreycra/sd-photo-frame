@@ -1,10 +1,43 @@
 import FrameKit
 import SwiftUI
 
-/// "Sending from away" on the Frame screen. Only works at home. What each state shows and
-/// every word is from app/shared/sending-from-away.md.
-struct AwaySection: View {
-    let client: FrameClient
+/// One line on the Frame screen, with the way to all of it. The buttons have a page of their
+/// own, because they would push the photos off the screen.
+struct AwayRow: View {
+    let state: MailboxInfo.State?
+
+    var body: some View {
+        NavigationLink(value: AppModel.Place.away) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Sending from away").font(.body.bold())
+                    Label(words.text, systemImage: words.icon).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").foregroundStyle(.secondary).accessibilityHidden(true)
+            }
+            .multilineTextAlignment(.leading)
+            .padding(14)
+            .frame(minHeight: Size.touch)
+            .background(Color(.systemBackground).opacity(0.8), in: .rect(cornerRadius: 14))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var words: (text: String, icon: String) {
+        switch state {
+        case .ok: ("On", "checkmark.circle")
+        case .unreachable: ("The frame cannot reach the mailbox", "exclamationmark.triangle")
+        case .wrongPassword: ("The mailbox needs its password again", "exclamationmark.triangle")
+        case .off, nil: ("Off", "paperplane")
+        }
+    }
+}
+
+/// Setting up the owner's mailbox, and the invite. Only works at home. What each state shows
+/// and every word is from app/shared/sending-from-away.md.
+struct AwayScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(\.openURL) private var openURL
     @State private var info: MailboxInfo?
@@ -24,22 +57,14 @@ struct AwaySection: View {
     private enum Question { case trust(Sheet), reset, off }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Sending from away").font(.title3.bold())
-            if let good { Label(good, systemImage: "checkmark.circle") }
-            if let problem { Label(problem, systemImage: "exclamationmark.triangle").fixedSize(horizontal: false, vertical: true) }
-            if tooOld {
-                Text("Your frame needs newer software for this.")
-            } else if let info {
-                content(info).disabled(busy)
-                if busy { ProgressView().frame(maxWidth: .infinity) }
-            } else {
-                ProgressView().frame(maxWidth: .infinity)
-            }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) { parts }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(20)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .background(Color(.systemBackground).opacity(0.8), in: .rect(cornerRadius: 14))
+        .background(Color.wall)
+        .navigationTitle("Sending from away")
+        .navigationBarTitleDisplayMode(.inline)
         .task(id: app.link.status?.mailbox?.state) {
             while !Task.isCancelled {
                 await load()
@@ -49,7 +74,7 @@ struct AwaySection: View {
         .sheet(item: $sheet) { what in
             Group {
                 switch what {
-                case .form: FormSheet(client: client) { worked($0) }
+                case .form: FormSheet { worked($0) }
                 case .share: ShareSheet(text: "With this you can send photos to our picture frame. Install the SD Photo Frame app, then open this link: \(info?.invite ?? "")")
                         .presentationDetents([.medium, .large])
                 case .code: CodeSheet(link: info?.invite ?? "")
@@ -73,6 +98,22 @@ struct AwaySection: View {
             case .trust: Text("Anyone with this invite can send photos to your frame. Give it only to people you trust.")
             case .reset: Text("Old invites stop working, and every phone has to join again. Photos already on the frame stay.")
             case .off: Text("Nobody can send from away any more. Photos that are still in the mailbox are deleted.")
+            }
+        }
+    }
+
+    @ViewBuilder private var parts: some View {
+        Group {
+            if !app.link.atHome { Label("Your frame is out of reach. This can only be changed at home.", systemImage: "wifi.slash") }
+            if let good { Label(good, systemImage: "checkmark.circle") }
+            if let problem { Label(problem, systemImage: "exclamationmark.triangle").fixedSize(horizontal: false, vertical: true) }
+            if tooOld {
+                Text("Your frame needs newer software for this.")
+            } else if let info {
+                content(info).disabled(busy || !app.link.atHome)
+                if busy { ProgressView().frame(maxWidth: .infinity) }
+            } else {
+                ProgressView().frame(maxWidth: .infinity)
             }
         }
     }
@@ -103,7 +144,7 @@ struct AwaySection: View {
             buttons
         case .wrongPassword:
             Text("The mailbox did not accept the frame. Type its address and password again.").fixedSize(horizontal: false, vertical: true)
-            MailboxForm(client: client, address: info.url ?? "") { worked($0) }
+            MailboxForm(address: info.url ?? "") { worked($0) }
         }
     }
 
@@ -130,7 +171,7 @@ struct AwaySection: View {
     }
 
     private func load() async {
-        guard !busy else { return }
+        guard !busy, let client = app.link.client else { return }
         do {
             let new = try await client.mailbox()
             if !busy { got(new) }
@@ -160,6 +201,7 @@ struct AwaySection: View {
 
     private func turnOff() {
         change {
+            guard let client = app.link.client else { throw FrameError.noAnswer }
             try await client.disconnectMailbox()
             got(MailboxInfo(state: .off))
         } failed: { _ in "Your frame did not answer. Try again in a moment." }
@@ -179,7 +221,7 @@ struct AwaySection: View {
 /// Asks for the address and password of the owner's mailbox. The password goes to the frame
 /// and is not kept here.
 private struct MailboxForm: View {
-    let client: FrameClient
+    @Environment(AppModel.self) private var app
     @State var address = ""
     let done: (MailboxInfo) -> Void
     @State private var password = ""
@@ -224,6 +266,7 @@ private struct MailboxForm: View {
 
     private func connect() {
         guard let mailbox = MailboxAddress(typed: address) else { return problem = Self.badAddress }
+        guard let client = app.link.client else { return }
         let word: String
         switch MailboxPassword.read(password) {
         case .success(let p): word = p
@@ -255,13 +298,12 @@ private struct MailboxForm: View {
 }
 
 private struct FormSheet: View {
-    let client: FrameClient
     let done: (MailboxInfo) -> Void
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
-            ScrollView { MailboxForm(client: client, done: done).padding(20) }
+            ScrollView { MailboxForm(done: done).padding(20) }
                 .background(Color.wall)
                 .navigationTitle("Connect my mailbox")
                 .navigationBarTitleDisplayMode(.inline)

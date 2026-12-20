@@ -5,6 +5,7 @@ import SwiftUI
 
     var body: some Scene {
         WindowGroup { RootView().environment(app) }
+            .backgroundTask(.appRefresh(Background.name)) { await Background.later(app.queue) }
     }
 }
 
@@ -35,6 +36,8 @@ private struct RootView: View {
             app.queue.wake()
             await app.link.watch()
         }
+        .task(id: phase) { if phase == .active { await app.takeShared() } }
+        .onChange(of: phase) { _, now in if now == .background { Background.goOn(app.queue) } }
         // Sending stops when the phone goes to sleep, so it stays awake until it is done.
         .onChange(of: app.queue.isSending) { _, on in UIApplication.shared.isIdleTimerDisabled = on }
     }
