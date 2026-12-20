@@ -12,7 +12,7 @@ Every price was read on 2026-12-20, in US dollars, before sales tax. **Nobody in
 | 4 | USB-C supply, 5.1 V 3 A, US plug, fixed cable | $8.80 | Same order as 3 | [PiShop.us][psu] | [Adafruit][ada], $8.74 |
 | 5 | USB-A to USB-C **data** cable, only to install the software | $4.95 | Same order as 3 | [PiShop.us][cable] | One you already own |
 | 6 | PETG plastic, one 1 kg spool in the colour you like | $16.99 | $6.99, [free over $59][bship] | [Bambu Lab][petg] | [Polymaker][poly], $18.99, [shipping $5.99][pship] |
-| 7 | 7 screws, **M2.5 x 10 mm**, pan head, Phillips. Buy 10, so you have spares | $0.50 | Seen at checkout | [Bolt Depot][bolt] | [Zoro][zoro], $9.69 for 100 |
+| 7 | 7 screws, **M2.5 x 12 mm**, pan head, Phillips. Buy 10, so you have spares | $0.80 | Seen at checkout | [Bolt Depot][bolt] | [Zoro][zoro], $10.89 for 100 |
 
 **Extras you can skip:**
 
@@ -25,9 +25,9 @@ Every price was read on 2026-12-20, in US dollars, before sales tax. **Nobody in
 
 | | One colour | With the light inner edge |
 |---|---|---|
-| **You buy everything** | **$136.16** | $139.85 |
-| You own a card, a supply and a data cable | $108.46 | $112.15 |
-| You also own enough PETG in your main colour | $84.48 | $88.17 |
+| **You buy everything** | **$136.46** | $140.15 |
+| You own a card, a supply and a data cable | $108.76 | $112.45 |
+| You also own enough PETG in your main colour | $84.78 | $88.47 |
 
 **You will pay more than this.** Waveshare, PiShop, Bolt Depot and Atomic Filament only show their shipping at checkout, so it is not included. Sales tax is not included either. Neither is import duty, which [Waveshare leaves to the buyer][wship]. Only the $6.99 from Bambu Lab is in these totals.
 
@@ -67,7 +67,7 @@ For the screen, look for **10.1-DSI-TOUCH-A**. The "10.1inch DSI LCD (C)" is ano
 - **Data cable:** the supply's cable is fixed to it, so it cannot connect the frame to a computer. Some cables only charge. The shop does not say outright that this one carries data.
 - **Plastic:** the frame needs about 368 g: 338 g in your main colour and 30 g for the inner edge. The small fit test takes about 15 g more. One 1 kg spool is plenty for all of it. These are estimates from the shapes and can be off by a third.
 - **Light inner edge:** this is only for looks. 50 g is enough even if the estimate is a third too low. It comes as a coil in a bag, and the page does not mention a spool. If Atomic Filament's shipping is more than about $13, a second spool from Bambu Lab ($16.99, in the same order) costs less.
-- **Screws:** all 7 are the same and go into the metal threads of the screen. Use exactly 10 mm: 8 mm holds too little thread, and 12 mm hits the bottom. The head can be at most 2.5 mm high and about 5 mm wide. Both linked screws fit that ([Bolt Depot][bolt]: up to 2.1 mm high and 5.0 mm wide, [Zoro][zoro]: 2.1 mm high and 5 mm wide). In another shop, look for ISO 7045 or DIN 7985 with a Phillips cross.
+- **Screws:** all 7 are the same and go into the metal threads of the screen. Use exactly 12 mm: 10 mm holds too little thread, and longer ones hit the bottom. The head can be at most 2.5 mm high and about 5 mm wide. Both linked screws fit that ([Bolt Depot][bolt]: up to 2.1 mm high and 5.0 mm wide, [Zoro][zoro]: 2.1 mm high and 5 mm wide). In another shop, look for ISO 7045 or DIN 7985 with a Phillips cross.
 - **Screwdriver:** a normal Phillips, size PH1.
 - **Shipping for screws** will probably cost more than the screws, so try a local shop first.
 - **Wall screw:** the head can be at most 8.5 mm wide and the shaft at most 4 mm thick. A #6 wood screw has a 3.5 mm shaft, but a #8 is too thick at 4.2 mm ([sizes][wood]). Measure the head before you use it.
@@ -85,8 +85,8 @@ For the screen, look for **10.1-DSI-TOUCH-A**. The "10.1inch DSI LCD (C)" is ano
 [bship]: https://us.store.bambulab.com/policies/shipping-policy
 [poly]: https://shop.polymaker.com/products/petg
 [pship]: https://shop.polymaker.com/policies/shipping-policy
-[bolt]: https://boltdepot.com/Product-Details?product=6822
-[zoro]: https://www.zoro.com/usa-industrials-m25-045-x-10-mm-phillips-pan-machine-screw-passivated-316-stainless-steel-100-pk-zscrw-440/i/G701010954/
+[bolt]: https://boltdepot.com/Product-Details?product=6823
+[zoro]: https://www.zoro.com/usa-industrials-m25-045-x-12-mm-phillips-pan-machine-screw-passivated-316-stainless-steel-100-pk-zscrw-441/i/G201010980/
 [white]: https://atomicfilament.com/products/sample-coil-petg-bright-white-opaque
 [wood]: https://boltdepot.com/fastener-information/wood-screws/wood-screw-diameter
 [wship]: https://www.waveshare.com/shipping
