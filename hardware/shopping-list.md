@@ -24,6 +24,7 @@
 
 ## Notes
 
+- **This unit has a camera and a microphone.** The frame does not use them. See the [pin map](pinmap.md).
 - **The unit's price can change.** $60.99 is a special offer, and the page shows $69.31 as the normal price. We could not see whether import tax is included.
 - **Card:** 32 GB cards come as FAT32, which the frame can read ([PiShop][card] says so too). Larger ones come as exFAT, and the frame has to erase those first ([decision 3](../docs/decisions/0003-card-file-system.md)). The card comes without an adapter for a computer.
 - **The card may still change after the first test.** In the unit's [circuit diagram][tf] the card gets its power from a pin of the main chip, and [Espressif][hdg] allows 50 mA there. Cards can need more while writing.
@@ -36,7 +37,7 @@
 
 - Import and sales tax, and shops outside the US.
 - Whether this card and this supply work with the unit. Nobody in the project has held one yet.
-- The diagram and drawing are Guition's own files, put online by someone else. They may not match the newer versions of the unit.
+- Which of the three versions of the unit the shop sends. The page does not say, see the [pin map](pinmap.md).
 
 [unit]: https://www.aliexpress.us/item/3256808603575314.html
 [card]: https://www.pishop.us/product/microsd-card-32-gb-class-10-blank/
@@ -45,7 +46,7 @@
 [petg]: https://us.store.bambulab.com/products/petg-basic
 [bship]: https://us.store.bambulab.com/policies/shipping-policy
 [screws]: https://us.store.bambulab.com/products/m2-5-button-head-cap-machine-screws-bhcs-1
-[usb]: https://github.com/p1ngb4ck/unofficial_guition_esp32p4_repo/blob/HEAD/JC8012P4A1C_I_W_Y/schematics/6_USB.png
-[tf]: https://github.com/p1ngb4ck/unofficial_guition_esp32p4_repo/blob/HEAD/JC8012P4A1C_I_W_Y/schematics/4_CONN.png
+[usb]: https://github.com/guitionofficial/P4-series/blob/HEAD/JC8012P4A1C_I_W_Y/JC8012P4A1C_I_W_Y/5-Schematic/6_USB.png
+[tf]: https://github.com/guitionofficial/P4-series/blob/HEAD/JC8012P4A1C_I_W_Y/JC8012P4A1C_I_W_Y/5-Schematic/4_CONN.png
 [hdg]: https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32p4/schematic-checklist-esp32p4.html
-[draw]: https://github.com/p1ngb4ck/unofficial_guition_esp32p4_repo/blob/HEAD/JC8012P4A1C_I_W_Y/structure_diagram/JC8012P4A1.pdf
+[draw]: https://github.com/guitionofficial/P4-series/blob/HEAD/JC8012P4A1C_I_W_Y/JC8012P4A1C_I_W_Y/3-Structure_Diagram/JC8012P4A1.pdf
