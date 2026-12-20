@@ -52,7 +52,7 @@ For a chip below revision 3.0, add this to both `idf.py` commands, right after `
 
 1. ~~Project structure, photo library and card logic, encryption, tests that run on a computer.~~ Done, see above.
 2. **M1, needs a board:** screen on, card read, slideshow.
-3. **M2:** Wi-Fi setup, the frame's own web page and API, saving safely.
+3. **M2:** Wi-Fi setup, the API in section 3 of the [interfaces](../docs/interfaces.md), and the small page at `/` that says which app to get. The frame does not serve an app. `GET /api/v1/status` needs `display`, with the screen size and whether the frame hangs landscape or portrait. First read the field names the app session proposes, in `app/shared/home-api.md` on branch `app/phone-apps`.
 4. **M3:** collecting photos from the mailbox.
 5. Updates with automatic return to the old version if the new one fails.
 
