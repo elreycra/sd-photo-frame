@@ -25,6 +25,7 @@ class WaitingListTest {
 
     /** A frame that does what the test says. */
     private class FakeRoute(override val takesFullSize: Boolean = true) : SendRoute {
+        override val endsOnFrame = takesFullSize
         var reach = Reach.Ready
         var answers = ArrayDeque<Exception>()
         var slow: CompletableDeferred<Unit>? = null
@@ -215,10 +216,64 @@ class WaitingListTest {
         advanceTimeBy(40_000)
         assertTrue(away.got.isEmpty())
         assertEquals(Stage.Waiting, list.stages()[0])
+        list.sendChosen(fullSize = false)
+        runCurrent()
+        assertEquals("it does not hold up the others", listOf("b 1 0"), away.got)
+        assertEquals(listOf(Stage.Waiting, Stage.Done), list.stages())
+        assertTrue(list.photos.value[1].onItsWay)
         route.reach = Reach.Ready
         list.wake()
         runCurrent()
-        assertEquals(listOf("a 1 0 full"), route.got)
+        assertEquals(listOf("a 2 0 full"), route.got)
+        assertFalse(list.photos.value[0].onItsWay)
+    }
+
+    @Test fun `a smaller one goes now, when asked`() = runTest {
+        route.reach = Reach.NotNow
+        val away = FakeRoute(takesFullSize = false)
+        val list = list(route, away)
+        list.start()
+        val a = list.pick("a")
+        list.sendChosen(fullSize = true)
+        advanceTimeBy(5_000)
+        list.sendSmaller(a)
+        runCurrent()
+        assertEquals(listOf("a 1 0"), away.got)
+    }
+
+    @Test fun `the mailbox helps a phone that the frame forgot`() = runTest {
+        route.reach = Reach.JoinAgain
+        val away = FakeRoute(takesFullSize = false)
+        val list = list(route, away)
+        list.start()
+        list.pick("a")
+        list.sendChosen(false)
+        runCurrent()
+        assertEquals(1, away.got.size)
+        assertTrue("the person is asked to join again all the same", list.sending.value.needsJoin)
+        away.reach = Reach.InviteRefused
+        list.pick("b")
+        list.sendChosen(false)
+        advanceTimeBy(100_000)
+        assertEquals("only a person can help now", 2, away.tries.size)
+        assertEquals(1, list.unsent)
+    }
+
+    @Test fun `a full box is asked again later`() = runTest {
+        route.reach = Reach.None
+        val away = FakeRoute(takesFullSize = false).apply { answers += SendError.Closed(Reach.BoxFull) }
+        val list = list(route, away)
+        list.start()
+        list.pick("a")
+        list.sendChosen(false)
+        runCurrent()
+        assertTrue(list.sending.value.boxFull)
+        away.reach = Reach.BoxFull
+        advanceTimeBy(60_000)
+        assertTrue(list.sending.value.boxFull)
+        away.reach = Reach.Ready
+        advanceTimeBy(31_000)
+        assertEquals(listOf(Stage.Done), list.stages())
     }
 
     @Test fun `too large at full size goes smaller only when asked`() = runTest {

@@ -29,10 +29,12 @@ data class Sending(
     /** The photo that is being sent, and how far it has come, from 0 to 1. */
     val id: String? = null,
     val part: Double = 0.0,
-    /** The frame does not know this phone any more. The photos wait. */
+    /** The frame does not know this phone any more. Photos may still go through the mailbox. */
     val needsJoin: Boolean = false,
-    /** The last try found no frame. */
+    /** The last try found no way to the frame. */
     val outOfReach: Boolean = false,
+    /** The mailbox is full until the frame collects. */
+    val boxFull: Boolean = false,
 )
 
 /**
@@ -128,6 +130,18 @@ class WaitingList(
         wake()
     }
 
+    /** Gives up "keep full size" for a photo that waits for home, so that it can go now. */
+    fun sendSmaller(id: String) {
+        scope.launch(io) {
+            store.finished(id).delete() // it may have been drawn large already
+            change { if (it.id == id && it.stage == Stage.Waiting) it.copy(fullSize = false) else it }
+            wake()
+        }
+    }
+
+    /** Photos that were meant for this frame and are not there yet. They must never go to another one. */
+    val unsent: Int get() = all.value.count { it.stage == Stage.Waiting || it.stage == Stage.Failed }
+
     /** Call it when the network comes back, when the app is opened and after joining. */
     fun wake() {
         wakes.trySend(Unit)
@@ -137,23 +151,23 @@ class WaitingList(
     fun start(): Job = scope.launch {
         var failures = 0
         while (true) {
-            val photo = all.value.firstOrNull { it.stage == Stage.Waiting }
-            if (photo == null) {
+            val waiting = all.value.filter { it.stage == Stage.Waiting }
+            if (waiting.isEmpty()) {
                 now.update { Sending(needsJoin = it.needsJoin) }
                 wakes.receive()
                 failures = 0
                 continue
             }
-            val outcome = attempt(photo)
-            now.value = Sending(needsJoin = outcome == Outcome.JoinAgain, outOfReach = outcome == Outcome.Later)
-            when (outcome) {
-                Outcome.Next -> failures = 0
-                Outcome.Later -> {
+            val outcome = round(waiting)
+            now.value = outcome.state
+            when {
+                outcome.next -> failures = 0
+                outcome.retry -> {
                     val wait = delays[minOf(failures, delays.lastIndex)]
                     failures++
                     if (withTimeoutOrNull(wait.seconds) { wakes.receive() } != null) failures = 0
                 }
-                Outcome.JoinAgain -> {
+                else -> {
                     wakes.receive()
                     failures = 0
                 }
@@ -161,24 +175,27 @@ class WaitingList(
         }
     }
 
-    private enum class Outcome { Next, Later, JoinAgain }
+    /** [next] goes on at once, [retry] after a while, and otherwise only a person can help. */
+    private class Outcome(val state: Sending, val next: Boolean = false, val retry: Boolean = false)
 
     private fun stillWaits(id: String) = this[id]?.stage == Stage.Waiting
 
-    private suspend fun attempt(photo: QueuedPhoto): Outcome {
-        var open: SendRoute? = null
-        for (route in routes) {
+    /** Sends the first photo that has a way to the frame now. One that waits for home does not hold up the others. */
+    private suspend fun round(waiting: List<QueuedPhoto>): Outcome {
+        val found = LinkedHashMap<SendRoute, Reach>()
+        for (photo in waiting) for (route in routes) {
             if (photo.fullSize && !route.takesFullSize) continue
-            when (route.reach()) {
-                Reach.Ready -> open = route
-                Reach.JoinAgain -> return Outcome.JoinAgain
-                Reach.NotNow -> continue
-            }
-            break
+            if (found.getOrPut(route) { route.reach() } == Reach.Ready) return attempt(photo, route, needsJoin = Reach.JoinAgain in found.values)
         }
-        val route = open ?: return Outcome.Later
-        if (!stillWaits(photo.id)) return Outcome.Next // taken off the list in the meantime
-        now.value = Sending(photo.id)
+        val all = found.values
+        val soon = Reach.NotNow in all || Reach.BoxFull in all
+        return Outcome(Sending(needsJoin = Reach.JoinAgain in all, outOfReach = Reach.NotNow in all, boxFull = Reach.BoxFull in all), retry = soon)
+    }
+
+    private suspend fun attempt(photo: QueuedPhoto, route: SendRoute, needsJoin: Boolean): Outcome {
+        val onwards = Outcome(Sending(needsJoin = needsJoin), next = true)
+        if (!stillWaits(photo.id)) return onwards // taken off the list in the meantime
+        now.value = Sending(photo.id, needsJoin = needsJoin)
         try {
             finish(photo)
             val picture = OutgoingPicture(store.finished(photo.id), photo.takenAt)
@@ -190,21 +207,24 @@ class WaitingList(
                 if (!stillWaits(photo.id)) job.cancel()
                 job.await()
             }
-            change { if (it.id == photo.id) it.copy(stage = Stage.Done) else it }
+            change { if (it.id == photo.id) it.copy(stage = Stage.Done, onItsWay = !route.endsOnFrame) else it }
             withContext(NonCancellable + io) { store.finished(photo.id).delete() }
-            return Outcome.Next
+            return onwards
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
-            if (!stillWaits(photo.id)) return Outcome.Next
+            if (!stillWaits(photo.id)) return onwards
             return when (e) {
-                is SendError.JoinAgain -> Outcome.JoinAgain
+                // The next round finds out what else is possible.
+                is SendError.Closed -> Outcome(
+                    Sending(needsJoin = needsJoin || e.reach == Reach.JoinAgain, boxFull = e.reach == Reach.BoxFull), retry = true,
+                )
                 is SendError.Stop -> {
                     // Another try may be asked for a smaller one.
                     if (e.problem == SendProblem.TooLarge) withContext(io) { store.finished(photo.id).delete() }
                     change { if (it.stage == Stage.Waiting && (it.id == photo.id || e.problem.stopsEverything)) it.copy(stage = Stage.Failed, problem = e.problem) else it }
-                    Outcome.Next
+                    onwards
                 }
-                else -> Outcome.Later // no answer, or something nobody thought of. Trying again is safe
+                else -> Outcome(Sending(needsJoin = needsJoin, outOfReach = true), retry = true) // no answer, or something nobody thought of. Trying again is safe
             }
         } finally {
             underway = null

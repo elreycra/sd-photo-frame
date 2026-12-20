@@ -1,7 +1,11 @@
 package com.example.photoframe
 
+import android.Manifest
 import android.app.Application
+import android.content.Context
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -14,24 +18,28 @@ import androidx.lifecycle.viewModelScope
 import com.example.photoframe.editor.EditorState
 import com.example.photoframe.kit.FrameAddress
 import com.example.photoframe.kit.History
+import com.example.photoframe.kit.Invite
 import com.example.photoframe.kit.PictureError
 import com.example.photoframe.kit.QueuedPhoto
 import com.example.photoframe.kit.Recipe
 import com.example.photoframe.kit.Stage
 import com.example.photoframe.photo.PhotoSource
+import com.example.photoframe.screens.AwayModel
 import com.example.photoframe.screens.FrameLibrary
+import com.example.photoframe.screens.Invitation
 import com.example.photoframe.screens.JoinModel
 import com.example.photoframe.screens.SettingsModel
 import com.example.photoframe.screens.TurnModel
 import com.example.photoframe.ui.SmallPhoto
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
 /** Where the person is. The start screen is below all of them and not in the list. */
-enum class Place { Turn, Connected, ToSend, Editor, Sending, Frame, Settings, JoinAgain }
+enum class Place { Turn, Connected, ToSend, Editor, Sending, Frame, Away, Settings, JoinAgain, NewInvite }
 
 /** Photos being copied from the phone's library. */
 data class Copying(val done: Int, val total: Int)
@@ -44,11 +52,16 @@ class AppModel(app: Application, private val saved: SavedStateHandle) : AndroidV
     val library = FrameLibrary(viewModelScope)
     val settings = SettingsModel(link, viewModelScope)
     val turning = TurnModel(link, viewModelScope)
-    val joining = JoinModel(viewModelScope, ::join)
+    val away = AwayModel(link, viewModelScope, app)
+    val joining = JoinModel(viewModelScope, link.trial, ::join, ::invited)
     val onWifi get() = home.network.onWifi
 
     private val path = mutableStateListOf<Place>()
     val place: Place? get() = path.lastOrNull()
+
+    /** Shown above everything else until the person has answered. It holds a key, so it is not saved. */
+    var invitation by mutableStateOf<Invitation?>(null)
+        private set
 
     var copying by mutableStateOf<Copying?>(null)
         private set
@@ -98,34 +111,84 @@ class AppModel(app: Application, private val saved: SavedStateHandle) : AndroidV
     // Joining
 
     private suspend fun join(address: FrameAddress, digits: String) {
-        val again = link.state.value.joined != null
-        if (!again) only(Place.Turn) // shows as soon as there is a frame
-        link.join(address, digits)
+        val before = link.state.value
+        if (!before.connected) only(Place.Turn) // shows as soon as there is a frame
+        link.join(address, digits) { list.unsent > 0 }
+        forgetFrame()
+        if (place == Place.JoinAgain) if (before.joined == null) only(Place.Turn) else back()
+        list.wake()
+    }
+
+    private fun forgetFrame() {
         library.forget()
         settings.forget()
-        if (again && place == Place.JoinAgain) back()
-        list.wake()
+        away.forget()
     }
 
     fun leave() {
         only()
         viewModelScope.launch {
             link.leave()
-            library.forget()
-            settings.forget()
+            forgetFrame()
         }
+    }
+
+    /** An invite was scanned, pasted or opened. */
+    fun invited(invite: Invite) {
+        viewModelScope.launch {
+            link.state.first { it.loaded }
+            // Another phone may have set up the mailbox of this very frame a moment ago.
+            if (link.state.value.run { atHome && held == null }) link.check()
+            val now = link.state.value
+            invitation = when {
+                !now.connected -> Invitation.Ask(invite)
+                now.held?.invite?.sameBox(invite) == true -> {
+                    link.accept(invite)
+                    list.wake()
+                    Invitation.UpToDate
+                }
+                else -> Invitation.Other(invite)
+            }
+        }
+    }
+
+    /** A link to this app was opened on the phone. */
+    fun opened(link: String) = Invite.read(link, this.link.trial)?.let(::invited) ?: run { invitation = Invitation.Bad }
+
+    /** The person said yes. */
+    fun accept(invite: Invite) {
+        viewModelScope.launch {
+            link.accept(invite)
+            forgetFrame()
+            only(Place.Connected)
+            invitation = null
+            list.wake()
+        }
+    }
+
+    fun closeInvitation() {
+        if (invitation == Invitation.UpToDate && place == Place.NewInvite) back()
+        invitation = null
     }
 
     // Picking
 
-    /** Copies the picked photos one by one. A photo may have to come from the cloud first. */
+    private val toCopy = ArrayDeque<Uri>()
+
+    /** Copies picked or shared photos one by one. A photo may have to come from the cloud first. */
     fun add(picked: List<Uri>) {
-        if (picked.isEmpty() || copying != null) return
+        if (picked.isEmpty()) return
+        only(Place.ToSend)
+        toCopy += picked
+        copying?.let { // more were shared while the first ones are still being copied
+            copying = it.copy(total = it.total + picked.size)
+            return
+        }
         copying = Copying(0, picked.size)
         unreadable = 0
-        only(Place.ToSend)
         viewModelScope.launch {
-            for (uri in picked) {
+            while (true) {
+                val uri = toCopy.removeFirstOrNull() ?: break
                 try {
                     list.add(link.state.value.hangs) { file ->
                         val from = home.contentResolver.openInputStream(uri) ?: throw IOException("Nothing to read")
@@ -172,7 +235,7 @@ class AppModel(app: Application, private val saved: SavedStateHandle) : AndroidV
                 editorFailed = true
             } else {
                 val state = link.state.value
-                editor = EditorState(small, state.screen, state.joined?.hangs, history ?: History(photo.suggested, photo.recipe))
+                editor = EditorState(small, state.screen, if (state.connected) state.hangs else null, history ?: History(photo.suggested, photo.recipe))
             }
         }
     }
@@ -193,6 +256,15 @@ class AppModel(app: Application, private val saved: SavedStateHandle) : AndroidV
         list.sendChosen(fullSize)
         setKeepFullSize(false)
         only(Place.Sending)
+    }
+
+    private val notes = app.getSharedPreferences("notes", Context.MODE_PRIVATE)
+
+    /** True once: the first time that somebody presses Send. Sending does not wait for the answer. */
+    fun shouldAskForNotes(): Boolean {
+        if (Build.VERSION.SDK_INT < 33 || notes.getBoolean("askedForNotes", false)) return false
+        notes.edit().putBoolean("askedForNotes", true).apply()
+        return home.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
     }
 
     fun setKeepFullSize(on: Boolean) {

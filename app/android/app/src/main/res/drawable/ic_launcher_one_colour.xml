@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by make_icon.py from app/shared/icon.svg. Change it there. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.0825" android:scaleY="0.0825" android:translateX="11.76" android:translateY="11.76">
+        <path android:pathData="M112,227h800v570.1h-800zM208.3,323.2h607.5v377.5h-607.5z" android:fillType="evenOdd" android:fillColor="#000000" />
+        <path android:pathData="M208.3,640.4 C317.6,617.7 414.8,655.5 524.1,647.9 C633.5,640.4 730.7,632.8 815.7,663.0 L815.7,700.8 L208.3,700.8 Z" android:fillColor="#000000" />
+    </group>
+</vector>

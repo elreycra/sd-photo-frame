@@ -30,6 +30,8 @@ data class QueuedPhoto(
     val stage: Stage = Stage.Choosing,
     /** Why it stopped, when [stage] is Failed. */
     val problem: SendProblem? = null,
+    /** It went to the mailbox. The app cannot know when the frame has collected it. */
+    val onItsWay: Boolean = false,
     /** "Keep full size" was asked for, but the phone's memory did not allow it. */
     val reduced: Boolean = false,
     /**

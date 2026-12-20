@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -88,13 +89,26 @@ fun SettingsScreen(app: AppModel, link: LinkState) {
             Body(stringResource(R.string.leave_frame_about), soft = true)
         }
     }
-    if (leaving) {
+    if (leaving) Leaving(app, link) { leaving = false }
+}
+
+/** Photos that are not there yet were chosen for this frame, so they have to go first. */
+@Composable
+fun Leaving(app: AppModel, link: LinkState, close: () -> Unit) {
+    val unsent = app.list.unsent
+    val invited = link.joined == null
+    if (unsent > 0) {
         AlertDialog(
-            onDismissRequest = { leaving = false },
-            title = { Text(stringResource(R.string.leave_frame_title)) }, text = { Text(stringResource(R.string.leave_frame_text)) },
-            dismissButton = { TextButton({ leaving = false }) { Text(stringResource(R.string.cancel)) } },
+            onDismissRequest = close, text = { Text(pluralStringResource(R.plurals.unsent, unsent, unsent, frameName(link))) },
+            confirmButton = { TextButton(close) { Text(stringResource(R.string.ok)) } },
+        )
+    } else {
+        AlertDialog(
+            onDismissRequest = close, title = { Text(stringResource(if (invited) R.string.leave_invite_title else R.string.leave_frame_title)) },
+            text = { Text(stringResource(if (invited) R.string.leave_invite_text else R.string.leave_frame_text)) },
+            dismissButton = { TextButton(close) { Text(stringResource(R.string.cancel)) } },
             confirmButton = {
-                TextButton(app::leave) { Text(stringResource(R.string.disconnect), color = MaterialTheme.colorScheme.error) }
+                TextButton(app::leave) { Text(stringResource(if (invited) R.string.leave else R.string.disconnect), color = MaterialTheme.colorScheme.error) }
             },
         )
     }

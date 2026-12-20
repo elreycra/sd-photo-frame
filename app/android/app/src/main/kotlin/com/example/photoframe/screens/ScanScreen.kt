@@ -65,9 +65,9 @@ import java.util.concurrent.Executors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitCancellation
 
-/** Scans the code on the frame. [noCamera] goes back to typing, when the camera is refused or does not work. */
+/** Scans the code on the frame or the one of an [invite]. [noCamera] goes back to typing, when the camera is refused or does not work. */
 @Composable
-fun Scan(joining: JoinModel, noCamera: () -> Unit) {
+fun Scan(joining: JoinModel, invite: Boolean, noCamera: () -> Unit) {
     val context = LocalContext.current
     var allowed by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
@@ -76,8 +76,8 @@ fun Scan(joining: JoinModel, noCamera: () -> Unit) {
     if (!allowed) {
         Scrolling {
             Icon(painterResource(R.drawable.ic_scan), null, Modifier.padding(top = 24.dp).size(72.dp), tint = MaterialTheme.colorScheme.primary)
-            Heading(stringResource(R.string.scan))
-            Body(stringResource(R.string.scan_why))
+            Heading(stringResource(if (invite) R.string.scan_code else R.string.scan))
+            Body(stringResource(if (invite) R.string.scan_why_invite else R.string.scan_why))
             LargeButton(stringResource(R.string.use_camera), { ask.launch(Manifest.permission.CAMERA) }, kind = Kind.Main)
         }
         return
@@ -86,15 +86,15 @@ fun Scan(joining: JoinModel, noCamera: () -> Unit) {
     val picture = @Composable { modifier: Modifier ->
         Box(modifier.clip(RoundedCornerShape(22.dp)).background(Color.Black).semantics { contentDescription = about }, Alignment.Center) {
             CircularProgressIndicator(color = Color.White) // covered as soon as the camera has started
-            CodeCamera(joining::saw, noCamera)
+            CodeCamera({ joining.saw(it, invite) }, noCamera)
             if (joining.busy) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)), Alignment.Center) { CircularProgressIndicator(color = Color.White) }
         }
     }
     val words: @Composable ColumnScope.() -> Unit = {
-        Body(stringResource(if (joining.busy) R.string.connecting else R.string.scan_how))
+        Body(stringResource(if (joining.busy) R.string.connecting else if (invite) R.string.scan_how_invite else R.string.scan_how))
         joining.problem?.let {
             // Another code is read by itself. After silence the same one has to be tried again.
-            val again = it != R.string.scan_not_ours && it != R.string.scan_old
+            val again = it !in listOf(R.string.scan_not_ours, R.string.scan_old, R.string.invite_bad, R.string.unsent_here)
             Notice(stringResource(it), icon = R.drawable.ic_warning, button = if (again) stringResource(R.string.try_again) else null, onClick = joining::fresh)
         }
     }

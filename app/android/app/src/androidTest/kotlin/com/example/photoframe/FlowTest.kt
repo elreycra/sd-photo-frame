@@ -3,9 +3,6 @@ package com.example.photoframe
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.net.Uri
-import android.os.SystemClock
-import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -20,8 +17,6 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -33,9 +28,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
-import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.example.photoframe.kit.CropShape
 import com.example.photoframe.kit.FrameWay
 import com.example.photoframe.kit.JpegInfo
@@ -48,113 +41,16 @@ import java.io.File
 import java.util.SimpleTimeZone
 import java.util.TimeZone
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /** What a person does, from joining to deleting, against the fake frame. */
 @RunWith(AndroidJUnit4::class)
-class FlowTest {
-    @get:Rule val ui = createAndroidComposeRule<MainActivity>()
-    private val app get() = phone.applicationContext as PhotoFrameApp
-    private val model get() = ViewModelProvider(ui.activity)[AppModel::class.java]
-    private val files = mutableListOf<File>()
-
-    @Before fun fresh() {
-        FakeFrame.fine()
-        forget()
-        model.joining.patience = 300 // not 8 seconds in every test
-        waitFor("Look for my frame")
-    }
-
-    @After fun tidy() {
-        forget()
-        FakeFrame.fine()
-        files.forEach { it.delete() }
-    }
-
-    private fun forget() {
-        ui.runOnUiThread { model.only() }
-        app.list.photos.value.forEach { app.list.remove(it.id) }
-        runBlocking { app.link.leave() }
-    }
-
-    private fun waitFor(text: String, seconds: Int = 15) {
-        ui.waitUntil("\"$text\" on the screen", seconds * 1000L) {
-            ui.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
-        }
-    }
-
-    private fun tap(text: String) {
-        val button = hasText(text) and hasClickAction()
-        ui.waitUntil("a button \"$text\"", 10_000) { ui.onAllNodes(button).fetchSemanticsNodes().isNotEmpty() }
-        ui.onNode(button).performClick()
-    }
-
-    /** Typing an address is the last resort, but the only way an emulator has. */
-    private fun typeAddress(address: String) {
-        tap("Look for my frame")
-        waitFor("We can't see your frame yet")
-        ui.onNodeWithText("Type an address").performScrollTo().performClick()
-        ui.onNodeWithTag("address").performTextInput(address)
-        tap("Continue")
-    }
-
-    private fun join() {
-        typeAddress(FakeFrame.address)
-        ui.onNodeWithTag("digits").performTextInput(FakeFrame.code)
-        connected()
-        pressBack()
-        waitFor("Your frame is ready")
-    }
-
-    /** The two pages after the digits. */
-    private fun connected() {
-        waitFor("Which way is your frame turned?")
-        waitForPicture("Landscape, chosen")
-        tap("Continue")
-        waitFor("You're connected to Fake frame")
-        ui.onNodeWithText("Choose photos").assertIsDisplayed()
-    }
-
-    private fun waitForPicture(about: String) = ui.waitUntil("a picture \"$about\"", 15_000) {
-        ui.onAllNodesWithContentDescription(about).fetchSemanticsNodes().isNotEmpty()
-    }
-
-    /** Presses a button in Android's own question about the camera. */
-    private fun answerAndroid(button: String) {
-        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        val end = SystemClock.uptimeMillis() + 10_000
-        while (SystemClock.uptimeMillis() < end) {
-            val found = automation.rootInActiveWindow?.findAccessibilityNodeInfosByViewId("com.android.permissioncontroller:id/$button")?.firstOrNull()
-            if (found?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) return
-            SystemClock.sleep(100)
-        }
-        error("Android did not ask")
-    }
-
-    private fun pressBack() = ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
-
-    private fun photo(size: PixelSize, type: Bitmap.CompressFormat = Bitmap.CompressFormat.JPEG) = TestPhoto.file(size, type = type).also { files += it }
-
-    /** What the phone's photo picker would hand over. */
-    private fun pick(vararg photos: File) {
-        val before = app.list.photos.value.size
-        ui.runOnUiThread { model.add(photos.map(Uri::fromFile)) }
-        ui.waitUntil("photos copied", 20_000) { model.copying == null && app.list.photos.value.size + model.unreadable == before + photos.size }
-        waitFor("Photos to send")
-    }
-
-    private val stages get() = app.list.photos.value.map { it.stage }
-
-    private fun waitUntilSent(count: Int) = ui.waitUntil("$count sent", 40_000) { stages == List(count) { Stage.Done } }
-
+class FlowTest : Person() {
     @Test fun joiningExplainsMistakes() {
         typeAddress("192.168.1.999")
         waitFor("That is not an address in your home")
@@ -339,7 +235,7 @@ class FlowTest {
         waitFor("They wait until your frame is in reach.", 20)
         ui.onNodeWithTag("full size").assertDoesNotExist()
         tap("Send")
-        waitFor("The photos wait here", 20)
+        waitFor("Waiting until you are home, because it keeps its full size", 20)
         assertEquals(listOf(Stage.Waiting), stages)
         FakeFrame.set("""{"offline":false}""")
         waitUntilSent(1)
@@ -418,6 +314,10 @@ class FlowTest {
         tap("Delete from the frame")
         tap("Delete")
         ui.waitUntil("deleted", 10_000) { FakeFrame.photos == before.drop(1) }
+
+        FakeFrame.set("""{"cardState":"wrong_format"}""")
+        waitFor("The card in your frame has to be prepared. Look at the frame's screen", 20)
+        FakeFrame.set("""{"cardState":"ok"}""")
 
         tap("Settings")
         waitFor("Name of the frame")
