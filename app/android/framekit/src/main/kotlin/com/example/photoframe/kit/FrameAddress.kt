@@ -38,8 +38,11 @@ data class FrameAddress(val host: String, val port: Int = 80) {
             return address.takeUnless { host.all { it in '0'..'9' || it == '.' } && !address.isLocal }
         }
 
+        private val number = Regex("0|[1-9][0-9]{0,2}")
+
+        /** Without extra zeros: some programs read 010 as 8, and that is an address on the internet. */
         private fun isFourNumbers(host: String) =
-            host.split('.').let { p -> p.size == 4 && p.all { n -> n.length in 1..3 && n.all { it in '0'..'9' } && n.toInt() <= 255 } }
+            host.split('.').let { p -> p.size == 4 && p.all { n -> number.matches(n) && n.toInt() <= 255 } }
     }
 }
 

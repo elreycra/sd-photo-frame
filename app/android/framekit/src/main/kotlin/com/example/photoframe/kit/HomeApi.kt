@@ -200,6 +200,9 @@ internal class ProgressBody(private val type: String, private val size: Long, pr
     override fun contentType() = type.toMediaType()
     override fun contentLength() = size
 
+    /** Otherwise OkHttp sends it again by itself, and nobody learns that this way does not work. */
+    override fun isOneShot() = true
+
     override fun writeTo(sink: BufferedSink) {
         open().use { from ->
             var sent = 0L

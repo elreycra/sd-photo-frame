@@ -96,6 +96,22 @@ class MailboxTest {
         assertEquals(3, onCard)
     }
 
+    /** Weak Wi-Fi at home: it answers, but a photo does not get through. The mailbox takes over for a minute. */
+    @Test fun `home breaks off in the middle of a photo`() = runBlocking {
+        setUp()
+        for ((sent, trouble) in listOf("dropNext", "loseAnswer").withIndex()) {
+            home.lookAgain()
+            fakes.frame("set", """{"$trouble":1}""")
+            send(600_000)
+            assertTrue(trouble, allDone().last().onItsWay)
+            assertEquals(trouble, 1, waiting)
+            collect()
+            assertEquals("$trouble: there once, even when both ways brought it", sent + 1, onCard)
+        }
+        send()
+        assertTrue("the minute is not over", allDone().last().onItsWay)
+    }
+
     /** The answer gets lost, the mailbox is busy, the connection drops: each photo arrives once. */
     @Test fun `trouble on the way`() = runBlocking {
         setUp()

@@ -53,7 +53,7 @@ In the app choose *Look for my frame*, wait until it says that it cannot see the
 ./test.sh
 ```
 
-It finds Java and the Android SDK by itself, and starts the fakes and an emulator of its own called `photoframe_test`. It installs nothing. If there is no emulator image on the computer, it says so and stops. `./test.sh --computer` runs only the part without an emulator, and `./test.sh AwayTest` only those tests in the emulator. It needs a Mac or Linux.
+It finds Java and the Android SDK by itself, and starts the fakes and an emulator of its own called `photoframe_test`. It installs nothing. If there is no emulator image on the computer, it says so and stops. `./test.sh --computer` runs only the part without an emulator, `./test.sh --release` tries only the file that people install, and `./test.sh AwayTest` runs only those tests in the emulator. It needs a Mac or Linux.
 
 While the emulator runs, the script holds the lock `photoframe-screens.lock`, the same one as the tests of the iPhone app. A simulator and an emulator together are too much for one Mac.
 
@@ -69,6 +69,7 @@ While the emulator runs, the script holds the lock `photoframe-screens.lock`, th
 | `app/` `background/` | Sending goes on when the app is left |
 | `app/` `editor/`, `screens/`, `ui/` | The screens |
 | `app/src/androidTest/` | Goes through the app like a person, and compares the finished pictures with the preview |
+| `release_test.py` | Works the finished file from outside, like a finger on the screen. Part of `test.sh` |
 | `make_icon.py` | Turns [`icon.svg`](../shared/icon.svg) into Android's icon. `test.sh` checks that they still match |
 
 ## Good to know
@@ -135,6 +136,20 @@ Nothing is copied into this folder except the Gradle wrapper. Gradle fetches the
 | JUnit 4.13.2 | EPL-1.0 |
 | Hamcrest 1.3, through JUnit | BSD-3-Clause |
 
+## Tested with the file that people install
+
+Most tests run the debug version. The file to install is made smaller by Android's tools, which can break things that work there. So `release_test.py` goes through these with `app-release.apk` itself, in the emulator and against the fake frame:
+
+- a fresh start, joining with a typed address and the 6 digits, and the words for wrong digits
+- sending one photo that came from the Share button, until it is on the fake frame's card
+- the Frame screen: the photos, how full the card is, reading the settings and changing one
+- an invite opened as a link: asking first, keeping the old frame, and taking the new one
+- closing the app fully and starting it again, joined at home and with an invite
+- refusing the plain `http://` address of the fake mailbox
+- no crash, no key in Android's log, and no mistake that the fake frame noticed
+
+**Sending through a mailbox was tried with the debug version only**, because a release build refuses a mailbox without https.
+
 ## Not tested
 
 Tested on a computer and in one emulator with Android 17 (API 37) only, with the fake frame and the fake mailbox. **Nothing has run on a real Android phone, against a real frame or against a real mailbox on the internet.** The camera was tried only in the emulator's artificial room. Still to try there:
@@ -144,5 +159,6 @@ Tested on a computer and in one emulator with Android 17 (API 37) only, with the
 - leaving home with photos on the list, and coming back
 - how long a phone lets the app send after it was left. Some makers stop apps early
 - a 48 megapixel photo on a phone with little memory, and photos that are only in Google Photos online
+- whether the phone offers to save the password of your mailbox. The emulator did not, after *Show* and after *Connect*, but no Google account is signed in there. Saving it does no harm: it stays in your own password app
 - the screen reader TalkBack
 - building on Windows and on Linux

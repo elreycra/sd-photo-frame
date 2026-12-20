@@ -10,7 +10,9 @@ class JoinedFrame(val id: String, val api: HomeApi)
  * false when the phone is on no Wi-Fi.
  *
  * "Not at home" counts for a minute when the photos have [another] way. Otherwise every one of
- * them would wait for an answer that does not come. [lookAgain] ends that minute.
+ * them would wait for an answer that does not come. A photo that breaks off counts as "not at
+ * home" too, because weak Wi-Fi can answer and still never get a photo through. [lookAgain]
+ * ends that minute.
  */
 class HomeRoute(
     private val frame: () -> JoinedFrame?, private val near: () -> Boolean = { true },
@@ -55,6 +57,7 @@ class HomeRoute(
                 else -> SendError.Later()
             }
         } catch (_: IOException) {
+            awaySince = clock()
             throw SendError.Later()
         }
     }

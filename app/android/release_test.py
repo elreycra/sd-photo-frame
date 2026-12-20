@@ -196,7 +196,7 @@ def invite():
 
 def logs(secrets):
     log = run("logcat", "-d", "-b", "all")
-    bad = [line for line in log.splitlines() if re.search(rf"FATAL EXCEPTION|Process: {APP}|ANR in {APP}", line)]
+    bad = [line for line in log.splitlines() if re.search(rf"Process: {APP}|ANR in {APP}|>>> {APP} <<<", line)]
     check("the app crashed:\n" + "\n".join(bad[:10]), not bad)
     check("a key or token is in the log", not any(s in log for s in secrets))
     wrong = [line for port in (frame_port, mailbox_port) for line in fake(port)["log"] if "PROBLEM" in line]
