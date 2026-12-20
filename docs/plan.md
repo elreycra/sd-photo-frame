@@ -67,7 +67,7 @@ Chance and impact from 1 to 5, biggest first.
 | Item | Cost |
 |---|---|
 | GitHub, web installer, mailbox hosting | $0, each owner runs their own mailbox |
-| Prototype screen and board | About $85, to be confirmed in the shop |
+| Prototype screen and plain board | Screen $54.99, board from about $29. To be confirmed in the shop |
 | Google Play, when publishing | $25 once |
 | Apple App Store, when publishing | $99 a year. The one running cost, still to be accepted |
 | 8x10 frame, SD card, USB-C supply, printing material | Not priced yet |

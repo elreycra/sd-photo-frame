@@ -137,7 +137,7 @@ All numbers are *(proposed)* and have to be measured on real hardware.
 - ESP32-P4 with an ESP32-C6 for Wi-Fi, because the P4 has no radio of its own. See [decision 1](decisions/0001-main-chip.md).
 - Full-size SD slot on the custom board, reachable from the edge or back. Full-size takes microSD too, with the usual adapter. The board used for the first prototype has an open microSD slot.
 - USB-C power, 5 V.
-- One or two buttons. No touch screen on the custom board *(proposed)*, to save money, since the phone does the rest.
+- One or two buttons. No touch screen on the custom board *(proposed)*, to save money, since the phone does the rest. The buttons must be reachable with the frame assembled.
 
 ## How the parts connect
 

@@ -48,7 +48,7 @@ Plain HTTP at `http://photoframe.local`, also announced over mDNS as `_photofram
 | `DELETE /api/v1/photos/<id>` | Deletes a photo |
 | `GET` and `PUT /api/v1/settings` | Slideshow, schedule, brightness, mailbox |
 | `POST /api/v1/invite/reset` | Makes a new key and new tokens, which blocks every old invite |
-| `POST /api/v1/card/format` | Erases the card. Needs `{"confirm":"ERASE"}` and a button press on the frame |
+| `POST /api/v1/card/format` | Erases the card. Needs `{"confirm":"ERASE"}` and a confirmation on the frame itself, by touch or by a button |
 
 `display` tells the app what to draw in the preview: `{"width":1280,"height":800,"hangs":"landscape"}`. `hangs` is `landscape` or `portrait`, and is a setting the owner chooses.
 
@@ -107,7 +107,7 @@ Shared test vectors belong in `docs/test-vectors/`. The app and the firmware mus
 | Frame opening | 254 x 203 mm, landscape |
 | Prototype screen, outside | 239.0 x 147.0 mm, 10.8 mm thick |
 | Prototype screen, picture area | 216.58 x 135.36 mm |
-| Prototype main board | Separate, behind the screen. Size not confirmed yet |
+| Prototype main board | 71.06 x 21.00 mm, in the strip below the screen |
 | Space for screen and electronics | 246 x 156 mm for the custom version |
 | Card slot and USB-C | Reachable from outside with the frame assembled. Not from the left or right side, where there is too little room for a plug |
 
