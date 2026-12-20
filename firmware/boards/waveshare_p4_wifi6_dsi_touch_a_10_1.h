@@ -57,12 +57,18 @@
 /* The panel is 800 wide and 1280 tall [W]. */
 #define PF_LCD_NATIVE_WIDTH 800
 #define PF_LCD_NATIVE_HEIGHT 1280
-/* Clockwise degrees from what the viewer sees to what the panel needs, for a
- * frame that hangs landscape (90 or 270) and portrait (0 or 180). Which ones
- * are right depends on which way round the screen sits in the holder.
- * NOT KNOWN YET, check on the first board. */
+/* Clockwise degrees from what the viewer sees to what the panel needs.
+ *
+ * Landscape is 90 or 270. NOT KNOWN YET, check on the first board. The holder
+ * has the screen turned by 180 degrees compared with Waveshare's drawing
+ * (docs/interfaces.md section 6), so a test on a desk must lie the same way
+ * round as in the holder.
+ *
+ * Portrait follows from it: the frame is then turned a quarter to the left,
+ * which puts the USB-C side down (enclosure/NOTES.md). Touch needs the same
+ * turns as the picture. */
 #define PF_LCD_ROTATION_LANDSCAPE 90
-#define PF_LCD_ROTATION_PORTRAIT 0
+#define PF_LCD_ROTATION_PORTRAIT ((PF_LCD_ROTATION_LANDSCAPE + 90) % 360)
 /* Timing [J], 60 Hz. The start-up commands for this panel are in [J] too. */
 #define PF_LCD_DPI_CLOCK_MHZ 80
 #define PF_LCD_HSYNC_PULSE 20

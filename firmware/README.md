@@ -53,6 +53,7 @@ For a chip below revision 3.0, add this to both `idf.py` commands, right after `
 1. ~~Project structure, photo library and card logic, encryption, tests that run on a computer.~~ Done, see above.
 2. **M1, needs a board:** screen on, card read, slideshow.
 3. **M2:** Wi-Fi setup, the API in section 3 of the [interfaces](../docs/interfaces.md), and the small page at `/` that says which app to get. The frame does not serve an app. `GET /api/v1/status` needs `display`, with the screen size and whether the frame hangs landscape or portrait. Every field is in [home-api.md](../docs/home-api.md).
+   - **Time zones:** the app sends a name such as `Europe/Madrid`. The chip's clock needs the rule behind it, so the firmware carries a table from names to rules. An unknown name gives `bad_request`. Countries change their rules, so refresh the table with each release.
 4. **M3:** collecting photos from the mailbox.
 5. Updates with automatic return to the old version if the new one fails.
 
@@ -62,7 +63,7 @@ For a chip below revision 3.0, add this to both `idf.py` commands, right after `
 - Keep the next photo ready before it is needed.
 - The Wi-Fi password and mailbox key live on the chip, never on the card.
 - Treat every file on the card and everything from the network as possibly broken or hostile.
-- Pins and screen settings live in one file per board. Our own board does not have one yet, its pins are in `hardware/pinmap.md`, on branch `hardware/schematic-and-costs` until that is merged. It has 16 MB of flash, so the 32 MB in `sdkconfig.defaults` has to move there too.
+- Pins and screen settings live in one file per board. Our own board does not have one yet, its pins are in [hardware/pinmap.md](../hardware/pinmap.md). It has 16 MB of flash, so the 32 MB in `sdkconfig.defaults` has to move there too.
 - `pf_place()` and the app's preview follow the same rule. Change both or neither.
 - The card is never formatted unless the owner asked. `format_if_mount_failed` stays false.
 
