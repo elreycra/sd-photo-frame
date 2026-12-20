@@ -1,43 +1,66 @@
 # Firmware
 
-**Goal:** the code that runs on the frame, written with ESP-IDF in C.
+**Goal:** the program that runs on the frame, written with ESP-IDF in C.
 
-**State on 2026-12-20:** step 1 is done and tested on a computer only. The program for the frame builds, but **nothing has run on a real board**. [What to try first when the unit arrives](docs/first-board.md).
+**State on 2026-12-20, version 0.9.0:** everything in version 1 is written and builds for the Waveshare [ESP32-P4-WIFI6 with the 10.1-DSI-TOUCH-A screen](../docs/decisions/0008-waveshare-parts-and-version-1.md). It is tested on a computer only. **Nothing has run on a real board.** If you have one, follow [the first board](docs/first-board.md). It becomes 1.0.0 when someone has done that.
+
+The board has **a microphone** soldered on. This program never starts it.
+
+## What it does
+
+- Shows the photos of a memory card, in landscape or portrait. Swipe for the next or the last one, touch for the menu.
+- Sets itself up on its own touch screen: Wi-Fi, adding a phone, preparing a card. [Pictures of every screen](docs/screens).
+- Takes photos from the app at home, with every call in [home-api.md](../docs/home-api.md), as `http://photoframe.local`.
+- Collects photos from your own mailbox, sections 4 and 5 of the [interfaces](../docs/interfaces.md).
+- Goes dark at night and sets the brightness, by the clock of your time zone.
+- Installs a new version from the card, and goes back to the old one if the new one does not run. Copy `photoframe-chip-v1-update.bin` and `photoframe-chip-v3-update.bin` to the top folder of the card. The frame finds the right one and asks first. Updates over Wi-Fi do not exist yet.
 
 ## Run the tests
 
 ```
-make -C firmware/test
+make -C firmware/test          everything, about five minutes
+make -C firmware/test quick    half a minute, for while you work
+make -C firmware/test frame    the whole frame with its screens, web server and mailbox
+make -C firmware/test screens  draws docs/screens again
 ```
 
-Takes about half a minute. It needs a Mac with a C compiler, libjpeg-turbo and OpenSSL 3, and installs nothing. If a library is missing it says which. One part also needs [ESP-IDF](#install-esp-idf) and is skipped without it. Not tried on Linux, and the large photo test uses memory functions that only a Mac has.
+They need a Mac with a C compiler, libjpeg-turbo and OpenSSL 3, and install nothing. If a library is missing the tests say which. The whole frame also needs Python 3 with the package `cryptography`, and Node for one of its tests. Some parts need [ESP-IDF](#install-esp-idf) and are skipped without it. Not tried on Linux, and the large photo test uses memory functions that only a Mac has.
 
 | Part | What is tested |
 |---|---|
+| The whole frame | The real code with only the hardware pretended. The app's own tests for the [fake frame](../app/fake-frame) run against it, and tests that press the buttons on the screen: setting up, wrong passwords, wrong cards, erasing, a card that is pulled out at any time, the night, updates, the mailbox |
+| Screens | Every screen in both directions, with the longest and strangest names: no text too long, nothing on top of something else, every button large enough |
 | Encryption | All [shared test vectors](../docs/test-vectors/README.md) |
-| Library | Scanning, skipped files, names, duplicates, a full card, broken `library.json`, a card that is pulled out |
+| Library | Scanning, skipped files, names, duplicates, deleting, a full card, broken `library.json`, changes during a scan |
 | Power cuts | The power goes after every single write to a card in memory. Once with a simple model of a FAT card, and once with the FAT code the frame really uses, taken from ESP-IDF |
 | Decoder | Size, place, colours and direction for all 8 EXIF values, 4 panel directions and both ways to hang the frame. The place is checked with the app's own examples |
 | Turning the frame | Landscape and portrait are swapped at every possible moment of a slideshow, also in the middle of decoding. Touch turns with the picture |
 | Settings | The power goes at every write while a setting is saved, with the storage code of ESP-IDF |
-| Card and Wi-Fi together | Wi-Fi survives an empty slot, a card that does not mount or hangs, a card pulled out at any moment, and reading at the same time. With ESP-IDF's own card driver, on a pretend controller, for the Guition unit and the backup board |
-| Damaged input | 78,000 broken photos and texts, with memory checks on |
+| Card and Wi-Fi together | Wi-Fi survives an empty slot, a card that does not mount or hangs, erasing, a card pulled out at any moment, and reading at the same time. With ESP-IDF's own card driver, on a pretend controller |
+| Damaged input | 78,000 broken photos and texts, and thousands of broken requests, settings, mailbox answers and update files, with memory checks on |
+| Tables | Every time zone until 2036 and 354 codes to scan, compared with Python |
 | Large photos | Memory for photos up to 48 megapixels, and a library of 20,000 photos |
+
+Not covered by any test, because only a board can: the files in `main/` except `card.c`, and the chip's encryption in `pf_crypto_psa.c`.
+
+Where the frame has to differ from the fake frame, `test/frame/test_frame.py` has its own version of the app's test and says why. The main one: the fake frame refuses photos that break section 2 of the interfaces, to find mistakes in the apps. The frame shows what it can.
 
 ## Where things are
 
 | Folder | What |
 |---|---|
-| `boards/` | One file per board with its pins and screen settings. The Waveshare ESP32-P4-WIFI6 with the 10.1-DSI-TOUCH-A screen is the default, `idf.py menuconfig` has the choice |
-| `main/` | Start-up program. For now it reports on card, time and memory, and runs the slideshow without a screen |
-| `components/photo_core/` | Library, encryption, decoder, slideshow and settings. Plain C, the same on frame and computer |
-| `components/photo_core/port_esp/`, `port_host/` | The few parts that differ: files, cryptography and storage on the chip |
-| `test/` | The tests |
-| `docs/` | [Large photos](docs/large-photos.md), [library and `library.json`](docs/library.md), [slideshow and turning](docs/slideshow.md), [Wi-Fi and the card](docs/wifi-and-card.md), [first board](docs/first-board.md), [the Waveshare parts](docs/backup-board.md). On hold: the Guition unit's [three versions](docs/guition-versions.md) and [touch](docs/guition-touch.md) |
+| `main/` | What touches the hardware: screen, touch, card, Wi-Fi, updates |
+| `boards/` | The pins and screen numbers of the board, each with its source |
+| `components/frame/` | The frame itself: screens, web server, settings, clock, mailbox, updates. Plain C, the same on frame and computer. Start reading at `include/pf_frame.h` |
+| `components/photo_core/` | Library, encryption, decoder, slideshow. Plain C too |
+| `test/` | The tests, and in `test/frame/` the frame with pretend hardware |
+| `tools/` | Makes the installer images, the letters and the table of time zones |
+| `third_party/` | Licences and the font |
+| `docs/` | [First board](docs/first-board.md), [large photos](docs/large-photos.md), [library and `library.json`](docs/library.md), [slideshow and turning](docs/slideshow.md), [Wi-Fi and the card](docs/wifi-and-card.md) |
 
 ## Build for the frame
 
-Built on 2026-12-20 with **ESP-IDF v6.0.3**, without warnings, for the three versions of the Guition unit and for both Waveshare boards. Not run on a board. Do not use an older 6.0 release: 6.0.3 fixes holes in the FAT code that a damaged or hostile card could use.
+Built on 2026-12-20 with **ESP-IDF v6.0.3** for both groups of chips. Our code gives no warnings, Espressif's esp_hosted gives one. Not run on a board. Do not use an older 6.0 release: 6.0.3 fixes holes in the FAT code that a damaged or hostile card could use.
 
 ESP-IDF cannot build this in a folder with a space in its path. If the repo is in one, copy `firmware/` somewhere else first.
 
@@ -66,8 +89,21 @@ A second version of the program needs its own `-B` folder and `-DSDKCONFIG`, as 
 | | Size | Room |
 |---|---|---|
 | Bootloader | 24 KB | 56 KB |
-| Program so far | 0.5 MB | 6 MB, two slots |
-| All of it | 12.1 MB | 32 MB on the Waveshare board, 16 MB on the others |
+| Program | 1.9 MB | 6 MB, two slots |
+| All of it | 12.1 MB | 32 MB |
+
+### Images for the web installer
+
+```
+firmware/tools/make-images.sh OUT
+```
+
+| File | For | Size | Write to |
+|---|---|---|---|
+| `photoframe-chip-v1.bin` | chips below 3.0 | 2.0 MB | `0x2000` |
+| `photoframe-chip-v3.bin` | chips 3.0 and newer | 2.0 MB | `0x2000` |
+
+Each holds the bootloader (`0x2000`), the partition table (`0x10000`), an empty start record (`0x17000`) and the program (`0x20000`). Writing one also clears the Wi-Fi password, the joined phones and the mailbox key. The photos on the card stay.
 
 ### Install ESP-IDF
 
@@ -82,31 +118,56 @@ It takes 4.4 GB and needs no administrator password. If it stops with `CERTIFICA
 
 To remove it, delete `~/esp/esp-idf-v6.0.3`, `~/.espressif` and `~/Library/Caches/Espressif`. The shell profile is not changed.
 
-## Order of work
+## Choices we made
 
-1. ~~Project structure, photo library and card logic, encryption, tests that run on a computer.~~ Done, see above.
-2. **M1, needs a board:** screen on, card read, slideshow.
-3. **M2:** Wi-Fi setup, the API in section 3 of the [interfaces](../docs/interfaces.md), and the small page at `/` that says which app to get. The frame does not serve an app. `GET /api/v1/status` needs `display`, with the screen size and whether the frame hangs landscape or portrait. Every field is in [home-api.md](../docs/home-api.md). For `hangs` call `pf_slideshow_hang()` and wake up the slideshow. Check every field of a `PUT` before saving the first one, because a wrong value must change nothing.
-   - **Wi-Fi and the card share one controller**, and ESP-IDF v6.0.3 crashes when the card is missing. The card code works around it, but M2 has to follow the [rules](docs/wifi-and-card.md#rules-for-m2). Wi-Fi must survive all four: starting without a card, starting with a card that does not mount, taking the card out and putting it back while Wi-Fi is sending, and reading photos while Wi-Fi is receiving.
-   - **Time zones:** the app sends a name such as `Europe/Madrid`. The chip's clock needs the rule behind it, so the firmware carries a table from names to rules. An unknown name gives `bad_request`. Countries change their rules, so refresh the table with each release.
-4. **M3:** collecting photos from the mailbox.
-5. Updates with automatic return to the old version if the new one fails.
+Each can be changed, and here is why it is like this:
+
+- **Our own small web server** instead of ESP-IDF's, so that exactly the same code runs in the tests.
+- **The code for a phone only works while it is on the screen**, or up to two minutes after. Otherwise anybody on the Wi-Fi could try all the numbers at night.
+- **A new Wi-Fi password is kept only after it worked.** A typing mistake cannot lock the frame out of the Wi-Fi it had.
+- **Updates on the card are not signed.** Whoever can put a card in can also plug in a cable. The frame checks that the file is whole and made for its chip, and asks.
+- **An item in the mailbox that cannot be opened is removed**, after a second try. Nobody could ever open it.
+- **No question is answered by waiting.** If nobody touches "Erase this card?" for 30 seconds, nothing happens.
+- **Photos are never made smaller or deleted to make room.** The frame says that the card is full.
+- **If the screen stands still for a minute the frame starts again.** After an update that also brings the old version back.
 
 ## Things to get right
 
-- Memory is the limit, 32 MB in total. Scanning, decoding a progressive photo and opening a mailbox item must not happen at the same time, see [the memory plan](docs/large-photos.md#memory-plan-for-the-frame).
 - Keep the next photo ready before it is needed.
 - The Wi-Fi password and mailbox key live on the chip, never on the card.
 - Treat every file on the card and everything from the network as possibly broken or hostile.
-- Pins and screen settings live in one file per board. Our own board does not have one yet, its pins are in [hardware/pinmap.md](../hardware/pinmap.md).
-- An update must be made for exactly this board and version. A wrong one can start and still show a bad picture, see [the versions](docs/guition-versions.md#can-the-frame-find-out-by-itself).
-- Touch must never be the only way to do something, see [why](docs/guition-touch.md#may-we-ship-that-data).
+- Memory is the limit, 32 MB in total. See [the memory plan](docs/large-photos.md#memory-plan-for-the-frame).
 - Landscape or portrait can change at any moment. Follow the [rules for turning](docs/slideshow.md#rules) for everything that is drawn, touched or kept.
 - `pf_place()` and the app's preview follow the same rule. Change both or neither.
-- The card is never formatted unless the owner asked. `format_if_mount_failed` stays false.
+- Only `pf_card_erase()` may erase a card, and only after a yes on the screen.
+- A new screen goes into `pf_ui.c`. Say one thing on it, in words a grandparent knows, and look at its picture in both directions.
+- Countries change their clocks. Run `tools/make_zones.py` with each release.
+
+## Code and fonts from others
+
+Ours is MIT, see [LICENSE](../LICENSE). In this folder:
+
+| What | Where | Licence |
+|---|---|---|
+| Start commands of the panel, from [waveshare/esp_lcd_jd9365](https://components.espressif.com/components/waveshare/esp_lcd_jd9365) 2.0.0, (c) Espressif Systems | `main/screen_table.c` | Apache-2.0, [text](third_party/esp_lcd_jd9365/LICENSE) |
+| [Atkinson Hyperlegible Next](https://github.com/google/fonts/tree/main/ofl/atkinsonhyperlegiblenext), as the font and as ready-made letters | `third_party/atkinson-hyperlegible-next/`, `components/frame/src/pf_font_data.c` | SIL OFL 1.1, [text](third_party/atkinson-hyperlegible-next/OFL.txt) |
+| [Time zone database](https://www.iana.org/time-zones) 2026f, the rules only | `components/frame/src/pf_zones.c` | Public domain |
+
+Downloaded by the build, and part of the finished program:
+
+| What | Version | Licence |
+|---|---|---|
+| [ESP-IDF](https://github.com/espressif/esp-idf), with FreeRTOS (MIT), lwIP (BSD), Mbed TLS (Apache-2.0) and FatFs (BSD style) | 6.0.3 | Apache-2.0, parts as named |
+| [libjpeg-turbo](https://components.espressif.com/components/espressif/libjpeg-turbo). This software is based in part on the work of the Independent JPEG Group | 3.2.0 | IJG and BSD |
+| [esp_hosted](https://components.espressif.com/components/espressif/esp_hosted) | 3.1.0 | Apache-2.0 |
+| [esp_wifi_remote](https://components.espressif.com/components/espressif/esp_wifi_remote) | 1.6.5 | Apache-2.0 |
+| [mdns](https://components.espressif.com/components/espressif/mdns) | 1.16.1 | Apache-2.0 |
+| [eppp_link](https://components.espressif.com/components/espressif/eppp_link), [esp_serial_slave_link](https://components.espressif.com/components/espressif/esp_serial_slave_link), [wifi_remote_over_eppp](https://components.espressif.com/components/espressif/wifi_remote_over_eppp), needed by the two above | 1.1.6, 1.1.2, 0.3.3 | Apache-2.0 |
+
+The exact versions are in `dependencies.lock`. All of these allow commercial use.
 
 ## Done when
 
-- Tests that run on a computer pass, including the shared encryption test vectors
-- M1 to M3 in the plan are shown working on a real board
-- 100 power cuts while saving cause no damaged photos
+- The tests pass. They do
+- Someone has gone through [the first board](docs/first-board.md)
+- 100 power cuts while saving cause no damaged photos, on a real board

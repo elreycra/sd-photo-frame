@@ -59,15 +59,14 @@ The price is speed: on the frame it runs plain C, without help from the chip.
 
 | What | Size | Source |
 |---|---|---|
-| Two screen buffers, 800x1280 at 16 bit | 3.9 MB | calculated |
-| The next photo, ready to show | 2.0 MB | calculated |
+| Three pictures, 800x1280 at 16 bit: on the screen, the next photo, our own screens | 5.9 MB | calculated |
 | Library of 20,000 photos | 2.3 MB, and 5.7 MB during a scan | measured on a Mac. Pointers are half the size on the frame, so a little less there |
 | Decoder, normal photo | 0.1 MB | measured |
-| Decoder, progressive photo | up to 16 MB, our limit | setting `PF_DECODE_MEMORY_MB` |
-| One mailbox item while decrypting | up to 5 MB | interfaces.md |
+| Decoder, progressive photo | up to 14 MB, our limit | setting `PF_DECODE_MEMORY_MB` |
+| One mailbox item while decrypting | up to 5 MB, and twice that after a reset of the invite | interfaces.md |
 | Wi-Fi, web server, the rest | not known yet | measure on the board |
 
-Everything at once would be 32.6 MB before Wi-Fi, which does not fit. So the frame needs this rule: **scanning, decoding a progressive photo and opening a mailbox item never happen at the same time.** One lock around the three is enough. The worst case is then 24.2 MB, which leaves about 7.8 MB.
+Only one photo is decoded at a time, for the screen or for a small picture in the app. The mailbox waits while the card is being scanned. So the worst usual case is 27.2 MB of 32. If memory still runs out, the mailbox tries again later and the slideshow goes on with another photo.
 
 A progressive photo also needs one block of over 9 MB, which may not exist after days of running. If that happens, build libjpeg-turbo with `MAX_ALLOC_CHUNK=2000000L`, which makes it ask for smaller pieces. Not tried.
 
