@@ -4,6 +4,7 @@ Run inside Fusion, with the model from build.py open:
   stls()     ../classic/stl/*.stl, every printed part, turned the way it lies on the printer
   fit_test() ../classic/stl/fit-test.stl, with the design from build.fit_test() open
   whole()    ../classic/classic.step and ../classic/classic.f3d, the whole frame
+  for_pictures(folder)   loose parts for pictures.py. They are not part of the repo
 Afterwards run  python3 stl.py  for the print checks. That one needs no Fusion.
 """
 import importlib.util
@@ -66,6 +67,20 @@ def fit_test():
             x += max(p[0] for t in tri for p in t) + 6
     stl.write(together, OUT / "stl" / "fit-test.stl")
     print("saved fit-test.stl")
+
+
+def for_pictures(folder):
+    """Every solid in its place in the frame, as STL, for pictures.py."""
+    d = fusion.Design.cast(core.Application.get().activeProduct)
+    pathlib.Path(folder).mkdir(parents=True, exist_ok=True)
+    for c in d.allComponents:
+        for i, b in enumerate(c.bRepBodies):
+            path = os.path.join(folder, f"{c.name}--{i:02d} {b.name.split(' (')[0]}.stl")
+            o = d.exportManager.createSTLExportOptions(b, path)
+            o.isBinaryFormat, o.sendToPrintUtility = True, False
+            o.meshRefinement = fusion.MeshRefinementSettings.MeshRefinementHigh
+            o.unitType = fusion.DistanceUnits.MillimeterDistanceUnits
+            _save(d.exportManager, o, path)
 
 
 def whole():
