@@ -61,6 +61,7 @@ struct ChoiceButton: View {
     /// Takes the width its word needs, so the word is never broken.
     var oneLine = false
     let action: () -> Void
+    @ScaledMetric(relativeTo: .title3) private var iconHeight = 24.0
 
     var body: some View {
         Button(action: action) {
@@ -69,7 +70,7 @@ struct ChoiceButton: View {
                     Label(title, systemImage: icon).frame(maxWidth: .infinity, alignment: .leading)
                 } else {
                     VStack(spacing: 4) {
-                        Image(systemName: icon).font(.title3).frame(height: 24)
+                        Image(systemName: icon).font(.title3).frame(height: iconHeight)
                         if oneLine {
                             Text(title).fixedSize()
                         } else {

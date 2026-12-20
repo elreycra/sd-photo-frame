@@ -48,7 +48,10 @@ struct SettingsView: View {
 
     @ViewBuilder private func fields(_ s: Binding<FrameSettings>) -> some View {
         Section("Frame") {
-            TextField("Name", text: s.name).frame(minHeight: Size.touch).accessibilityLabel("Name of the frame")
+            LabeledContent("Name") {
+                TextField("Name", text: s.name).multilineTextAlignment(.trailing).submitLabel(.done).accessibilityIdentifier("frameName")
+            }
+            .frame(minHeight: Size.touch)
             Picker("Hangs in", selection: s.hangs) {
                 Text("Landscape").tag(FrameWay.landscape)
                 Text("Portrait").tag(FrameWay.portrait)

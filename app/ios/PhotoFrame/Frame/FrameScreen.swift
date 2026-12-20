@@ -71,6 +71,7 @@ struct FrameScreen: View {
         .background(Color.wall)
         .navigationTitle(app.link.joined?.name ?? "Frame")
         .navigationBarTitleDisplayMode(.inline)
+        .task { await app.link.check() } // the last answer can be from before the last photo
         .toolbar {
             ToolbarItem(placement: .primaryAction) { NavigationLink("Settings") { SettingsView() } }
         }

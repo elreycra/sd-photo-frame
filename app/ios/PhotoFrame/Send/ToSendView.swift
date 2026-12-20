@@ -34,6 +34,8 @@ struct ToSendView: View {
                         Cell(photo: photo, number: i + 1) { editing = photo } remove: { app.queue.remove(photo.id) }
                     }
                 }
+                // With very large text it would cover the photos at the bottom.
+                if textSize.isAccessibilitySize, !photos.isEmpty { sizeChoice }
             }
             .padding(16)
         }
@@ -59,20 +61,26 @@ struct ToSendView: View {
         }
     }
 
+    /// Only offered at home, where large files can go straight to the frame.
+    @ViewBuilder private var sizeChoice: some View {
+        if app.link.atHome {
+            Toggle(isOn: $fullSize) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Keep full size")
+                    Text("Larger files that look the same on the frame").foregroundStyle(.secondary)
+                }
+            }
+            .frame(minHeight: Size.touch)
+            .accessibilityIdentifier("keepFullSize")
+        } else if fullSize {
+            Label("These photos keep their full size. They wait until your frame is in reach.", systemImage: "info.circle")
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
     private var bottom: some View {
         VStack(spacing: 10) {
-            if app.link.atHome {
-                Toggle(isOn: $fullSize) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Keep full size")
-                        Text("Larger files that look the same on the frame").font(.body).foregroundStyle(.secondary)
-                    }
-                }
-                .frame(minHeight: Size.touch)
-            } else if fullSize {
-                Label("These photos keep their full size. They wait until your frame is in reach.", systemImage: "info.circle")
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            if !textSize.isAccessibilitySize { sizeChoice }
             Button {
                 app.queue.sendChosen(fullSize: fullSize)
                 fullSize = false

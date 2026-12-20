@@ -34,19 +34,24 @@ struct EditorView: View {
         let large = textSize.isAccessibilitySize
         VStack(spacing: 0) {
             let parts = VStack(spacing: 10) {
-                WayAndUndo(model: model)
+                // With very large text not all of it fits, so the chosen tool comes first.
+                if !large { WayAndUndo(model: model) }
                 ToolControls(model: model)
                     .frame(minHeight: large || side ? nil : 148, alignment: .center)
+                if large { WayAndUndo(model: model).dynamicTypeSize(...DynamicTypeSize.accessibility1) }
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
             if large || side {
                 ScrollView { parts }
+                    .scrollIndicatorsFlash(onAppear: true)
+                    .scrollIndicatorsFlash(trigger: model.tool)
             } else {
                 parts
             }
             Divider()
-            ToolBar(model: model).padding(.horizontal, 16).padding(.vertical, 8)
+            // It stops growing at some point, or the photo would have no room.
+            ToolBar(model: model).dynamicTypeSize(...DynamicTypeSize.accessibility2).padding(.horizontal, 16).padding(.vertical, 8)
         }
         .background(Color(.systemBackground))
         .frame(maxHeight: large && !side ? height * 0.62 : nil)
@@ -75,8 +80,8 @@ private struct Wall: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.wall, ignoresSafeAreaEdges: .horizontal)
         .clipped()
+        .background(Color.wall, ignoresSafeAreaEdges: [.top, .horizontal])
     }
 
     /// The photo with its box, and the small frame where it takes the least room away.
@@ -219,11 +224,12 @@ private struct SmallButton: View {
     let title: String, icon: String
     let action: () -> Void
     @Environment(\.isEnabled) private var enabled
+    @ScaledMetric(relativeTo: .title3) private var iconHeight = 24.0
 
     var body: some View {
         Button(action: action) {
             VStack(spacing: 4) {
-                Image(systemName: icon).font(.title3).frame(height: 24)
+                Image(systemName: icon).font(.title3).frame(height: iconHeight)
                 Text(title).fixedSize()
             }
             .font(.body)
