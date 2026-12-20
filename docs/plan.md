@@ -1,6 +1,6 @@
 # Plan
 
-Version 0.6, 2026-12-20. No dates yet, because we do not know how many hours a week go into this. The order matters more.
+Version 0.7, 2026-12-20. No dates yet, because we do not know how many hours a week go into this. The order matters more.
 
 ## Milestones
 
@@ -72,10 +72,10 @@ Chance and impact from 1 to 5, biggest first.
 | Screen and board | $83.98, plus shipping and any import duty, read on 2026-12-20 |
 | Google Play, when publishing | $25 once |
 | Apple App Store, when publishing | $99 a year. The one running cost, still to be accepted |
-| microSD card, USB-C supply, cable, plastic, screws | About $46 plus one shop's shipping and $7 for the other. The screws are a placeholder, see the [shopping list](../hardware/shopping-list.md) |
+| microSD card, USB-C supply, cable, plastic, screws | About $45 plus $7 shipping for the plastic. The other shops show their shipping when you order, see the [shopping list](../hardware/shopping-list.md) |
 | Our own boards | On hold |
 
-**For a builder:** the same parts as the prototype. Someone who buys everything pays about $137 in one colour or $154 in two, plus some of the shipping, tax and any import duty. See the [shopping list](../hardware/shopping-list.md).
+**For a builder:** the same parts as the prototype. Someone who buys everything pays about $136 in one colour or $140 with a light inner edge, plus some of the shipping, tax and any import duty. See the [shopping list](../hardware/shopping-list.md).
 
 What the circuit board session worked out from price lists, for board and Waveshare screen together:
 
@@ -89,6 +89,6 @@ Our own board only pays off from about 100 pieces, so it stays an optional extra
 ## Going public
 
 1. ~~Choose licences.~~ Done, see [decision 9](decisions/0009-licences.md).
-2. Check the whole git history for passwords, keys and personal details, and take the owner's email address out of it.
+2. ~~Check the whole history for passwords, keys and personal details.~~ Done on 2026-12-20.
 3. ~~Pick a real name.~~ It stays SD Photo Frame.
-4. Safety notes about power supplies and warm electronics in printed plastic are in the build guide.
+4. ~~Safety notes about power supplies and warm electronics in printed plastic.~~ They are in the [build guide](build-guide.md).
