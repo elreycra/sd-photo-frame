@@ -1,6 +1,6 @@
 # Three looks around the Waveshare screen and board
 
-These are the backup parts in [decision 7](../../docs/decisions/0007-all-in-one-screen.md). The parts are being chosen again, so this version may come back. The sketches for the Guition unit are in [looks](../looks/README.md).
+These are the backup parts in [decision 7](../../../docs/decisions/0007-all-in-one-screen.md). The parts are being chosen again, so this version may come back. The sketches for the Guition unit are in [looks](../looks/README.md).
 
 **The owner chose Classic on 2026-12-20.** The other two stay here as ideas for later styles. The stand is not decided yet.
 

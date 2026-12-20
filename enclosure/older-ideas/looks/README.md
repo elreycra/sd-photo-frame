@@ -2,7 +2,7 @@
 
 **On hold since 2026-12-20.** This is a sketch for the Guition unit only. That unit has a camera and microphones built in, and the parts are being chosen again. Nothing new is drawn here until that is settled. The sketches for the separate screen and board are in [looks-waveshare](../looks-waveshare/README.md).
 
-**The owner chose Classic on 2026-12-20, before the unit changed.** This page shows it again, built around the Guition JC8012P4A1 from [decision 7](../../docs/decisions/0007-all-in-one-screen.md). Slim and Photo corners are ideas for later styles. They were drawn around the unit too, only to compare, and nothing more is planned for them now.
+**The owner chose Classic on 2026-12-20, before the unit changed.** This page shows it again, built around the Guition JC8012P4A1 from [decision 7](../../../docs/decisions/0007-all-in-one-screen.md). Slim and Photo corners are ideas for later styles. They were drawn around the unit too, only to compare, and nothing more is planned for them now.
 
 **Not decided yet:** the stand, and when to draw the frame in full.
 

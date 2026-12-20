@@ -2,7 +2,7 @@
 
 **Goal:** a picture frame for the screen that anyone can print and put together with one screwdriver. See [decision 6](../docs/decisions/0006-printed-kit.md).
 
-**State:** on hold until the screen and board are settled. The owner chose the Classic look on 2026-12-20. The stand is not decided, we suggest the turning leg. Classic is sketched for both options: around the [Guition all-in-one unit](looks/README.md), and around the [Waveshare screen and board](looks-waveshare/README.md). Nothing has been printed.
+**State:** on hold until the screen and board are settled. The owner chose the Classic look on 2026-12-20. The stand is not decided, we suggest the turning leg. Classic is sketched for both options: around the [Guition all-in-one unit](older-ideas/looks/README.md), and around the [Waveshare screen and board](older-ideas/looks-waveshare/README.md). Nothing has been printed.
 
 ## Parts
 
@@ -13,7 +13,7 @@
 ## Order of work
 
 1. Choose a look. Done: Classic
-2. Measure the first unit and correct [unit.py](unit.py)
+2. Measure the first unit and correct [unit.py](older-ideas/unit.py)
 3. Draw the chosen look in full, with every size as a named parameter
 4. Print it, fit the real unit, and improve it
 5. Offer more than one style
@@ -36,8 +36,8 @@ A first-time builder can print it, put it together in an hour or less and take i
 
 ## The backup parts
 
-If the all-in-one unit fails its tests or is out of stock, we go back to the Waveshare screen and board. Their sizes are in [params.py](params.py), and the sketches for them in [looks-waveshare](looks-waveshare/README.md).
+If the all-in-one unit fails its tests or is out of stock, we go back to the Waveshare screen and board. Their sizes are in [params.py](params.py), and the sketches for them in [looks-waveshare](older-ideas/looks-waveshare/README.md).
 
 ## The first version, for a store-bought frame
 
-Before decision 6, the parts were made to fit inside an ordinary 8x10 frame from a shop. That version stays as an extra. Its files are in `fusion/`, `step/`, `print/`, `holder/` and `mockup/`, and [NOTES.md](NOTES.md) describes it. The sizes of the screen, board and cables in those notes are still valid.
+Before decision 6, the parts were made to fit inside an ordinary 8x10 frame from a shop. That version stays as an extra. Its files are in `fusion/`, `step/`, `print/`, `holder/` and `mockup/`, and [NOTES.md](older-ideas/NOTES.md) describes it. The sizes of the screen, board and cables in those notes are still valid.

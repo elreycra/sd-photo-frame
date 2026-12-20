@@ -1,6 +1,6 @@
 # Notes on the version for a store-bought frame
 
-This version goes inside an ordinary 8x10 frame from a shop. It stays as an extra. The main design is now a fully printed frame, see [README.md](README.md) and the [three looks](looks/README.md).
+This version goes inside an ordinary 8x10 frame from a shop. It stays as an extra. The main design is now a fully printed frame, see [README.md](../README.md) and the [three looks](looks/README.md).
 
 **Nothing has been printed or fitted yet.** Everything here was checked on a computer only, against Waveshare's drawings and 3D models. No part has been bought. The sizes are in [params.py](params.py).
 
@@ -30,7 +30,7 @@ The main board does not go behind the screen. It lies in the 28 mm strip below i
 
 ### Cables
 
-Waveshare's page lists them with the screen, see [decision 4](../docs/decisions/0004-screen-and-frame.md).
+Waveshare's page lists them with the screen, see [decision 4](../../docs/decisions/0004-screen-and-frame.md).
 
 | Cable | Length | Path in our layout | Spare |
 |---|---|---|---|
