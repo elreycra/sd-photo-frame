@@ -39,7 +39,7 @@ The second option has another advantage: the custom board only has to replace th
 ## What this costs us
 
 - The stack is thicker, so it sticks out behind most frames. Shop pages list 8x10 frames between 8.7 and 38.1 mm deep inside.
-- One more cable to connect for the builder, and a little soldering: the screen's 5 V cable goes to the board's pin header, and the plain board comes with its pins loose.
+- Two cables to connect for the builder, no soldering. The power cable goes to the board's 4-pin USB plug. Waveshare does not show it with this exact board, so check that red meets V and black meets G before plugging it in. Details in the [first board guide](../../firmware/docs/first-board.md).
 - The mat makes the side borders narrower than the top and bottom ones. The paper mock-up shows whether that looks right.
 - Heat needs a way out of a closed back.
 
