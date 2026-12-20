@@ -37,8 +37,40 @@ static bool in_handler, app_command;
 static bool wifi_on, wifi_asleep, wifi_busy, wifi_has_data;
 static bool supply_on, high_speed;
 static uint32_t supply_off_ms;
+static int pin_mode[64], pin_level[64];
 
 static void moment(void);
+
+/* ---- the card's power switch and lines ---- */
+
+/* Lines that are up feed the card, so off is only off when they are down. */
+static bool switched_off(void)
+{
+    static const int lines[] = { PF_SD_CLK, PF_SD_CMD, PF_SD_D0, PF_SD_D1, PF_SD_D2, PF_SD_D3 };
+    if (!supply_on || pin_mode[PF_SD_POWER_SWITCH] != GPIO_MODE_OUTPUT || !pin_level[PF_SD_POWER_SWITCH]) return false;
+    for (int i = 0; i < 6; i++)
+        if (pin_mode[lines[i]] != GPIO_MODE_OUTPUT_OD || pin_level[lines[i]]) return false;
+    return true;
+}
+esp_err_t gpio_set_level(int pin, int level)
+{
+    if (pin == PF_SD_POWER_SWITCH && !level && pin_level[pin]) {
+        if (supply_off_ms >= 100) {
+            card_stuck = false;
+            power_ups++;
+        }
+        supply_off_ms = 0;
+    }
+    pin_level[pin] = level;
+    return ESP_OK;
+}
+esp_err_t gpio_set_direction(int pin, int mode) { pin_mode[pin] = mode; return ESP_OK; }
+esp_err_t gpio_reset_pin(int pin)
+{
+    pull_ups &= ~(1ull << pin);
+    pin_mode[pin] = 0;
+    return ESP_OK;
+}
 
 /* ---- queues and locks ---- */
 
@@ -103,7 +135,7 @@ int xSemaphoreGive(SemaphoreHandle_t s)
 }
 void vTaskDelay(TickType_t ticks)
 {
-    if (!supply_on) supply_off_ms += ticks;
+    if (switched_off()) supply_off_ms += ticks;
     moment();
 }
 int64_t esp_timer_get_time(void) { static int64_t now; return now += 10; }
@@ -177,7 +209,7 @@ static bool transfer(bool to_card, uint8_t *there, size_t size, int pulled_after
 static bool card_answers(int opcode, bool app, uint32_t arg, uint32_t resp[4])
 {
     if (!card_in_slot || card_stuck) return false;
-    if (PF_SD_LDO_POWERS_CARD && !supply_on) return false;
+    if (!supply_on || pin_level[PF_SD_POWER_SWITCH]) return false;
     memset(resp, 0, 4 * sizeof *resp);
     resp[0] = MMC_R1_READY_FOR_DATA | 4u << 9 | (opcode == MMC_APP_CMD ? MMC_R1_APP_CMD : 0);
     switch (opcode) {
@@ -373,8 +405,6 @@ esp_err_t sd_pwr_ctrl_new_on_chip_ldo(const sd_pwr_ctrl_ldo_config_t *how, sd_pw
 {
     if (supply_on || how->ldo_chan_id != PF_SD_LDO_CHANNEL) return ESP_ERR_INVALID_ARG;
     supply_on = true;
-    power_ups++;
-    if (PF_SD_LDO_POWERS_CARD && supply_off_ms >= 100) card_stuck = false;
     *out = (sd_pwr_ctrl_handle_t)&supply_on;
     return ESP_OK;
 }
@@ -382,7 +412,6 @@ esp_err_t sd_pwr_ctrl_del_on_chip_ldo(sd_pwr_ctrl_handle_t h)
 {
     if (!supply_on || h != (sd_pwr_ctrl_handle_t)&supply_on) abort();
     supply_on = false;
-    supply_off_ms = 0;
     return ESP_OK;
 }
 esp_err_t sd_pwr_ctrl_set_io_voltage(sd_pwr_ctrl_handle_t h, int mv)

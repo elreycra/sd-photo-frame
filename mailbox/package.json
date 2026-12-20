@@ -1,0 +1,24 @@
+{
+  "name": "photo-mailbox",
+  "version": "0.1.0",
+  "description": "Holds encrypted photos until an SD Photo Frame collects them",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.19.0" },
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev",
+    "test": "node --test --test-reporter=spec test/*.test.js"
+  },
+  "devDependencies": {
+    "wrangler": "4.176.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "MAILBOX_PASSWORD": {
+        "description": "The password you will type into the photo frame app. 16 to 200 characters. Only letters without accents, digits, signs and spaces, and no space at either end. For example five random words."
+      }
+    }
+  }
+}

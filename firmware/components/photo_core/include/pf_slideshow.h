@@ -30,6 +30,9 @@ typedef struct {
     bool (*next)(void *ctx, char path[PF_PATH_MAX]);
     /* Puts a picture on the panel. Returns when the one before it is free. */
     void (*show)(void *ctx, const uint16_t *picture);
+    /* Asked many times while a picture is being made. true if there is something
+     * more urgent, such as a finger on the screen. May be NULL. */
+    bool (*busy)(void *ctx);
 } pf_slideshow_config;
 
 typedef struct {
@@ -38,6 +41,7 @@ typedef struct {
     atomic_int shown;           /* pf_hangs of the picture on the screen */
     pf_hangs made;              /* of the picture being made or ready */
     bool showing, ready, just_shown;
+    bool hurry;                 /* show the next picture as soon as it is ready */
     int front;                  /* which picture is on the screen */
     uint32_t since;             /* when it got there */
     char current[PF_PATH_MAX];  /* its photo, or "" if that cannot be made again */
@@ -51,6 +55,19 @@ void pf_slideshow_init(pf_slideshow *s, const pf_slideshow_config *config, pf_ha
  * sleep. 0 means call again now. now is any clock in milliseconds that may
  * start over at 0. */
 uint32_t pf_slideshow_step(pf_slideshow *s, uint32_t now);
+
+/* Goes on to the next photo without waiting. With a path, that photo comes next. */
+void pf_slideshow_skip(pf_slideshow *s, const char *path);
+
+/* A photo was deleted. Moves on at once if it is on the screen. */
+void pf_slideshow_forget(pf_slideshow *s, const char *path);
+
+/* To put something else on the screen for a while: gives the picture that is
+ * not on it. Do not call pf_slideshow_step() until it is finished. */
+uint16_t *pf_slideshow_lend(pf_slideshow *s);
+/* Afterwards: puts the last photo back, and its time starts again. false if
+ * there is none for the way the frame hangs now. Then the next step makes one. */
+bool pf_slideshow_resume(pf_slideshow *s);
 
 /* Any task. What PUT /api/v1/settings does with "hangs". It is saved first, so
  * after an error nothing has changed. PF_ERR_BAD_ARG for an unknown word. Wake

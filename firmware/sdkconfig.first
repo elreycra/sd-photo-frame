@@ -1,4 +1,0 @@
-# Extra settings for a Guition JC8012P4A1 of the first version, without V2 or V3
-# on its label. Use them together with sdkconfig.rev1, see docs/guition-versions.md.
-CONFIG_PF_BOARD_GUITION_JC8012P4A1=y
-CONFIG_PF_GUITION_SCREEN_FIRST=y

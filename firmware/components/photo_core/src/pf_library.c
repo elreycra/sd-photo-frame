@@ -222,6 +222,10 @@ struct pf_library {
     bool backup_is_good; /* library.json.bak is the copy to keep until the other is written */
     unsigned next_tmp;
     pf_err blocked;      /* not PF_OK: clean-up is unfinished, do not write to the card */
+    library_index *scan; /* what the running scan has found so far, or NULL */
+    chunk *gone_text;    /* photos deleted while that scan was running */
+    const char **gone;
+    size_t n_gone, cap_gone;
 };
 
 static void free_index(library_index *ix)
@@ -287,6 +291,7 @@ static pf_err add_photo(library_index *ix, const pf_photo *photo)
     if (!p.path || !p.caption || !p.sender) return PF_ERR_NO_MEMORY;
     p.received = is_received_path(p.path, &p.hash8);
     if (!p.received) p.hash8 = 0;
+    p.fresh = false;
     ix->photos[ix->n++] = p;
     return PF_OK;
 }
@@ -934,6 +939,7 @@ static pf_err scan_folder(pf_library *lib, library_index *ix, const char *folder
     if (err) return err;
     while (!(err = fs->readdir(fs->ctx, dir, &d))) {
         if (is_ignored(d.name)) continue;
+        if (lib->cfg.breathe) lib->cfg.breathe(lib->cfg.breathe_ctx);
         int len = snprintf(path, sizeof path, "%s/%s", folder, d.name);
         bool too_long = len < 0 || (size_t)len >= sizeof path;
         if (d.is_dir) {
@@ -967,6 +973,50 @@ static pf_err scan_folder(pf_library *lib, library_index *ix, const char *folder
     return err == PF_ERR_NOT_FOUND ? PF_OK : err;
 }
 
+static void take_out(library_index *ix, const pf_photo *p)
+{
+    size_t at = (size_t)(p - ix->photos);
+    memmove(&ix->photos[at], &ix->photos[at + 1], (--ix->n - at) * sizeof *p);
+}
+
+static void forget_gone(pf_library *lib)
+{
+    free_text(&lib->gone_text);
+    free(lib->gone);
+    lib->gone = NULL;
+    lib->n_gone = lib->cap_gone = 0;
+}
+
+/* Brings what happened to the old index during the scan into the new one. */
+static pf_err catch_up(pf_library *lib, library_index *ix)
+{
+    for (size_t i = 0; i < lib->n_gone; i++) {
+        const pf_photo *p = find_photo(ix, lib->gone[i]);
+        if (p) take_out(ix, p);
+    }
+    size_t sorted = ix->n;
+    for (size_t i = 0; i < lib->ix.n; i++) {
+        const pf_photo *p = &lib->ix.photos[i];
+        if (!p->fresh) continue;
+        size_t all = ix->n;
+        ix->n = sorted;  /* only this part can be searched */
+        pf_photo *seen = find_photo(ix, p->path);
+        ix->n = all;
+        if (seen) {
+            const char *caption = keep_text(&ix->text, p->caption), *sender = keep_text(&ix->text, p->sender);
+            if (!caption || !sender) return PF_ERR_NO_MEMORY;
+            seen->caption = caption;
+            seen->sender = sender;
+            memcpy(seen->taken, p->taken, sizeof seen->taken);
+        } else {
+            pf_err err = add_photo(ix, p);
+            if (err) return err;
+        }
+    }
+    if (ix->n != sorted) sort_index(ix);
+    return PF_OK;
+}
+
 pf_err pf_library_scan(pf_library *lib)
 {
     const pf_fs *fs = lib->cfg.fs;
@@ -975,6 +1025,7 @@ pf_err pf_library_scan(pf_library *lib)
     const char **folders = NULL;
     size_t n_folders = 0, cap_folders = 0, files = 0, looked = 0;
 
+    lib->scan = &ix;
     /* One folder at a time, so only one is ever open. */
     pf_err err = grow(&folders, 0, &cap_folders, sizeof *folders) ? PF_OK : PF_ERR_NO_MEMORY;
     if (!err) folders[n_folders++] = "";
@@ -986,11 +1037,16 @@ pf_err pf_library_scan(pf_library *lib)
     /* Many unreadable files usually mean the card was pulled out. */
     pf_dirent d;
     if (!err && ix.skip_count[PF_SKIP_UNREADABLE]) err = fs->stat(fs->ctx, "/", &d);
+    lib->scan = NULL;
+    if (!err) {
+        sort_index(&ix);
+        err = catch_up(lib, &ix);
+    }
+    forget_gone(lib);
     if (err) {
         free_index(&ix);
         return err;
     }
-    sort_index(&ix);
     if (looked || ix.n != lib->ix.n || ix.n_skipped != lib->ix.n_skipped) lib->dirty = true;
     free_index(&lib->ix);
     lib->ix = ix;
@@ -1005,6 +1061,52 @@ const pf_photo *pf_library_at(const pf_library *lib, size_t i)
     return i < lib->ix.n ? &lib->ix.photos[i] : NULL;
 }
 
+static const library_index *found_index(const pf_library *lib)
+{
+    return lib->scan && !lib->ix.n ? lib->scan : &lib->ix;
+}
+
+size_t pf_library_found(const pf_library *lib) { return found_index(lib)->n; }
+
+const char *pf_library_found_path(const pf_library *lib, size_t i)
+{
+    const library_index *ix = found_index(lib);
+    return i < ix->n ? ix->photos[i].path : NULL;
+}
+
+pf_err pf_library_delete(pf_library *lib, size_t i)
+{
+    if (i >= lib->ix.n) return PF_ERR_NOT_FOUND;
+    /* Until the clean-up is done two names may share data, and deleting one
+     * would free the data of the other. */
+    if (lib->blocked) return lib->blocked;
+    const char *path = lib->ix.photos[i].path;
+    if (lib->scan) {
+        const char *kept = keep_text(&lib->gone_text, path);
+        if (!kept || !grow(&lib->gone, lib->n_gone, &lib->cap_gone, sizeof *lib->gone)) return PF_ERR_NO_MEMORY;
+        lib->gone[lib->n_gone++] = kept;
+    }
+    pf_err err = lib->cfg.fs->remove(lib->cfg.fs->ctx, path);
+    if (err && err != PF_ERR_NOT_FOUND) {
+        if (lib->scan) lib->n_gone--;
+        return err;
+    }
+    take_out(&lib->ix, &lib->ix.photos[i]);
+    lib->dirty = true;
+    return PF_OK;
+}
+
+size_t pf_library_after(const pf_library *lib, const char *path)
+{
+    size_t low = 0, high = lib->ix.n;
+    while (low < high) {
+        size_t mid = (low + high) / 2;
+        if (compare_paths(lib->ix.photos[mid].path, path) <= 0) low = mid + 1;
+        else high = mid;
+    }
+    return low;
+}
+
 uint32_t pf_library_skipped(const pf_library *lib, pf_skip why)
 {
     return (unsigned)why < PF_SKIP_COUNT ? lib->ix.skip_count[why] : 0;
@@ -1014,7 +1116,9 @@ bool pf_library_is_cut_off(const pf_library *lib) { return lib->ix.cut_off; }
 
 pf_err pf_library_space(const pf_library *lib, uint64_t *total, uint64_t *free_bytes)
 {
-    return lib->cfg.fs->space(lib->cfg.fs->ctx, total, free_bytes);
+    pf_err err = lib->cfg.fs->space(lib->cfg.fs->ctx, total, free_bytes);
+    if (!err) *free_bytes -= *free_bytes < lib->cfg.reserve_bytes ? *free_bytes : lib->cfg.reserve_bytes;
+    return err;
 }
 
 /* ---- receiving a photo ---- */
@@ -1024,6 +1128,8 @@ struct pf_incoming {
     void *file;
     pf_sha256 *sha;
     uint32_t size, written;
+    uint32_t end_at;  /* behind the last FF D9, the mark at the end of a JPEG */
+    uint8_t last;     /* byte that was written */
     pf_err err;
     char path[80];
 };
@@ -1103,6 +1209,14 @@ pf_err pf_incoming_write(pf_incoming *in, const void *data, size_t n)
         return in->err = PF_ERR_TOO_LARGE;
     in->err = pf_sha256_update(in->sha, data, n);
     if (!in->err) in->err = fs->write(fs->ctx, in->file, data, n);
+    const uint8_t *b = data;
+    if (n && in->last == 0xFF && b[0] == 0xD9) in->end_at = in->written + 1;
+    for (size_t i = n; i-- > 1;)
+        if (b[i] == 0xD9 && b[i - 1] == 0xFF) {
+            in->end_at = in->written + (uint32_t)i + 1;
+            break;
+        }
+    if (n) in->last = b[n - 1];
     if (!in->err) in->written += (uint32_t)n;
     return in->err;
 }
@@ -1168,6 +1282,7 @@ static pf_err put_in_index(pf_library *lib, const pf_photo *photo, size_t *index
         if (!p->taken[0]) memcpy(p->taken, photo->taken, sizeof p->taken);
         *index = (size_t)(p - ix->photos);
     }
+    if (lib->scan) ix->photos[*index].fresh = true;
     lib->dirty = true;
     return PF_OK;
 }
@@ -1196,6 +1311,11 @@ pf_err pf_incoming_finish(pf_incoming *in, const pf_photo_meta *meta, int64_t no
         err = pf_source_open_file(&state, &src, fs, in->path);
         if (!err) {
             err = pf_image_probe(&src, lib->cfg.decode_memory, &info, &out->why);
+            /* A photo that was cut off would be saved and never shown, so it is
+             * better to tell the sender. Phones hide short films behind some
+             * photos, so the mark can be far from the end of the file. A small
+             * preview in the headers has one too, which does not count. */
+            if (!err && !out->why && in->end_at <= info.data_at) out->why = PF_SKIP_DAMAGED;
             pf_source_close_file(&state);
         }
         if (!err && out->why) err = PF_ERR_NOT_SHOWABLE;
