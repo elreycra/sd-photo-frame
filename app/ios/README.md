@@ -18,7 +18,7 @@ The app finds it by itself and asks for the 6 digits. If it does not, wait 8 sec
 ./test.sh
 ```
 
-`./test.sh kit` runs only the part without screens, in about 10 seconds. The screen tests take about 14 minutes. They make two simulators for themselves and delete them afterwards. `KEEP_PHONES=1` keeps them, which makes the next run quicker, and `KEEP_RESULTS=<folder>` keeps the screenshots.
+`./test.sh kit` runs only the part without screens, in about 10 seconds. The screen tests take about 14 minutes. They make two simulators for themselves and delete them afterwards. `KEEP_PHONES=1` uses two that stay, which makes the next run quicker, and `KEEP_RESULTS=<folder>` keeps the screenshots. A second run on the same Mac waits for the first one.
 
 ## Parts
 

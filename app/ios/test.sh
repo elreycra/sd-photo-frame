@@ -5,9 +5,11 @@
 #   ./test.sh kit       only FrameKit, about 10 seconds
 #   ./test.sh screens   only the screens
 #
-# The screens run on two simulators of their own, made for this run and deleted after it
-# (KEEP_PHONES=1 keeps them, which makes the next run much quicker):
+# The screens run on two simulators of their own, made for this run and deleted after it:
 # a normal phone on the newest system, and the smallest phone on the oldest one.
+# KEEP_PHONES=1 uses two that stay, which makes the next run much quicker.
+#
+# Two runs on one Mac do not disturb each other: the second waits before it starts on the screens.
 set -euo pipefail
 cd "$(dirname "$0")"
 what=${1:-all}
@@ -43,9 +45,17 @@ for r, phone in new[-1:] + old[:1]:
     print(r["identifier"], phone)')
 [ -n "$runtimes" ] || { echo "No iOS simulator of version 17 or later is installed."; exit 1; }
 
+# Held until this script ends, also when it is stopped. The programs below get 9>&-, so that
+# none of them can hold it longer.
+exec 9> "${TMPDIR:-/tmp}/photoframe-screens.lock"
+if ! python3 -c 'import fcntl; fcntl.flock(9, fcntl.LOCK_EX | fcntl.LOCK_NB)' 2>/dev/null; then
+  echo "-- Another run is testing screens on this Mac. Waiting until it is done"
+  python3 -c 'import fcntl; fcntl.flock(9, fcntl.LOCK_EX)'
+fi
+
 echo "-- Building the app"
 xcodebuild build-for-testing -project PhotoFrame.xcodeproj -scheme PhotoFrame -destination 'generic/platform=iOS Simulator' \
-  -derivedDataPath DerivedData > "$out/build.txt" 2>&1 || { grep -E "error" "$out/build.txt" | sort -u | head -20; exit 1; }
+  -derivedDataPath DerivedData > "$out/build.txt" 2>&1 9>&- || { grep -E "error" "$out/build.txt" | sort -u | head -20; exit 1; }
 
 echo "-- Screens"
 # Two phones at a time. More would be quicker, but starting new simulators is heavy work
@@ -53,26 +63,31 @@ echo "-- Screens"
 jobs=() ; n=0
 # The first phone also tries to find its frame by itself, so that one is announced. Not when
 # somebody else's fake frame is announced too, because then the app rightly asks which one.
-dns-sd -B _photoframe._tcp local > "$out/announced.txt" 2>&1 & browsing=$!
+dns-sd -B _photoframe._tcp local > "$out/announced.txt" 2>&1 9>&- & browsing=$!
 sleep 3 ; kill $browsing ; wait $browsing 2>/dev/null || true
 alone=1
 if grep -q " Add " "$out/announced.txt"; then alone=0 ; echo "   Another fake frame is announced, so finding one by itself is NOT tested. Stop it and run this again."; fi
 while read -r runtime type; do
   n=$((n + 1))
-  name="Photo Frame test $n"
-  phone=$(xcrun simctl list devices available | sed -nE "s/^ *$name \(([0-9A-F-]{36})\).*/\1/p" | head -1)
-  [ -n "$phone" ] || phone=$(xcrun simctl create "$name" "$type" "$runtime")
-  if [ -z "${KEEP_PHONES:-}" ]; then made+=("$phone"); fi
+  if [ -n "${KEEP_PHONES:-}" ]; then
+    name="Photo Frame kept $n"
+    phone=$(xcrun simctl list devices available | sed -nE "s/^ *$name \(([0-9A-F-]{36})\).*/\1/p" | head -1)
+    [ -n "$phone" ] || phone=$(xcrun simctl create "$name" "$type" "$runtime")
+  else
+    # A name of this run only, and only what this run made is deleted.
+    phone=$(xcrun simctl create "Photo Frame test ${out##*.} $n" "$type" "$runtime")
+    made+=("$phone")
+  fi
   mkdir -p "$out/frame-$n"
   quiet=--no-announce
   if [ $n = 1 ] && [ $alone = 1 ]; then quiet= ; fi
-  python3 ../fake-frame/fake_frame.py --port 0 $quiet --code 123456 --card "$out/frame-$n/card" > "$out/frame-$n.txt" 2>&1 &
+  python3 ../fake-frame/fake_frame.py --port 0 $quiet --code 123456 --card "$out/frame-$n/card" > "$out/frame-$n.txt" 2>&1 9>&- &
   running+=($!)
   for _ in $(seq 50); do grep -q ready "$out/frame-$n.txt" && break; sleep 0.1; done
   port=$(sed -n 's/^Fake frame ready at .*://p' "$out/frame-$n.txt")
-  xcrun simctl bootstatus "$phone" -b > /dev/null
+  xcrun simctl bootstatus "$phone" -b > /dev/null 9>&-
   TEST_RUNNER_FRAME_ANNOUNCED=$([ -z "$quiet" ] && echo 1 || echo 0) TEST_RUNNER_FRAME_PORT=$port xcodebuild test-without-building -project PhotoFrame.xcodeproj -scheme PhotoFrame -destination "id=$phone" \
-    -derivedDataPath DerivedData -collect-test-diagnostics never -resultBundlePath "$out/screens-$n.xcresult" > "$out/screens-$n.txt" 2>&1 &
+    -derivedDataPath DerivedData -collect-test-diagnostics never -resultBundlePath "$out/screens-$n.xcresult" > "$out/screens-$n.txt" 2>&1 9>&- &
   jobs+=($!)
   echo "   $n: ${type##*.} on ${runtime##*.}"
 done <<< "$runtimes"
