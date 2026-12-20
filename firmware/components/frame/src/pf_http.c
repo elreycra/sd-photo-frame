@@ -22,7 +22,8 @@
 #define QUIET_SECONDS 20      /* a connection may say nothing for this long */
 #define DRAIN_MAX 64000000u   /* what is read and thrown away so that the answer arrives */
 #define WAITING 8             /* connections that wait for a worker */
-#define WORKER_STACK 12288
+/* As much as the mailbox thread has: PUT /api/v1/mailbox makes an encrypted call from here. */
+#define WORKER_STACK 16384
 
 /* ---- sockets ---- */
 

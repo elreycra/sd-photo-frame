@@ -72,10 +72,13 @@ pf_err pf_wifi_save(const pf_store *store, const pf_wifi_login *w);
 #define PF_URL_MAX 160
 typedef struct {
     char url[PF_URL_MAX + 1];  /* "https://host", "" if there is no mailbox */
-    char password[129];
+    char password[201];
     char box[PF_TOKEN_TEXT], sender[PF_TOKEN_TEXT], frame[PF_TOKEN_TEXT], key[PF_TOKEN_TEXT];
+    char old_key[PF_TOKEN_TEXT];  /* from before the last reset, for photos that were waiting then */
 } pf_mailbox_login;
 
-pf_err pf_mailbox_load(const pf_store *store, pf_mailbox_login *m);
+/* which is "mailbox" for the one in use, and "mailbox_old" for the one before it
+ * that still has to be emptied. */
+pf_err pf_mailbox_load(const pf_store *store, const char *which, pf_mailbox_login *m);
 /* With url "" everything about the mailbox is forgotten. */
-pf_err pf_mailbox_save(const pf_store *store, const pf_mailbox_login *m);
+pf_err pf_mailbox_save(const pf_store *store, const char *which, const pf_mailbox_login *m);

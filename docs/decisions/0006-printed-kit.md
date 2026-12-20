@@ -31,7 +31,7 @@ The circuit diagram is kept. Layout waits until there is a reason for it, such a
 
 ## What this costs us
 
-- The earlier $70 goal is out of reach for someone who buys everything. With the Waveshare parts it comes to about $137 in one colour or $154 in two, plus some of the shipping and tax. The [shopping list](../../hardware/shopping-list.md) has the details.
+- The earlier $70 goal is out of reach for someone who buys everything. With the Waveshare parts it comes to about $136 in one colour or $140 with a light inner edge, plus some of the shipping and tax. The [shopping list](../../hardware/shopping-list.md) has the details.
 - The front of the frame is larger than most printers, so it is printed in pieces. Hiding or celebrating the joints is the main design task.
 - Printed plastic can soften near warm electronics. The choice of material has to be tested.
 - We depend on one maker for the board and the screen.

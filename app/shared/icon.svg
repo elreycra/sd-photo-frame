@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<title>SD Photo Frame</title>
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6FA3D8"/><stop offset="1" stop-color="#F4DDB8"/></linearGradient></defs>
+<rect width="1024" height="1024" fill="#E9E4DB"/>
+<g transform="translate(0 24)" opacity="0.06"><rect x="100.7" y="215.6" width="822.6" height="592.7" rx="8.5" fill="#2B1A10"/></g>
+<g transform="translate(0 18)" opacity="0.06"><rect x="103.5" y="218.5" width="817.0" height="587.0" rx="8.5" fill="#2B1A10"/></g>
+<g transform="translate(0 12)" opacity="0.06"><rect x="106.3" y="221.3" width="811.3" height="581.4" rx="8.5" fill="#2B1A10"/></g>
+<g transform="translate(0 6)" opacity="0.06"><rect x="109.2" y="224.1" width="805.7" height="575.7" rx="8.5" fill="#2B1A10"/></g>
+<rect x="112.0" y="227.0" width="800.0" height="570.1" rx="2.1" fill="#7E4E30"/>
+<rect x="137.5" y="252.4" width="749.0" height="519.1" rx="0.0" fill="#6B4128"/>
+<rect x="168.6" y="283.6" width="686.8" height="456.8" rx="0.0" fill="#F0EADC"/>
+<rect x="208.3" y="323.2" width="607.5" height="377.5" rx="0.0" fill="url(#sky)"/>
+<circle cx="627.4" cy="447.8" r="37.8" fill="#FFF1C4"/>
+<path fill="#7D97B4" d="M208.3,534.7 C281.2,474.2 341.9,481.8 427.0,542.2 C512.0,595.1 597.0,549.8 682.1,519.6 C742.8,500.7 785.4,512.0 815.7,527.1 L815.7,700.8 L208.3,700.8 Z"/>
+<path fill="#3F7873" d="M208.3,580.0 C293.3,549.8 366.2,602.6 451.3,610.2 C548.4,617.7 633.5,557.3 718.5,572.4 C767.1,580.0 797.5,595.1 815.7,602.6 L815.7,700.8 L208.3,700.8 Z"/>
+<path fill="#1F4A47" d="M208.3,640.4 C317.6,617.7 414.8,655.5 524.1,647.9 C633.5,640.4 730.7,632.8 815.7,663.0 L815.7,700.8 L208.3,700.8 Z"/>
+</svg>

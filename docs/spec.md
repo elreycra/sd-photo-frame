@@ -146,7 +146,7 @@ All numbers are *(proposed)* and have to be measured on real hardware.
 | Q5 | Sending over home Wi-Fi | 20 photos in 60 seconds |
 | Q6 | Arrival from the mailbox | Within 2 minutes when the frame is online |
 | Q7 | Mailbox use per frame | Fits the host's free plan with 200 photos a day |
-| Q8 | Cost of one full build | As low as we can, and shown honestly. For someone who buys everything, about $137 in one colour or $154 in two, plus some of the shipping, tax and any import duty. See the [shopping list](../hardware/shopping-list.md) |
+| Q8 | Cost of one full build | As low as we can, and shown honestly. For someone who buys everything, about $136 in one colour or $140 with a light inner edge, plus some of the shipping, tax and any import duty. See the [shopping list](../hardware/shopping-list.md) |
 | Q9 | Cost to the project owner per extra frame in use | $0 |
 | Q10 | Wi-Fi password, mailbox key and tokens | Stored on the chip, never on the removable card |
 | Q11 | Editor preview compared with the real screen | Same crop and borders, to within 2 pixels |

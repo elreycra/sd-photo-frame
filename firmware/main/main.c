@@ -121,12 +121,16 @@ static void restart(void *ctx) { (void)ctx; esp_restart(); }
 
 static void alive(void *ctx) { (void)ctx; esp_task_wdt_reset(); }
 
-/* Without a screen nobody can say what is wrong. If this is a new version, the
- * old one comes back. Otherwise try again, perhaps a cable gets pushed in. */
+/* Without a screen nobody can say what is wrong. If this version has only just
+ * been installed, the old one comes back. Otherwise try again, perhaps a cable
+ * gets pushed in. Never leave a version that has proved itself: the old one
+ * would not find the cable either. */
 static void give_up(const char *what, esp_err_t err)
 {
     ESP_LOGE(TAG, "%s: %s", what, esp_err_to_name(err));
-    esp_ota_mark_app_invalid_rollback_and_reboot();  /* returns if there is nothing to go back to */
+    esp_ota_img_states_t state;
+    if (esp_ota_get_state_partition(esp_ota_get_running_partition(), &state) == ESP_OK && state == ESP_OTA_IMG_PENDING_VERIFY)
+        esp_ota_mark_app_invalid_rollback_and_reboot();
     vTaskDelay(pdMS_TO_TICKS(10000));
     esp_restart();
 }

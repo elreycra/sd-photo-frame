@@ -31,7 +31,7 @@ export async function answerItems(request, store) {
   const call = findCall(request);
   const hash = await sha256(tokenOf(request));
   // A box that does not exist answers exactly like a wrong token.
-  if (!isToken(hash, await store.tokens(), call.who)) return error("bad_token");
+  if (!isToken(hash, await store.tokens(), call.who)) return refuse(request, "bad_token");
   return call.run({ ...call, request, store, hash });
 }
 
@@ -39,13 +39,13 @@ export async function answerItems(request, store) {
 export async function answerOwner(request, desk, password, guard) {
   const call = findCall(request);
   const address = request.headers.get("CF-Connecting-IP") ?? "unknown";
-  if (guard.mustWait(address)) return error("slow_down");
+  if (guard.mustWait(address)) return refuse(request, "slow_down");
   if (!sameHash(await sha256(tokenOf(request)), await sha256(password))) {
     guard.wrong(address);
-    return error("bad_token");
+    return refuse(request, "bad_token");
   }
   guard.right(address);
-  if (!isBoxName(call.box)) return error("bad_request", "The box name must be 16 random bytes or more as base64url.");
+  if (!isBoxName(call.box)) return refuse(request, "bad_request", "The box name must be 16 random bytes or more as base64url.");
   return call.run({ ...call, request, desk });
 }
 
@@ -186,6 +186,30 @@ async function readBody(request, most) {
     if (filled) pieces.push(piece.subarray(0, filled));
   }
   return pieces;
+}
+
+/**
+ * Says no to a request that may carry a photo. It first reads the photo and
+ * throws it away. Without that the connection can close while the sender is still
+ * sending, and then the sender never learns why.
+ */
+async function refuse(request, code, message) {
+  try {
+    let left = limits.ITEM_BYTES;
+    const reader = request.body?.getReader();
+    while (reader) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      left -= value.length;
+      if (left < 0) {
+        await reader.cancel();
+        break;
+      }
+    }
+  } catch {
+    // The sender has gone. Then nobody needs the answer.
+  }
+  return error(code, message);
 }
 
 /** Puts pieces back together. */

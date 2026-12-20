@@ -7,15 +7,17 @@ The iPhone and Android apps are separate code. This page keeps them the same for
 | Use | Light | Dark |
 |---|---|---|
 | Wall behind the frame | `#E9E4DB` | `#2B2927` |
-| The frame itself | In [frame-look.json](frame-look.json). A placeholder until the owner has chosen the printed frame, so spend no time on it now | |
+| The frame itself | In [frame-look.json](frame-look.json). Classic, chosen by the owner: a brown wooden rail with a light inner edge | same |
 | Screen where no photo is | `#000000` | same |
 | Accent for buttons | `#1F5F5B` | `#7FC4BD` |
 
 Text is at least 17 points, buttons at least 48 points high, and every tool has a word next to its icon. Everything must still work with the phone set to large text. Short, plain words, because grandparents use this.
 
+**Name and icon.** The app is called **SD Photo Frame**. Under the icon it says *Photo Frame*, because phones cut longer names off. The icon is [icon.svg](icon.svg), drawn by us with [make_icon.py](make_icon.py) from the same sizes and colours as the preview. The iPhone takes it as it is, without transparency. Android cuts icons into circles and other shapes, so there the wall is the background layer and the frame is the front layer, at most 66 of 108 units wide.
+
 ## Screens
 
-**Join.** The people who use this built the frame as a hobby, or got it as a gift. Nobody should need to know what an address, a port or a network name is.
+**Join.** The people who use this built the frame as a hobby, got it as a gift, or only want to send photos to family. Nobody should need to know what an address, a port or a network name is. Someone who is not at the frame's home chooses *I have an invite*. See [sending from away](sending-from-away.md#joining-with-an-invite).
 
 1. One sentence says why the app needs the home network, with a button, *before* the phone shows its own question.
 2. The app looks for the frame by itself. If it finds one, it goes straight on to "Type the 6 digits on your frame". If it finds several, it asks which, by name. *Scan the code on the frame* is always there as well, as a large button. See [Scanning](#scanning).
@@ -48,9 +50,9 @@ With *My own crop* the large picture changes to the photo with a box and handles
 
 If the preview is turned another way than the real frame, say so: "Your frame is turned to landscape. This picture will have black at the sides there." For a landscape picture on a portrait frame: "black above and below".
 
-**Sending.** One row per photo with a small picture, a progress bar and a clear end: *On the frame*, *Waiting for the frame*, or what went wrong and what to do. *Try again* where that helps.
+**Sending.** One row per photo with a small picture, a progress bar and a clear end: *On the frame*, *On its way*, *Waiting*, or what went wrong and what to do. The exact words are in [sending from away](sending-from-away.md#what-the-sender-sees). *Try again* where that helps.
 
-**Frame.** At the top the choice between [landscape and portrait](#landscape-or-portrait). Then the photos on it as a grid, how full the card is, how many files were skipped and why, and the other settings. Deleting asks first and says that it cannot be undone. The whole screen only works at home and says so when the frame is out of reach.
+**Frame.** At the top the choice between [landscape and portrait](#landscape-or-portrait). Then the photos on it as a grid, how full the card is, how many files were skipped and why, [sending from away](sending-from-away.md#setting-it-up-on-the-frame-screen), and the other settings. Deleting asks first and says that it cannot be undone. The whole screen only works at home and says so when the frame is out of reach.
 
 ## Behaviour
 
@@ -60,9 +62,9 @@ If the preview is turned another way than the real frame, say so: "Your frame is
 - **When the connection drops**, wait 2, 5, 10, then every 30 seconds, and try at once when the network comes back or the app is opened.
 - **Errors that waiting will not fix** stop that photo with a message: `card_full`, a picture the frame refuses, a photo that cannot be read. A refused token asks the person to join again and keeps the photos waiting.
 - **At home** means: the paired frame has answered `GET /api/v1/status` with our token, straight over the local network, a moment ago. The type of connection alone says nothing.
-- **Ways to send** sit behind one small interface, for example `SendRoute` with "can you reach the frame now" and "send this picture". Version 1 has one, `HomeRoute`. The mailbox is **not agreed and not built**. It will become a second one, without changing the waiting list or the screens.
+- **Ways to send** sit behind one small interface, `SendRoute`, with "can you reach the frame now" and "send this picture". There are two: home first, then the [mailbox](sending-from-away.md#choosing-the-way). The app picks, the person never does.
 - Tokens are kept in the system's safe place, the Keychain or a key from the Android Keystore. Never in logs.
-- Plain HTTP is allowed for local addresses only, on both phones.
+- Plain HTTP is allowed for local addresses only, on both phones. The mailbox is always HTTPS.
 - The app sends the phone's time zone by name, such as `Europe/Madrid`, when the on and off hours are saved. If the frame answers `bad_request` because it does not know the name, say so and leave the old one.
 
 ## Landscape or portrait
@@ -89,6 +91,27 @@ The frame shows a code that holds `http://<the frame's host>/#c=123456`. See [ho
 - A good code joins at once and says the frame's name. A code that is not ours: "That is not the code on the frame." Keep scanning.
 - If the digits are refused, the frame has new ones: "The frame shows a new code now. Scan it again."
 
+## Sending from away
+
+Everything about the mailbox, invites and the words for them is in [sending-from-away.md](sending-from-away.md).
+
+## The phone's Share button
+
+Photos shared from another app land in **Photos to send**, with the suggested crop, like photos that were picked. Nothing goes out before someone presses *Send*.
+
+- Android: the app takes one or many pictures (`ACTION_SEND`, `ACTION_SEND_MULTIPLE`, `image/*`) and opens that list.
+- iPhone: a share extension copies the photos for the app and says "3 photos are ready. Open Photo Frame to send them." Apple does not let an extension open its app. An extension gets little memory, so it only copies files and never decodes a photo.
+- If this phone has no frame yet, the photos are kept, the person joins first, and the list is there afterwards.
+- Anything that is not a photo is left out, and the app says how many.
+
+## Sending in the background
+
+Leaving the app does not stop the photos that are already on their way (AP8). Each phone's own way is used, and no promise is made that it cannot keep.
+
+- Finished pictures are sent one after the other. The next one may have to be drawn first, one at a time, so memory stays low.
+- If the phone stops the app, nothing is lost. The list goes on when the app is opened, and before that if the phone gives it time.
+- Android has to show a note while it works: "Sending 3 of 12 photos". Ask for permission for such notes only when someone presses *Send* for the first time, and send all the same if they say no.
+
 ## Limits for this version
 
-Not built: sending from away, the Share button (AP7), sending in the background (AP8), captions, mirroring, editing photos already on the frame.
+Not built: captions, mirroring, editing photos already on the frame, several frames in one app.

@@ -202,7 +202,7 @@ int64_t pf_net_time(void)
 
 void pf_net_web(pf_web_call *c)
 {
-    char auth[160];
+    char auth[240];
     c->status = 0;
     c->got = 0;
     snprintf(auth, sizeof auth, "Bearer %s", c->token);
@@ -225,7 +225,8 @@ void pf_net_web(pf_web_call *c)
         bool whole = true;
         while (c->got < c->cap) {
             int n = esp_http_client_read(h, (char *)c->out + c->got, (int)(c->cap - c->got));
-            if (n < 0) whole = false;
+            if (n < 0 || (c->stop && atomic_load(c->stop))) whole = false;
+            if (!whole) break;
             if (n <= 0) break;
             c->got += (size_t)n;
         }

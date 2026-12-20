@@ -2,6 +2,7 @@
 whole frame. Run with: make -C firmware/test frame"""
 import base64
 import concurrent.futures
+import datetime
 import hashlib
 import http.client
 import http.server
@@ -10,14 +11,17 @@ import os
 import pathlib
 import random
 import re
+import shutil
 import socket
 import struct
+import subprocess
 import tempfile
 import threading
 import time
 import unittest
+import zoneinfo
 
-from test_frame import GOOD, Sim, b64, different
+from test_frame import GOOD, Sim, b64, different, qr
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
@@ -98,7 +102,7 @@ class Setup(FrameTest):
         sim.wait_screen("wifi-password")
         self.assertFalse(sim.ask("tap", text="Join"), "not before 8 characters")
         sim.type("wrong pass")
-        self.assertEqual(sim.state()["typed"], "wrong pass")
+        sim.wait(lambda s: s["typed"] == "wrong pass", "the typed password", 3)
         sim.tap("Join")
         sim.wait_screen("wifi-wrong-password")
         self.assertNotIn("wifi", self.memory.read_text(), "a wrong password is not kept")
@@ -137,7 +141,7 @@ class Setup(FrameTest):
         sim.wait_screen("wifi-name")
         sim.tap("ABC")
         sim.type("Secret")
-        self.assertEqual(sim.state()["typed"], "Secret", "one capital letter, then small ones")
+        sim.wait(lambda s: s["typed"] == "Secret", "one capital letter, then small ones", 3)
         sim.tap("Next")
         s = sim.wait_screen("wifi-password")
         self.assertIn("Type the password of Secret", s["texts"])
@@ -145,7 +149,7 @@ class Setup(FrameTest):
         sim.type("$_\"`~\\|")
         sim.tap("abc")
         sim.type("a1")
-        self.assertEqual(sim.state()["typed"], "$_\"`~\\|a1")
+        sim.wait(lambda s: s["typed"] == "$_\"`~\\|a1", "every sign in its order", 3)
         sim.tap("Join")
         sim.wait_screen("wifi-no-answer")
         sim.tap("Other Wi-Fi")
@@ -591,8 +595,8 @@ class Mail(FrameTest):
         key = key or base64.urlsafe_b64decode(invite["k"] + "=")
         return bytes([version]) + iv + AESGCM(key).encrypt(iv, struct.pack(">I", len(text)) + text + jpeg, b"\1")
 
-    def post(self, invite, sealed):
-        c = http.client.HTTPConnection("127.0.0.1", self.box.server_address[1], timeout=10)
+    def post(self, invite, sealed, port=None):
+        c = http.client.HTTPConnection("127.0.0.1", port or self.box.server_address[1], timeout=10)
         c.request("POST", f"/v1/box/{invite['b']}/items", sealed, {"Authorization": "Bearer " + invite["t"]})
         status = c.getresponse().status
         c.close()
@@ -690,7 +694,8 @@ class Mail(FrameTest):
         for url in ("", "http://example.org", "https://", "https://a/b", "https://a b", "https://me@example.org", "https://a?x", "ftp://a", "https://" + "a" * 200, self.url + "/v1"):
             self.assertEqual(put(url, "x" * 20)[0], 400, url)
         self.assertEqual(put(self.url, "")[0], 400)
-        self.assertEqual(put(self.url, "a\r\nX: y")[0], 400)
+        for password in ("a\r\nX: y" + "x" * 16, "contraseña muy larga", " spaces at the ends ", "x" * 201):
+            self.assertEqual(put(self.url, password)[0], 400, password)
         self.assertEqual(self.call("PUT", "mailbox", b"[]")[0], 400)
         status, answer = put(self.url, "another password")
         self.assertEqual((status, answer["error"]["code"]), (403, "mailbox_password"))
@@ -700,6 +705,8 @@ class Mail(FrameTest):
 
     def test_reset(self):
         old = self.connect()
+        self.sim.ask("set", card="missing")  # so that this photo is still waiting at the reset
+        self.post(old, self.seal(old, different(5)))
         self.box.trick = lambda method, path: (500, b"")
         status, answer = self.call("POST", "invite/reset", {})
         self.assertEqual((status, answer["error"]["code"]), (502, "mailbox_unreachable"))
@@ -713,8 +720,113 @@ class Mail(FrameTest):
         self.assertTrue(new["t"] != old["t"] and new["k"] != old["k"])
         self.assertEqual(self.post(old, self.seal(old, GOOD)), 401)
         self.assertEqual(self.post(new, self.seal(new, GOOD)), 201)
+        self.sim.ask("set", card="ok")
+        self.until(lambda: self.call("GET", "status")[1]["card"]["state"] == "ok", "the card")
         self.sim.ask("collect")
+        self.assertEqual(len(self.photos()), 2, "what was waiting before the reset is not lost")
+        self.assertEqual(self.items(new), [])
+
+    def test_one_box_for_many_tries(self):
+        """A mailbox has room for four boxes, so a failed try must not use up one each time."""
+        names = set()
+        def lose(method, path):
+            names.add(path.split("/")[3])
+            return "hang up"
+        self.box.trick = lose
+        for _ in range(3):
+            self.assertEqual(self.call("PUT", "mailbox", {"url": self.url, "password": self.box.password})[0], 502)
+        self.assertEqual(len(names), 1)
+        self.box.trick = None
+        self.assertEqual({self.connect()["b"]}, names)
+        self.box.trick = lose
+        self.assertEqual(self.call("DELETE", "mailbox")[0], 204, "forgotten, also when the mailbox is silent")
+        self.box.trick = None
+        self.assertEqual({self.connect()["b"]}, names)
+
+    def test_two_resets(self):
+        """Photos from before both resets are waiting, because there is no card. None may be lost."""
+        self.sim.ask("set", card="missing")
+        invites = [self.connect()]
+        for i in range(3):
+            self.assertEqual(self.post(invites[-1], self.seal(invites[-1], different(i))), 201)
+            if i < 2:
+                status, answer = self.call("POST", "invite/reset", {})
+                self.assertEqual(status, 200)
+                self.token = answer["token"]
+                link = self.call("GET", "mailbox")[1]["invite"]
+                invites.append(dict(part.split("=", 1) for part in link.partition("/#")[2].split("&")))
+        for old in invites[:2]:
+            self.assertEqual(self.post(old, self.seal(old, GOOD)), 401, "an old invite is blocked")
+        self.sim.ask("set", card="ok")
+        self.until(lambda: self.call("GET", "status")[1]["card"]["state"] == "ok", "the card")
+        self.until(lambda: self.sim.ask("collect") and not self.items(invites[-1]), "an empty mailbox")
+        self.assertEqual(len(self.photos()), 3)
+        self.assertNotIn(invites[0]["k"], self.memory.read_text(), "the old key is forgotten afterwards")
+        self.token = self.call("POST", "invite/reset", {})[1]["token"]
+        self.assertNotIn("k=" + invites[-1]["k"], self.call("GET", "mailbox")[1]["invite"], "now a new key")
+
+    def test_another_address(self):
+        first = self.connect()
+        self.sim.ask("set", card="missing")
+        self.post(first, self.seal(first, GOOD))
+        second = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Mailbox)
+        second.boxes, second.calls, second.trick, second.count, second.password = {}, [], None, 0, "the other one's password"
+        threading.Thread(target=second.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
+        url = "http://127.0.0.1:%d" % second.server_address[1]
+        self.assertEqual(self.call("PUT", "mailbox", {"url": url, "password": "wrong"})[0], 403)
+        self.assertEqual(self.call("GET", "mailbox")[1]["url"], self.url, "the old one stays until the new one works")
+        answer = self.call("PUT", "mailbox", {"url": url, "password": second.password})
+        self.assertEqual((answer[0], answer[1]["url"]), (200, url))
+        self.assertNotIn(first["b"], answer[1]["invite"])
+        self.sim.ask("collect")
+        self.assertIn(first["b"], self.box.boxes, "not removed while a photo is waiting and there is no card")
+        self.sim = Sim(self.card, self.memory) if self.sim.kill() is None else None  # the plug is pulled
+        self.until(lambda: self.call("GET", "status")[1]["card"]["state"] == "ok", "the card")
+        self.until(lambda: self.sim.ask("collect") and first["b"] not in self.box.boxes, "the old box to go")
         self.assertEqual(len(self.photos()), 1)
+        second.shutdown()
+        second.server_close()
+
+    def test_the_answer_comes_in_time(self):
+        """25 seconds at most, also while a slow download is going on. The pretend network has no time limit of its own."""
+        invite = self.connect()
+        self.post(invite, self.seal(invite, GOOD))
+        self.box.trick = lambda m, p: time.sleep(2) if m == "GET" else None
+        with concurrent.futures.ThreadPoolExecutor(1) as pool:
+            pool.submit(self.sim.ask, "collect")
+            time.sleep(0.5)
+            begin = time.time()
+            self.connect()
+            self.assertLess(time.time() - begin, 5)
+
+    @unittest.skipUnless(shutil.which("node"), "needs Node")
+    def test_with_the_real_mailbox(self):
+        node = subprocess.Popen(["node", str(pathlib.Path(__file__).with_name("real_mailbox.mjs")), "five words for this one test"], stdout=subprocess.PIPE)
+        port = int(node.stdout.readline())
+        try:
+            url = "http://127.0.0.1:%d" % port
+            self.assertEqual(self.call("PUT", "mailbox", {"url": url, "password": "not the right password"})[1]["error"]["code"], "mailbox_password")
+            status, answer = self.call("PUT", "mailbox", {"url": url, "password": "five words for this one test"})
+            self.assertEqual(status, 200, answer)
+            invite = dict(part.split("=", 1) for part in answer["invite"].partition("/#")[2].split("&"))
+            for i in range(12):
+                self.assertEqual(self.post(invite, self.seal(invite, different(i), caption=f"far {i}"), port), 201)
+            self.post(invite, b"x" * 100, port)
+            self.sim.ask("collect")
+            self.sim.ask("collect")
+            self.assertEqual(len(self.photos()), 12)
+            c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+            frame_token = json.loads(re.search(r"mailbox\t(.*)", self.memory.read_text())[1])["frame"]
+            c.request("GET", f"/v1/box/{invite['b']}/items", headers={"Authorization": "Bearer " + frame_token})
+            self.assertEqual(json.loads(c.getresponse().read()), {"items": []})
+            c.close()
+            self.token = self.call("POST", "invite/reset", {})[1]["token"]
+            self.assertEqual(self.post(invite, self.seal(invite, GOOD), port), 401)
+            self.assertEqual(self.call("DELETE", "mailbox")[0], 204)
+        finally:
+            node.kill()
+            node.wait()
+            node.stdout.close()
 
     def test_new_password(self):
         before = self.connect()
@@ -732,15 +844,54 @@ class Mail(FrameTest):
         for answer in lists:
             self.box.trick = lambda m, p: (200, answer) if p.endswith("/items") else (200, rng.randbytes(rng.choice([0, 900, 5000])))
             self.sim.ask("collect")
-        for trick in ["hang up", (500, b""), (302, b""), (401, b""), (404, b""), (200, b"<html>")]:
+        for trick in ["hang up", (500, b""), (302, b""), (401, b""), (404, b""), (429, b""), (503, b""), (200, b"<html>")]:
             self.box.trick = lambda m, p: trick
             self.sim.ask("collect")
-            want = "wrong_password" if trick[0] in (401, 404) else "unreachable"
+            want = "wrong_password" if trick[0] == 401 else "unreachable"
             self.assertEqual(self.call("GET", "mailbox")[1]["state"], want, trick)
         self.box.trick = None
         self.sim.ask("collect")
         self.assertEqual(self.call("GET", "mailbox")[1]["state"], "ok")
         self.assertEqual(len(self.photos()), 1)
+
+
+class Tables(unittest.TestCase):
+    """The frame's own tables, compared with Python."""
+
+    def ask(self, lines):
+        tool = os.environ.get("FRAME_TABLES", str(pathlib.Path(__file__).parents[1] / "build/tables"))
+        return subprocess.run([tool], input="\n".join(lines) + "\n", capture_output=True, text=True, check=True).stdout.split("\n")[:-1]
+
+    def test_time_zones(self):
+        """Every zone every 20 days from the end of 2026 until 2036, and each change of the clock to the second.
+        The frame knows one rule for each zone, the one that counts from now on."""
+        names = sorted(zoneinfo.available_timezones() - {"Factory", "localtime"})
+        known = self.ask(f"t {n} 0" for n in names)
+        missing = [n for n, a in zip(names, known) if a == "none"]
+        self.assertEqual([n for n in missing if "/" in n and not n.startswith(("Etc/", "SystemV/"))], [])
+        names = [n for n, a in zip(names, known) if a != "none"]
+        self.assertGreater(len(names), 400)
+        begin, end, asked = 1797724800, 2082758400, []
+        for n in names:
+            z = zoneinfo.ZoneInfo(n)
+            offset = lambda t: int(datetime.datetime.fromtimestamp(t, z).utcoffset().total_seconds())
+            times = list(range(begin, end, 20 * 86400))
+            for a, b in zip(times, times[1:]):
+                asked.append((n, a, offset(a)))
+                if offset(a) != offset(b):
+                    while b - a > 1:
+                        m = (a + b) // 2
+                        a, b = (m, b) if offset(m) == offset(a) else (a, m)
+                    asked += [(n, a, offset(a)), (n, b, offset(b))]
+        got = self.ask(f"t {n} {t}" for n, t, _ in asked)
+        wrong = [(n, t, want, g) for (n, t, want), g in zip(asked, got) if str(want) != g]
+        # Cuba's new rule counts from 14 March 2027. Until then the frame is an hour off there.
+        self.assertEqual([w for w in wrong if w[0] not in ("America/Havana", "Cuba") or w[1] > 1805155200], [])
+
+    def test_the_code_to_scan(self):
+        texts = ["http://photoframe.local/#c=%06d" % (i * 7919 % 1000000) for i in range(300)] + ["x" * n for n in range(1, 54)] + ["http://photoframe-2.local/#c=000000"]
+        for text, got in zip(texts, self.ask("q " + t for t in texts)):
+            self.assertEqual(got, "".join("#" if on else "." for row in qr.squares(text) for on in row), text)
 
 
 class Hostile(FrameTest):
