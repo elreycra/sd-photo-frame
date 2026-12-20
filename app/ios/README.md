@@ -91,7 +91,7 @@ When you leave the app while it is sending, it goes on for as long as iOS allows
 ./test.sh
 ```
 
-`./test.sh kit` runs only the part without screens, in about 10 seconds. The screen tests take about TIME minutes. They make two simulators for themselves and delete them afterwards. `KEEP_PHONES=1` uses two that stay, which makes the next run quicker, and `KEEP_RESULTS=<folder>` keeps the screenshots. Only one run at a time uses simulators on a Mac, also together with the tests of the Android app. The second one waits.
+`./test.sh kit` runs only the part without screens, in about 10 seconds. The screen tests take about 25 minutes. They make two simulators for themselves and delete them afterwards. `KEEP_PHONES=1` uses two that stay, which makes the next run quicker, and `KEEP_RESULTS=<folder>` keeps the screenshots. Only one run at a time uses simulators on a Mac, also together with the tests of the Android app. The second one waits.
 
 Every screen test fails when one of the fakes writes `PROBLEM`, which means that the app made a mistake a real frame would not notice.
 
