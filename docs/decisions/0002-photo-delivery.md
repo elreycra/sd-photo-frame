@@ -1,6 +1,6 @@
 # Decision 2: how photos reach the frame
 
-**Status:** proposed, 2026-12-20. Needs the project owner's yes.
+**Status:** proposed, 2026-12-20. The mailbox still needs the project owner's yes. The app part was replaced by [decision 5](0005-phone-apps.md).
 
 ## Context
 
@@ -9,8 +9,8 @@ Photos must arrive from a computer, over home Wi-Fi, and from anywhere. The proj
 ## Decision
 
 1. **Card:** the frame shows JPEGs found on the card.
-2. **Home Wi-Fi:** the frame serves the web app itself at a local address.
-3. **Away:** each owner runs their own small mailbox on their own free Cloudflare account. It serves the same web app and holds encrypted photos until the frame collects them. The project hosts nothing.
+2. **Home Wi-Fi:** the phone app talks straight to the frame.
+3. **Away:** each owner runs their own small mailbox on their own free Cloudflare account. The app drops encrypted photos there, and it holds them until the frame collects them. The project hosts nothing.
 
 The mailbox is optional and its rules are written down in [interfaces.md](../interfaces.md), so anyone can write another version for a home server.
 
@@ -24,10 +24,6 @@ The mailbox is optional and its rules are written down in [interfaces.md](../int
 | Telegram bot | $0 | Yes | Telegram can see the photos | Depends on one company, and senders need an account |
 | Email inbox | $0 | Yes | Mail provider can see the photos | Attachment limits, and a mail password on the frame |
 
-## Why not a store app
-
-Apple's developer program is $99 a year. A web app costs nothing, works on iPhone and Android, and can be added to the home screen.
-
 ## Limits to design around
 
 Read from Cloudflare's pages on 2026-12-20. They can change.
@@ -39,7 +35,6 @@ Read from Cloudflare's pages on 2026-12-20. They can change.
 
 ## What this costs us
 
-- The web page on the internet is secure (HTTPS) and browsers generally block it from talking to the plain HTTP page on the frame. So there are two addresses: one at home, one for away. Same app, same look.
 - Traffic on the home Wi-Fi is plain HTTP, so someone already on that Wi-Fi could read photos and the invite as they pass. We accept this for version 1 and say so in the guide.
 - One shared key per frame in version 1. Blocking one sender means sending everyone else a new invite.
 - If Cloudflare changes its free plan, owners need another host. Keeping the mailbox tiny and documented is the protection.

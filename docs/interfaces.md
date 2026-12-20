@@ -1,6 +1,6 @@
 # Interfaces
 
-Version 0.1, 2026-12-20. This is what lets the parts be built separately. If your work needs a change here, change this file first, in its own commit, and say so in the commit message. Do not quietly work around it.
+Version 0.2, 2026-12-20. This is what lets the parts be built separately. If your work needs a change here, change this file first, in its own commit, and say so in the commit message. Do not quietly work around it.
 
 ## 1. Card layout
 
@@ -30,16 +30,18 @@ What the app sends, and what the frame must always be able to show:
 | Location data | Removed |
 | File size | 4 MB or less |
 
+With "keep full size" switched on, which is only offered on home Wi-Fi, the longest side has no limit and the file can be up to 30 MB. Everything else in the table still applies. Edits are already part of the picture.
+
 For files copied from a computer the frame also has to cope with large baseline JPEGs by shrinking while decoding. Progressive JPEG is shown if it fits in memory. HEIC, PNG and everything else is skipped, and the app says how many files were skipped and why.
 
 ## 3. Frame's own address on home Wi-Fi
 
-Plain HTTP at `http://photoframe.local`. The web app is served from `/`.
+Plain HTTP at `http://photoframe.local`, also announced over mDNS as `_photoframe._tcp` so the app can find it. A small page at `/` says which app to get.
 
 | Call | Does |
 |---|---|
 | `POST /api/v1/pair` | Swaps the 6 digit code shown on the frame for a token |
-| `GET /api/v1/status` | Version, card size and free space, Wi-Fi, mailbox state, skipped files |
+| `GET /api/v1/status` | Version, card size and free space, Wi-Fi, mailbox state, skipped files, and `display` (see below) |
 | `GET /api/v1/photos?after=<id>&limit=100` | List of photos |
 | `POST /api/v1/photos` | Adds a photo. Body is the JPEG. Caption and date go in `X-Photo-Meta`, as base64url JSON |
 | `GET /api/v1/photos/<id>` | The original file. Add `?size=thumb` for a small one |
@@ -48,11 +50,15 @@ Plain HTTP at `http://photoframe.local`. The web app is served from `/`.
 | `POST /api/v1/invite/reset` | Makes a new key and new tokens, which blocks every old invite |
 | `POST /api/v1/card/format` | Erases the card. Needs `{"confirm":"ERASE"}` and a button press on the frame |
 
+`display` tells the app what to draw in the preview: `{"width":1280,"height":800,"hangs":"landscape"}`. `hangs` is `landscape` or `portrait`, and is a setting the owner chooses.
+
+How a photo is placed: if its shape matches the screen it fills it. Otherwise the whole photo is shown, centred, with black around it. The app uses the same rule in its preview. To fill the screen, the app crops the photo to the right shape before sending.
+
 Every call except `pair` needs `Authorization: Bearer <token>`. The pairing code changes after 5 wrong tries. Errors look like `{"error":{"code":"card_full","message":"..."}}`.
 
 ## 4. Mailbox
 
-HTTPS. It only ever sees encrypted bytes.
+HTTPS. It only ever sees encrypted bytes. A small page at `/` has a button that opens an invite in the app.
 
 | Call | Who | Does |
 |---|---|---|
@@ -70,7 +76,7 @@ HTTPS. It only ever sees encrypted bytes.
 
 ## 5. Encryption
 
-Uses AES-256-GCM, which browsers and the ESP32-P4 both support.
+Uses AES-256-GCM, which phones and the ESP32-P4 both support.
 
 ```
 byte 0        version, 0x01
@@ -82,13 +88,15 @@ Before encryption the content is: length of the JSON (4 bytes, big endian), the 
 
 JSON: `{"takenAt":"2026-12-20T15:30:12Z","caption":"","sender":"Ana"}`. Every field is optional.
 
-The frame makes the 32 byte key. It is shared only inside the invite link, after the `#`, a part browsers do not send to the server:
+The frame makes the 32 byte key. It is shared only inside the invite link, after the `#`, a part that is never sent to the server:
 
 ```
-https://<mailbox address>/#b=<box>&t=<sender token>&k=<key, base64url>
+https://<mailbox address>/#b=<box>&t=<sender token>&k=<key, base64url>&d=1280x800
 ```
 
-What this protects: the mailbox host cannot read stored photos. What it does not: whoever controls the mailbox also serves the web page, so they could change the page to leak the key. With each owner running their own, that person is the owner.
+`d` is the screen as it hangs, so `800x1280` for a portrait frame. The app accepts this link from the button on the mailbox page, as `photoframe://join#...`, or from a scanned code.
+
+What this protects: the mailbox host cannot read stored photos. What it does not: anyone with the invite can send photos, so it should be shared like a house key. Resetting it blocks everyone who had the old one.
 
 Shared test vectors belong in `docs/test-vectors/`. The app and the firmware must both pass them before they are joined.
 
@@ -97,9 +105,11 @@ Shared test vectors belong in `docs/test-vectors/`. The app and the firmware mus
 | Item | Value |
 |---|---|
 | Frame opening | 254 x 203 mm, landscape |
-| Screen picture area | 217.18 x 135.96 mm |
-| Space for screen and electronics | 246 x 156 mm, 12 mm thick for the prototype |
-| Card slot and USB-C | Reachable from outside with the frame assembled. Not from the left or right side, where only 4 mm is free |
+| Prototype screen, outside | 239.0 x 147.0 mm, 10.8 mm thick |
+| Prototype screen, picture area | 216.58 x 135.36 mm |
+| Prototype main board | Separate, behind the screen. Size not confirmed yet |
+| Space for screen and electronics | 246 x 156 mm for the custom version |
+| Card slot and USB-C | Reachable from outside with the frame assembled. Not from the left or right side, where there is too little room for a plug |
 
 Once the custom board has an outline, export it as STEP to `hardware/exports/` and treat that file as the truth for the enclosure.
 
