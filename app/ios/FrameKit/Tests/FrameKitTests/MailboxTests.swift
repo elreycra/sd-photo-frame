@@ -127,6 +127,9 @@ final class MailboxTests: XCTestCase {
         info = try await client.connect(address, password: FakeFrame.password)
         XCTAssertEqual(info.state, .ok)
         XCTAssertEqual(info.url, address.text)
+        // The frame looks for the first time after its answer, so a time may be missing here.
+        try await frame.collect()
+        info = try await client.mailbox()
         XCTAssertNotNil(info.lastCheck)
         let first = try XCTUnwrap(Invite(info.invite!))
         status = try await client.status()

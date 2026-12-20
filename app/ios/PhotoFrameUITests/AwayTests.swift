@@ -37,8 +37,8 @@ final class AwayTests: PhoneTest {
         press("Connect")
         see(text("Sending from away is on"), 30)
         doNotSaveThePassword()
-        see(text("Last checked"))
         picture("mailbox on")
+        try await collect()
 
         press("Share the invite")
         see(text("Give it only to people you trust"))
@@ -52,6 +52,7 @@ final class AwayTests: PhoneTest {
         picture("invite code")
         press("Done")
 
+        see(text("Last checked"), 40) // the screen asks again every half a minute
         let first = try await invite()
         try await mailboxTrouble(["offline": true])
         press("Make a new invite")

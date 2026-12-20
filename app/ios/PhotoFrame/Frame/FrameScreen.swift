@@ -94,9 +94,11 @@ struct FrameScreen: View {
     private func content(_ client: FrameClient, _ status: FrameStatus) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                let broken = status.card.condition != .ok
+                if broken { CardView(status: status) } // what needs attention comes first
                 Text("Which way is your frame turned?").font(.title3.bold())
                 TurnChoice(turning: turning)
-                CardView(status: status)
+                if !broken { CardView(status: status) }
                 AwayRow(state: status.mailbox?.state)
                 if library.photos.isEmpty {
                     Group {
@@ -188,9 +190,9 @@ private struct CardView: View {
                     .accessibilityLabel("How full the card is")
                 Text("\(size(status.card.freeBytes)) of \(size(status.card.totalBytes)) free on the card")
             case .missing: problem("There is no card in the frame. Put one in to see and send photos.")
-            case .wrongFormat: problem("The card in the frame has to be prepared first. It must be formatted as FAT32.")
+            case .wrongFormat: problem("The card in your frame has to be prepared. Look at the frame's screen, it shows what to do.")
             case .unreadable: problem("The frame cannot read its card. Try taking it out and putting it back in.")
-            case .waitingForButton: problem("The frame is waiting for its button to be pressed before it erases the card.")
+            case .waitingForButton: problem("The frame asks on its screen whether it may erase the card.")
             case .erasing: problem("The frame is erasing its card.")
             }
             if let skipped = status.skipped, !skipped.isEmpty {

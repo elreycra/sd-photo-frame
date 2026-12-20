@@ -111,5 +111,20 @@ final class FrameScreenTests: PhoneTest {
         picture("large question")
     }
 
+    /// The frame prepares a card on its own screen. The app only says where to look.
+    func testACardToPrepare() async throws {
+        start()
+        join()
+        skipThePhotos()
+        try await trouble(["cardState": "wrong_format"])
+        press("Photos on the frame")
+        let words = text("The card in your frame has to be prepared. Look at the frame's screen, it shows what to do.")
+        see(words, 20)
+        XCTAssertLessThan(words.frame.minY, text("Which way is your frame turned?").frame.minY, "what needs attention comes first")
+        picture("card to prepare")
+        try await trouble(["cardState": "ok"])
+        see(text("free on the card"), 20)
+    }
+
     private func start(_ more: [String]) { start(fresh: true, more) }
 }
