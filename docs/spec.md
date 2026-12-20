@@ -153,7 +153,7 @@ All numbers are *(proposed)* and have to be measured on real hardware.
 
 ## The hardware in short
 
-- 10.1 inch, 1280x800 screen in a fully printed frame, about the size of a normal 8x10 picture frame. See [decision 4](decisions/0004-screen-and-frame.md) and [decision 6](decisions/0006-printed-kit.md).
+- 10.1 inch, 1280x800 screen in a fully printed frame, about the size of a normal 8x10 picture frame. The first style is Classic: like a wooden frame with a light inner edge, chosen by the owner on 2026-12-20. The session in `enclosure/` keeps the sketches. See [decision 4](decisions/0004-screen-and-frame.md) and [decision 6](decisions/0006-printed-kit.md).
 - One ready-made unit with screen, touch, main chip, Wi-Fi and card slot: the Guition JC8012P4A1. See [decision 7](decisions/0007-all-in-one-screen.md). Our own board is an optional extra.
 - ESP32-P4 with an ESP32-C6 for Wi-Fi, because the P4 has no radio of its own. See [decision 1](decisions/0001-main-chip.md).
 - microSD slot, reachable without tools and without opening the frame. The owner chose microSD over a full-size slot.
@@ -186,5 +186,5 @@ What to notice: the frame always calls the mailbox, never the other way round. T
 1. Is the mailbox the agreed way to send from away? See [decision 2](decisions/0002-photo-delivery.md).
 2. Who pays the store fees, and when? Nothing is due until the apps are published. See [decision 5](decisions/0005-phone-apps.md).
 3. Should Wi-Fi setup happen on the frame's touch screen (SU1)?
-4. Which look should the printed frame have?
+4. Which stand: a leg that stays on and turns with a click (our pick), or one that is pulled out and plugged in again?
 5. What is the real name?
