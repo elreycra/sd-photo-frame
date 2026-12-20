@@ -2,10 +2,10 @@
 
 **Does our own board win on price against the ready-made ESP32-P4-WIFI6? Not at 10 units. From 100 units, yes, by about $14.**
 
-- **10 units: no.** Our board costs about $2.50 more than the ready-made one, before any design work. A bare panel would save $190 to $390 on all ten together, and one extra round of test boards costs about $325.
+- **10 units: no.** Our board costs about $2.80 more than the ready-made one, before any design work. A bare panel would save about $190 to $385 on all ten together, and one extra round of test boards costs about $330.
 - **100 units or more, same screen: yes, a little.** It saves about $14 per frame. That is $1,400 on 100 frames, which has to pay for test boards and mistakes.
 - **100 units or more, bare panel: clearly, if we can buy one that fits.** Electronics and screen drop to about $25 to $35. We have no confirmed panel yet, see [screen-choice.md](screen-choice.md).
-- **The $70 target is at risk with the Waveshare screen.** At 100 units, board and screen come to about $66. That leaves about $4 for the power supply, holder, cables and shipping.
+- **The $70 target is at risk with the Waveshare screen.** At 100 units, board and screen come to about $67. That leaves about $3 for the power supply, holder, cables and shipping.
 
 Prices read on 2026-12-20 in US dollars, without shipping, duty or tax. **These are calculations from price lists, not quotes.** Nothing was ordered.
 
@@ -15,17 +15,17 @@ Board alone:
 
 | | 10 units | 100 units | 1,000 units |
 |---|---|---|---|
-| **Our board**, for the Waveshare screen | $30.78 | $14.18 | $11.48 |
+| **Our board**, for the Waveshare screen | $31.08 | $14.41 | $11.67 |
 | Ready-made ESP32-P4-WIFI6 | $28.31 | $28.31 | $28.31 |
-| Our board | costs $2.47 more | saves $14.13 | saves $16.83 |
+| Our board | costs $2.77 more | saves $13.90 | saves $16.64 |
 
 Board and screen together:
 
 | | 10 units | 100 units | 1,000 units |
 |---|---|---|---|
-| **Our board** + Waveshare screen | $84.17 | $66.45 | $63.75 |
+| **Our board** + Waveshare screen | $84.47 | $66.68 | $63.94 |
 | Ready-made board + Waveshare screen | $81.70 | $80.58 | $80.58 |
-| **Our board** + bare panel, low to high | $42.85 to $62.55 | $24.71 to $35.01 | $21.42 to $28.12 |
+| **Our board** + bare panel, low to high | $43.15 to $62.85 | $24.93 to $35.23 | $21.61 to $28.31 |
 
 ## Prices of the ready-made board and its kits
 
@@ -42,7 +42,7 @@ From [Waveshare's shop][p4w]. All were listed as in stock.
 - One plain board and one screen cost $83.98, about $1 less than KIT-B. KIT-B lists the cables we need, but its soldered pins make the frame about 8 mm deeper ([decision 4](../docs/decisions/0004-screen-and-frame.md)).
 - Waveshare lists no price for 1,000. A quote could be lower.
 
-It is not quite like for like. The ready-made board also has sound, a camera socket and a microSD slot. Ours has a full-size card slot, two buttons and a card power switch that is off at start instead.
+It is not quite like for like. The ready-made board also has sound and a camera socket. Ours has a second button, a card-inserted signal and a light the firmware can control instead.
 
 ## What our board costs
 
@@ -50,37 +50,36 @@ With the socket for the Waveshare screen:
 
 | | 10 units | 100 units | 1,000 units |
 |---|---|---|---|
-| Parts | $13.02 | $10.43 | $9.34 |
+| Parts | $13.32 | $10.66 | $9.54 |
 | Bare circuit board | $4.28 | $1.06 | $0.77 |
 | Assembly | $13.48 | $2.69 | $1.36 |
-| **Board, finished** | $30.78 | $14.18 | $11.48 |
+| **Board, finished** | $31.08 | $14.41 | $11.67 |
 
-With the bare panel circuit instead: $32.55, $15.01 and $12.12.
+With the bare panel circuit instead: $32.85, $15.23 and $12.31.
 
 How this was worked out:
 
 - **Parts:** each price is the one for the quantity needed, rounded up to the seller's smallest pack. No spares are included.
 - **Bare board:** 100 x 100 mm, 4 layers. 100 boards cost $106.30 at [JLCPCB][pcb], in a post from March 2024. The figures for 10 and 1,000 are our estimate from the same price per area. Controlled impedance, which we need, is not included. A smaller board saves little: a quarter of this size would take off about $0.50 each at 100 units.
-- **Assembly:** [JLCPCB's fee list][asm] of 2026-10-22, standard service, parts on one side. Setup $25.56, stencil $8.21, $1.53 for each of 39 kinds of part, fixtures, $0.0016 for each of 535 joints, and one X-ray per board.
+- **Assembly:** [JLCPCB's fee list][asm] of 2026-10-22, standard service, parts on one side. Setup $25.56, stencil $8.21, $1.53 for each of 39 kinds of part, fixtures, $0.0016 for each of 532 joints, and one X-ray per board.
 
 **Not included:** shipping, duty, tax, failed boards, testing, the design itself, radio and safety tests, power supply, holder, frame and card.
 
 ## Supply problems
 
 - **ESP32-P4NRW32X, the main chip.** LCSC had none. DigiKey Ireland had 1,032, so 1,000 units would take nearly all of them. The assembly house may need them sent in, which costs extra.
-- **SD-101 card slot.** LCSC had 75. SD-102 from the same maker had 1,335. We have not checked whether it fits the same pads.
 - **10 nF capacitor C15195.** None in stock. This is a common part with many replacements.
 
 ## Parts list
 
-Price for one piece at each build size. One board has 134 parts of 39 kinds.
+Price for one piece at each build size. One board has 133 parts of 39 kinds.
 
 | Part | Order code | Per board | 10 units | 100 units | 1,000 units | Source |
 |---|---|---|---|---|---|---|
 | Main chip, 32 MB memory | ESP32-P4NRW32X | 1 | 5.56 | 4.68 | 4.36 | [DigiKey](https://www.digikey.ie/en/products/detail/espressif-systems/ESP32-P4NRW32X/30310797) |
 | Wi-Fi module | ESP32-C6-MINI-1-N4 | 1 | 3.51 | 2.91 | 2.79 | [C5736265](https://www.lcsc.com/product-detail/C5736265.html) |
 | Flash, 16 MB | GD25Q128ESIGR | 1 | 1.08 | 0.86 | 0.69 | [C2928891](https://www.lcsc.com/product-detail/C2928891.html) |
-| Full-size SD slot | SD-101 | 1 | 0.23 | 0.18 | 0.13 | [C266601](https://www.lcsc.com/product-detail/C266601.html) |
+| microSD slot | 1040310811 | 1 | 0.54 | 0.41 | 0.33 | [C585350](https://www.lcsc.com/product-detail/C585350.html) |
 | Capacitor 0.1 uF | CL05B104KB54PNC | 27 | 0.0086 | 0.0064 | 0.0047 | [C307331](https://www.lcsc.com/product-detail/C307331.html) |
 | Card static protection | TPD4E05U06DQAR | 2 | 0.0998 | 0.0722 | 0.0645 | [C138714](https://www.lcsc.com/product-detail/C138714.html) |
 | USB-C socket | TYPE-C-31-M-12 | 1 | 0.19 | 0.15 | 0.11 | [C165948](https://www.lcsc.com/product-detail/C165948.html) |
@@ -102,8 +101,8 @@ Price for one piece at each build size. One board has 134 parts of 39 kinds.
 | Capacitor 4.7 uF | CL10A475KO8NNNC | 2 | 0.0137 | 0.0103 | 0.0077 | [C19666](https://www.lcsc.com/product-detail/C19666.html) |
 | Resistor 0R | 0402WGF0000TCE | 20 | 0.0011 | 0.0008 | 0.0007 | [C17168](https://www.lcsc.com/product-detail/C17168.html) |
 | Capacitor 1 uF 50 V | CL21B105KBFNNNE | 1 | 0.0209 | 0.0162 | 0.0142 | [C28323](https://www.lcsc.com/product-detail/C28323.html) |
-| Resistor 51k | 0402WGF5102TCE | 12 | 0.0011 | 0.0009 | 0.0007 | [C25794](https://www.lcsc.com/product-detail/C25794.html) |
 | Capacitor 12 pF | CL05C120JB5NNNC | 2 | 0.0064 | 0.0064 | 0.0051 | [C26406](https://www.lcsc.com/product-detail/C26406.html) |
+| Resistor 51k | 0402WGF5102TCE | 11 | 0.0011 | 0.0009 | 0.0007 | [C25794](https://www.lcsc.com/product-detail/C25794.html) |
 | Resistor 10k | 0402WGF1002TCE | 11 | 0.0010 | 0.0007 | 0.0005 | [C25744](https://www.lcsc.com/product-detail/C25744.html) |
 | Capacitor 22 pF | CL05C220JB5NNNC | 1 | 0.0083 | 0.0083 | 0.0066 | [C70464](https://www.lcsc.com/product-detail/C70464.html) |
 | Status light | KT-0603R | 1 | 0.0077 | 0.0077 | 0.0059 | [C2286](https://www.lcsc.com/product-detail/C2286.html) |

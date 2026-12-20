@@ -1,4 +1,4 @@
-ERC report (2026-12-20T01:46:56, Encoding UTF8)
+ERC report (2026-12-20T01:55:21, Encoding UTF8)
 Report includes: Errors, Warnings, Exclusions
 
 ***** Sheet /
@@ -13,12 +13,9 @@ Report includes: Errors, Warnings, Exclusions
     ; warning
     @(240.03 mm, 48.26 mm): Symbol C106 Pin 1 [Passive, Line]
     @(224.79 mm, 48.26 mm): Horizontal Wire, length 15.24 mm
-[footprint_filter]: Assigned footprint () doesn't match footprint filters (SD*)
-    ; warning
-    @(124.46 mm, 68.58 mm): Symbol J401 [SD_Card_Receptacle]
 [four_way_junction]: Four items connected at 901700, 2235200
     ; warning
-    @(104.14 mm, 223.52 mm): Horizontal Wire, length 13.97 mm
+    @(90.17 mm, 222.25 mm): Vertical Wire, length 1.27 mm
     @(90.17 mm, 223.52 mm): Vertical Wire, length 1.27 mm
 
 ***** Sheet /Power and USB/
@@ -33,7 +30,7 @@ Report includes: Errors, Warnings, Exclusions
 
 ***** Sheet /Bare panel option, not fitted/
 
- ** ERC messages: 5  Errors 0  Warnings 5
+ ** ERC messages: 4  Errors 0  Warnings 4
 
  ** Ignored checks:
     - None

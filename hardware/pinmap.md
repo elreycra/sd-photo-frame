@@ -37,7 +37,7 @@ The screen, the Wi-Fi data bus and the card data lines use the same pins on both
 - **Settings in Waveshare's code:** 1500 Mbit/s per lane, pixel clock 80 MHz. Horizontal pulse, back, front: 20, 20, 40. Vertical: 4, 10, 30.
 - The panel is 800 wide and 1280 high. Landscape needs a quarter turn in software.
 
-### SD card, slot 0
+### microSD card, slot 0
 
 | Signal | GPIO | Chip pin | Notes |
 |---|---|---|---|
@@ -45,8 +45,7 @@ The screen, the Wi-Fi data bus and the card data lines use the same pins on both
 | CLK | 43 | 84 | |
 | CMD | 44 | 86 | |
 | Card power | 21 | 23 | **Low = on.** Off until firmware turns it on |
-| Card inserted | 10 | 11 | Low = card in |
-| Write protect | 11 | 12 | Low = unlocked. Open when locked or when no card is in |
+| Card inserted | 10 | 11 | Low = card in. microSD has no write protect switch |
 
 The card lines run from internal regulator channel 4, at 3.3 V or 1.8 V.
 
@@ -96,7 +95,7 @@ Not fitted on the first board. See [screen-choice.md](screen-choice.md).
 
 ## Free pins
 
-GPIO0, 1, 12, 13, 20, 23, 31, 32, 33 and 49 to 53.
+GPIO0, 1, 11, 12, 13, 20, 23, 31, 32, 33 and 49 to 53.
 
 Avoid these:
 
