@@ -209,20 +209,6 @@ class Part:
     def rods(self, name, centres, dia, z1, z2, op=NEW, taper=None):
         return self.extrude(self.circles(name, centres, dia), z1, z2, op, name=name, taper=taper)
 
-    def round_edges(self, name, test, radius):
-        """Rounds the straight edges for which test(start, end) is true. Places in mm."""
-        col = core.ObjectCollection.create()
-        for e in self.body.edges:
-            if e.geometry.curveType == core.Curve3DTypes.Line3DCurveType:
-                a, b = ((q.geometry.x * 10, q.geometry.y * 10, q.geometry.z * 10) for q in (e.startVertex, e.endVertex))
-                if test(a, b):
-                    col.add(e)
-        if col.count == 0:
-            raise RuntimeError(f"{self.c.name}: nothing to round for {name}")
-        inp = self.c.features.filletFeatures.createInput()
-        inp.edgeSetInputs.addConstantRadiusEdgeSet(col, VI(radius), False)
-        self.c.features.filletFeatures.add(inp).name = name
-
     def slots(self, name, group):
         """A row of upright slots, SLOT_STEP apart."""
         g = f"{group}_"
@@ -273,7 +259,7 @@ def slope(z):
 
 def section(guide):
     """Cross-section of a rail: (from the outside edge inwards, z)."""
-    return [("0 mm", "FOOT_Z"), ("0 mm", "FRONT_Z"), ("BEAD", "FRONT_Z"), ("BEAD", "BEAD_Z"), ("arc", ("COVE_END", "COVE_Z"), "COVE_R", None),
+    return [("0 mm", "FOOT_Z"), ("EDGE_CUT", "FRONT_Z"), ("BEAD", "FRONT_Z"), ("BEAD", "BEAD_Z"), ("arc", ("COVE_END", "COVE_Z"), "COVE_R", None),
             ("SEAM", "COVE_Z"), ("SEAM", "INNER_Z"), ("BORDER - BEVEL", "INNER_Z"), ("BORDER", "INNER_Z + BEVEL"), ("BORDER", "LIP_Z"),
             (guide, "LIP_Z"), (guide, "GUIDE_Z"), (f"{slope('GUIDE_Z')} + WALL", "GUIDE_Z"),
             (f"{slope('RIM_Z')} + WALL", "RIM_Z"), (slope("RIM_Z"), "RIM_Z")]
@@ -294,9 +280,6 @@ class Rail(Part):
             else:
                 shape.append((self.t(q[0]), q[1]))
         self.poly("Rail", [shape], f"-{self.other} / 2", f"{self.other} / 2", NEW, self.plane)
-        edge = P.value(f"{self.size} / 2") * (1 if self.plus else -1)
-        i = 1 if self.long else 0
-        self.round_edges("Round outer edge", lambda a, b: all(abs(q[i] - edge) < 1e-3 and abs(q[2] - P.FRONT_Z) < 1e-3 for q in (a, b)), "EDGE_R")
 
     def t(self, e):
         """A place measured from the outside edge inwards."""
@@ -369,12 +352,12 @@ def side_rail(d, side):
     p = Rail(d, side)
     post = "OUT_W / 2 - POST_CORNER_X_1" if side == "right" else "OUT_W / 2 + POST_CORNER_X_2"
     top = "TAB_Z + TAB_T"
+    p.mitre()                   # before the tabs, which reach past the slanted end. Otherwise it cuts their screw holes open
     p.along("Tabs", [(f"{slope('GUIDE_Z')} + WALL / 2", "GUIDE_Z - 0.5 mm"), ("GUIDE_SIDE", "GUIDE_Z - 0.5 mm"), ("GUIDE_SIDE", "TAB_Z"),
                      (f"{post} + TAB_REACH", "TAB_Z"), (f"{post} + TAB_REACH", top), (f"{slope(top)} + WALL / 2", top)],
             [(f"{s}POST_CORNER_Y - TAB_W / 2", f"{s}POST_CORNER_Y + TAB_W / 2") for s in ("-", "")])
     p.rods("Screw holes", [(p.t(post), f"{s}POST_CORNER_Y") for s in ("-", "")], "SCREW_HOLE", "TAB_Z - 1 mm", f"{top} + 1 mm", CUT)
     p.fins("Fins for the back", _centred([f"REST_SIDE_{i + 1}" for i in range(len(P.REST_SIDE))], "REST_W"), "REST_T", "BACK_IN_Z")
-    p.mitre()
     shapes = []
     for s in ("-", ""):
         y = lambda t: f"OUT_H / 2 - ({t})" if s == "" else f"-OUT_H / 2 + ({t})"            # noqa: B023, E731
@@ -544,7 +527,6 @@ def test_disc(d):
     w = "(TEST_W / 2 + LEG_PLAY + 2.4 mm)"
     p.box("Block", f"HUB_X - {w}", f"HUB_X + {w}", v("HOOK_V_1 - 2 mm"), v("DISC_R - 1 mm"), "DISC_IN_Z", "DISC_OUT_Z")
     p.box("Piece of the back", f"HUB_X - {w}", f"HUB_X + {w}", v("DISC_R - 1 mm"), v("TOE_V + 9 mm"), "DISC_IN_Z", "BACK_Z", JOIN)
-    p.box("Thin like the back", f"HUB_X - {w} + 1.6 mm", f"HUB_X + {w} - 1.6 mm", v("DISC_R + 1 mm"), v("TOE_V + 7.4 mm"), "DISC_IN_Z - 1 mm", "BACK_IN_Z", CUT)
     x = ("HUB_X - TEST_W / 2 - LEG_PLAY", "HUB_X + TEST_W / 2 + LEG_PLAY")
     p.boxes("Windows", [(*x, v(f"HOOK_V_{i}"), v(f"HOOK_V_{i} + HOOK_WIN")) for i in (1, 2)], "BAR_Z - 1 mm", "DISC_OUT_Z + 1 mm", CUT)
     p.boxes("Room behind the bars", [(*x, v(f"HOOK_V_{i}"), v(f"HOOK_V_{i} + HOOK_WIN + SLIDE")) for i in (1, 2)], "DISC_IN_Z + DISC_FLOOR", "BAR_Z", CUT)

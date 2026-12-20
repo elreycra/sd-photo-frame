@@ -97,7 +97,7 @@ RIM_Z = 20.0            # CHOICE the rails end here. On a wall this leaves air b
 # Cross-section of the rails, measured from the outside edge inwards
 WALL = 2.5              # CHOICE outer wall
 WALL_THIN = 1.7         # CHOICE outer wall behind the board tray
-EDGE_R = 2.4            # CHOICE round outer edge at the front
+EDGE_CUT = 2.0          # CHOICE slope on the outer edge at the front, steep enough to print on the bed
 BEAD = 9.0              # CHOICE width of the raised outer band
 BEAD_Z = -6.2           # CHOICE small step after it
 COVE_END = 18.5         # CHOICE the hollow curve ends here

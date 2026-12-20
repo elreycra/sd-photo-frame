@@ -2,6 +2,7 @@
 
 still()        compares every part with every other one, in landscape and in portrait, with the
                USB-C cable in place, standing and on a wall
+grip()         looks for screw holes that something cuts open
 moves()        builds the frame step by step, takes the card out and turns the leg
 real(screen, board)   the same parts against Waveshare's own 3D models. Download both files
                yourself, they are Waveshare's and not part of this repo. Links are in ../NOTES.md
@@ -94,6 +95,20 @@ class Kit:
                     found[o] = (round(v, 1), q)
         print(f"{what}:", found or "free")
         return found
+
+
+def grip():
+    """Plastic around every screw, from the thread up to the head. Below 95 percent a hole is cut open."""
+    k, weak = Kit(), []
+    z1, z2 = k.size["TAB_Z"] + 0.1, k.size["BACK_Z"] - 0.1
+    for x, y in k.screws():
+        ring = k.rod((x, y, z1), (x, y, z2), k.size["SCREW_HEAD_D"])
+        k.tm.booleanOperation(ring, k.rod((x, y, z1), (x, y, z2), k.size["SCREW_HOLE"]), fusion.BooleanTypes.DifferenceBooleanType)
+        full = ring.volume * 1000
+        part = sum(k.clash([("ring", ring)], k.parts[o]) for o in OURS if o not in ("Leg", "Disc")) / full * 100
+        print(f"Plastic around the screw at ({x:.1f}, {y:.1f}): {part:.0f} %")
+        weak += [(x, y)] if part < 95 else []
+    print("Screw holes cut open:", weak or "none")
 
 
 def still(least=0.5):

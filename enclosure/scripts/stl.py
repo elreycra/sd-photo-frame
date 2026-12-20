@@ -46,6 +46,7 @@ PARTS = {"Rail top": _rail("top"), "Rail bottom": _rail("bottom"), "Rail left": 
          "Back left": BACK_DOWN, "Back right": BACK_DOWN, "Board tray": FRONT_DOWN, "Disc": BACK_DOWN, "Leg": ON_ITS_SIDE}
 STRONG = ("Rail left", "Rail right", "Disc", "Leg")        # printed with three walls, because they carry the load
 TESTS = {"Test corner A": _rail("top", False), "Test corner B": _rail("right"), "Test leg": ON_ITS_SIDE, "Test block": FRONT_DOWN}
+FREE, BRIDGE = 1.0, 15.0        # a printer manages this much without supports, in mm
 SWAP = P.SEAM * C - (P.COVE_Z - P.FOOT_Z) * S        # height of the line where the light edge starts
 
 
@@ -135,11 +136,62 @@ def _groups(cells):
     return list(out.values())
 
 
+def overhangs(triangles):
+    """Every surface that hangs in the air: (area, length, free, height, middle).
+
+    The printer lays straight lines across such a surface. For the best direction, length is the longest
+    line from wall to wall, and free is the longest line that has nothing to rest on at one end.
+    """
+    key = lambda p: tuple(round(q, 3) for q in p)      # noqa: E731
+    all_k, hanging, at = [[key(p) for p in t] for t in triangles], [], {}
+    for i, (t, k) in enumerate(zip(triangles, all_k)):
+        for j in range(3):
+            at[(k[j], k[(j + 1) % 3])] = i
+        n, area = _normal(t)
+        if area > 1e-4 and n[2] < -math.sin(math.radians(46)) and max(p[2] for p in t) > 0.02:
+            hanging.append(i)
+    inside, out = set(hanging), []
+    which = {tuple(all_k[i]): i for i in hanging}
+    for group in _groups([all_k[i] for i in hanging]):
+        ids, rim = [which[tuple(k)] for k in group], []
+        for i in ids:
+            k = all_k[i]
+            for j in range(3):
+                a, b = k[j], k[(j + 1) % 3]
+                other = at.get((b, a))
+                if other is None or other in inside:
+                    continue
+                far = next((q for q in all_k[other] if q not in (a, b)), a)
+                e, f = [b[q] - a[q] for q in range(3)], [far[q] - a[q] for q in range(3)]
+                along = sum(e[q] * f[q] for q in range(3)) / (sum(q * q for q in e) or 1)
+                rim.append((a, b, f[2] - along * e[2] < -0.001))                   # True if the next face goes down, so it holds this edge
+        best = None
+        for deg in range(0, 180, 5):
+            c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+            turned = [((a[0] * c + a[1] * s, a[1] * c - a[0] * s), (b[0] * c + b[1] * s, b[1] * c - b[0] * s), held) for a, b, held in rim]
+            lo, hi = min(min(a[1], b[1]) for a, b, _ in turned), max(max(a[1], b[1]) for a, b, _ in turned)
+            length = free = 0.0
+            steps = max(8, int((hi - lo) / 0.2))
+            for q in range(steps):
+                v = lo + (hi - lo) * (q + 0.5) / steps
+                cuts = sorted((a[0] + (v - a[1]) / (b[1] - a[1]) * (b[0] - a[0]), held) for a, b, held in turned if (a[1] > v) != (b[1] > v))
+                for (u1, h1), (u2, h2) in zip(cuts[::2], cuts[1::2]):
+                    if h1 and h2:
+                        length = max(length, u2 - u1)
+                    else:
+                        free = max(free, u2 - u1)
+            if best is None or (round(free, 1), length) < (round(best[1], 1), best[0]):
+                best = (length, free)
+        pts = {p for k in group for p in k}
+        out.append((sum(_normal(triangles[i])[1] for i in ids), *best, min(p[2] for p in pts), tuple(round(sum(p[i] for p in pts) / len(pts)) for i in range(2))))
+    return sorted(out, reverse=True)
+
+
 def check(path, bed, quiet=False):
     """Prints one line per file. Returns a list of problems."""
     tri, bad = read(path), []
     key = lambda p: tuple(round(q, 3) for q in p)      # noqa: E731
-    edges, hanging, flat = Counter(), [], 0.0
+    edges, flat = Counter(), 0.0
     for t in tri:
         k = [key(p) for p in t]
         for i in range(3):
@@ -147,8 +199,6 @@ def check(path, bed, quiet=False):
         n, area = _normal(t)
         if n[2] < -0.999 and max(p[2] for p in t) < 0.02:
             flat += area
-        elif n[2] < -math.sin(math.radians(46)) and area > 1e-4:         # flatter than 45 degrees, hangs in the air
-            hanging.append(k)
     open_edges = sum(1 for (a, b), n in edges.items() if a != b and edges.get((b, a), 0) != n)
     size = [max(p[i] for t in tri for p in t) for i in range(3)]
     v = volume(tri)
@@ -160,19 +210,14 @@ def check(path, bed, quiet=False):
         bad.append("too large for the printer")
     if min(p[2] for t in tri for p in t) < -1e-6 or flat < 50:
         bad.append(f"only {flat:.0f} mm2 on the bed")
-    bridges = []
-    for group in _groups(hanging):
-        pts = {p for k in group for p in k}
-        low, high = min(p[2] for p in pts), max(p[2] for p in pts)
-        # Narrowest way across, over all directions on the bed.
-        span = min(max(p[0] * math.cos(a) + p[1] * math.sin(a) for p in pts) - min(p[0] * math.cos(a) + p[1] * math.sin(a) for p in pts)
-                   for a in (math.radians(q) for q in range(0, 180, 5)))
-        bridges.append((round(span, 1), round(low, 1), round(high - low, 1), tuple(round(sum(p[i] for p in pts) / len(pts)) for i in range(2))))
-    bridges.sort(reverse=True)
+    hangs = overhangs(tri)
+    for area, length, free, height, at in hangs:
+        if free > FREE or length > BRIDGE:
+            bad.append(f"{area:.0f} mm2 hang in the air at height {height:.1f}, {max(free, length):.1f} mm wide")
     if not quiet:
         print(f"{path.name:22} {size[0]:6.1f} x {size[1]:6.1f} x {size[2]:5.1f}  {v / 1000:5.1f} cm3 if solid  "
               f"{flat / 100:6.1f} cm2 on the bed  {'; '.join(bad) or 'closed, flat, fits'}")
-    return bad, bridges
+    return bad, hangs
 
 
 def table(density=1.27):
@@ -197,7 +242,7 @@ if __name__ == "__main__":
         problems, hangs = check(path, P.PRINT_BED)
         wrong += len(problems)
         for q in hangs[:6] if "-v" in sys.argv else []:
-            print(f"      hangs over {q[0]} mm at height {q[1]}, around {q[3]}")
+            print(f"      {q[0]:.0f} mm2 at height {q[3]:.1f}: {q[1]:.1f} mm from wall to wall, {q[2]:.1f} mm hang free")
     print(f"Swap the filament of the rails at a height of {SWAP:.1f} mm")
     table()
     sys.exit(1 if wrong else 0)
