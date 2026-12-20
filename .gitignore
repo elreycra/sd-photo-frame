@@ -1,0 +1,22 @@
+.DS_Store
+# secrets
+.env
+.env.*
+.dev.vars
+secrets/
+*.pem
+*.key
+# firmware
+firmware/build/
+firmware/managed_components/
+firmware/sdkconfig
+firmware/sdkconfig.old
+# kicad
+*.kicad_prl
+*-backups/
+fp-info-cache
+_autosave-*
+# web
+node_modules/
+dist/
+.wrangler/

@@ -1,0 +1,30 @@
+# Rules for every session in this repo
+
+Read `docs/spec.md` and `docs/interfaces.md` before doing anything. Then read the README of the folder you work in.
+
+## Who does what
+
+One planning session owns `docs/`. Each part has its own session and stays in its own folder:
+
+| Part | Folder | Branch |
+|---|---|---|
+| Circuit board | `hardware/` | `hardware/...` |
+| Firmware | `firmware/` | `firmware/...` |
+| 3D parts | `enclosure/` | `enclosure/...` |
+| App and mailbox | `app/`, `mailbox/` | `app/...` |
+
+- Do not edit another part's folder. Ask the planning session.
+- To change an interface, edit `docs/interfaces.md` in its own commit and explain why.
+- Record a big choice as a short file in `docs/decisions/`, next number in line.
+
+## Limits that always apply
+
+- The project owner pays nothing to run this. Do not add a service that bills them.
+- Never delete or change an owner's photos unless they asked.
+- No passwords, keys or tokens in the repo or on the SD card.
+- Do not copy code from EspFrame. Its licence does not allow commercial use.
+- Nothing gets bought or ordered by a session.
+
+## Honesty about testing
+
+Say which of these is true: tested on hardware, tested on a computer only, or not tested. A board that passes KiCad's checks has not been proven to work. Put the source next to any price, size or pin number taken from a datasheet.
