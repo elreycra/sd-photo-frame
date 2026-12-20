@@ -66,7 +66,14 @@ enum class Order {
 data class FrameSettings(
     val name: String? = null, val hangs: FrameWay? = null, val slideshow: Slideshow? = null, val schedule: Schedule? = null,
     val timeZone: String? = null, val brightness: Int? = null,
-)
+) {
+    /** Only what is different from [old], so two phones do not undo each other's changes. */
+    fun changesFrom(old: FrameSettings) = FrameSettings(
+        name = name.takeIf { it != old.name }, hangs = hangs.takeIf { it != old.hangs },
+        slideshow = slideshow.takeIf { it != old.slideshow }, schedule = schedule.takeIf { it != old.schedule },
+        timeZone = timeZone.takeIf { it != old.timeZone }, brightness = brightness.takeIf { it != old.brightness },
+    )
+}
 
 /** The frame answered, and said no. */
 class FrameRefused(val status: Int, val code: String) : IOException("$status $code")
@@ -89,8 +96,14 @@ class HomeApi(base: OkHttpClient, val address: FrameAddress, private val token: 
         return json(post("photos", FileBody(picture, progress)).newBuilder().header("X-Photo-Meta", header).build(), seconds = 0)
     }
 
-    suspend fun photo(id: String, thumb: Boolean): ByteArray =
-        call(get("photos/$id", "size" to if (thumb) "thumb" else null)) { it.body.bytes() }
+    /** A small copy, about 320 pixels. */
+    suspend fun thumb(id: String): ByteArray = call(get("photos/$id", "size" to "thumb")) { it.body.bytes() }
+
+    /** The file itself, which can be very large, so it goes straight into a file. */
+    suspend fun photo(id: String, to: File) = call(get("photos/$id"), seconds = 0) { r ->
+        to.outputStream().use { r.body.byteStream().copyTo(it) }
+        Unit
+    }
 
     suspend fun delete(id: String) = call(request("photos/$id").delete().build()) { }
 

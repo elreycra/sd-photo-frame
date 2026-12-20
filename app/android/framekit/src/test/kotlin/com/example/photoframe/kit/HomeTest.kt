@@ -118,8 +118,10 @@ class HomeTest {
         assertEquals(null, rest.next)
         val all = page.photos + rest.photos
         assertEquals("2026-12-20T15:30:12Z", all.first { it.id == added.id }.takenAt)
-        assertArrayEquals(file.readBytes(), api.photo(added.id, thumb = false))
-        assertTrue(api.photo(added.id, thumb = true).isNotEmpty())
+        val back = File(tmp.root, "back.jpg")
+        api.photo(added.id, back)
+        assertArrayEquals(file.readBytes(), back.readBytes())
+        assertTrue(api.thumb(added.id).isNotEmpty())
         api.delete(added.id)
         refused("not_found") { api.delete(added.id) }
         assertEquals(1, photosOnFrame())
@@ -131,6 +133,7 @@ class HomeTest {
         val after = api.change(FrameSettings(hangs = FrameWay.Portrait, slideshow = Slideshow(order = Order.InOrder), timeZone = "Europe/Madrid"))
         assertEquals(before.copy(hangs = FrameWay.Portrait, slideshow = before.slideshow!!.copy(order = Order.InOrder), timeZone = "Europe/Madrid"), after)
         assertEquals(FrameWay.Portrait, api.status().display.hangs)
+        assertEquals(FrameSettings(brightness = 5), after.copy(brightness = 5).changesFrom(after))
         refused("bad_request") { api.change(FrameSettings(brightness = 0)) }
         assertEquals(after, api.settings())
     }

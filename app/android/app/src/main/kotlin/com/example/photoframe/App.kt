@@ -1,71 +1,80 @@
 package com.example.photoframe
 
-import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.photoframe.editor.EditorScreen
-import com.example.photoframe.editor.EditorState
-import com.example.photoframe.kit.FrameWay
-import com.example.photoframe.kit.Geometry
-import com.example.photoframe.kit.History
-import com.example.photoframe.kit.Screen
-import com.example.photoframe.photo.PhotoSource
-import com.example.photoframe.ui.SmallPhoto
-import java.io.File
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import com.example.photoframe.screens.FrameScreen
+import com.example.photoframe.screens.JoinScreen
+import com.example.photoframe.screens.SendingScreen
+import com.example.photoframe.screens.SettingsScreen
+import com.example.photoframe.screens.StartScreen
+import com.example.photoframe.screens.ToSendScreen
+import com.example.photoframe.ui.Body
+import com.example.photoframe.ui.ScreenFrame
+import com.example.photoframe.ui.Scrolling
 
-/** Only enough to try the editor. The real screens come next. */
 @Composable
-fun App() {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var editor by remember { mutableStateOf<EditorState?>(null) }
-    val pick = rememberLauncherForActivityResult(PickVisualMedia()) { uri: Uri? ->
-        if (uri != null) scope.launch {
-            editor = withContext(Dispatchers.IO) {
-                val copy = File(context.cacheDir, "photo")
-                context.contentResolver.openInputStream(uri)!!.use { from -> copy.outputStream().use { from.copyTo(it) } }
-                val source = PhotoSource.open(copy)
-                EditorState(SmallPhoto(source.load(2048), source.size), Screen(), FrameWay.Landscape, History(Geometry.suggest(source.size, FrameWay.Landscape, Screen())))
-            }
+fun App(app: AppModel) {
+    val link by app.link.state.collectAsStateWithLifecycle()
+    val photos by app.list.photos.collectAsStateWithLifecycle()
+    val sending by app.list.sending.collectAsStateWithLifecycle()
+    val picker = rememberLauncherForActivityResult(PickMultipleVisualMedia()) { app.add(it) }
+    val pick = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }
+
+    // Look for the frame while the app is open, and send what waits as soon as it is opened.
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(owner, link.loaded) {
+        if (!link.loaded) return@LaunchedEffect
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            app.list.wake()
+            app.link.watch()
         }
     }
-    val open = editor
-    if (open != null) {
-        EditorScreen(open, onCancel = { editor = null }, onDone = { editor = null })
-    } else {
-        Column(
-            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().padding(24.dp),
-            Arrangement.Center, Alignment.CenterHorizontally,
-        ) {
-            Button({ pick.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                Text(stringResource(R.string.edit_title))
-            }
+
+    if (!link.loaded) {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+        return
+    }
+    val place = if (link.joined == null) null else app.place
+    BackHandler(enabled = place != null, onBack = app::back)
+    rememberSaveableStateHolder().SaveableStateProvider(place ?: "start") {
+        when (place) {
+            null -> if (link.joined == null) JoinScreen(app, again = false, joined = app::only) else StartScreen(app, link, photos, sending, pick)
+            Place.ToSend -> ToSendScreen(app, link, photos, pick)
+            Place.Editor -> Editor(app)
+            Place.Sending -> SendingScreen(app, link, photos, sending)
+            Place.Frame -> FrameScreen(app, link)
+            Place.Settings -> SettingsScreen(app, link)
+            Place.JoinAgain -> JoinScreen(app, again = true, joined = app::back, cancel = app::back)
         }
+    }
+}
+
+@Composable
+private fun Editor(app: AppModel) {
+    val state = app.editor
+    when {
+        state != null -> EditorScreen(state, onCancel = { app.closeEditor(null) }, onDone = app::closeEditor)
+        app.editorFailed -> ScreenFrame("", { app.closeEditor(null) }) { Scrolling { Body(stringResource(R.string.not_readable)) } }
+        else -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), Alignment.Center) { CircularProgressIndicator() }
     }
 }

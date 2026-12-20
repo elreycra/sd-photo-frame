@@ -221,6 +221,20 @@ class WaitingListTest {
         assertEquals(listOf("a 1 0 full"), route.got)
     }
 
+    @Test fun `too large at full size goes smaller only when asked`() = runTest {
+        val list = list()
+        list.start()
+        val a = list.pick("a")
+        route.answers += SendError.Stop(SendProblem.TooLarge)
+        list.sendChosen(fullSize = true)
+        runCurrent()
+        assertEquals(SendProblem.TooLarge, list[a]!!.problem)
+        assertTrue(list[a]!!.fullSize)
+        list.tryAgain(a, smaller = true)
+        runCurrent()
+        assertEquals(listOf("a 2 0"), route.got)
+    }
+
     @Test fun `taking a photo off while it is sent`() = runTest {
         val list = list()
         list.start()

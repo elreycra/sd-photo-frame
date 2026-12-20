@@ -120,8 +120,12 @@ class WaitingList(
         wake()
     }
 
-    fun tryAgain(id: String) {
-        change { if (it.id == id && it.stage == Stage.Failed) it.copy(stage = Stage.Waiting, problem = null, tries = 0) else it }
+    /** [smaller] gives up "keep full size" for this photo, because the person asked for it. */
+    fun tryAgain(id: String, smaller: Boolean = false) {
+        change {
+            if (it.id != id || it.stage != Stage.Failed) return@change it
+            it.copy(stage = Stage.Waiting, problem = null, tries = 0, fullSize = it.fullSize && !smaller)
+        }
         wake()
     }
 
@@ -196,6 +200,8 @@ class WaitingList(
             return when (e) {
                 is SendError.JoinAgain -> Outcome.JoinAgain
                 is SendError.Stop -> {
+                    // Another try may be asked for a smaller one.
+                    if (e.problem == SendProblem.TooLarge) withContext(io) { store.finished(photo.id).delete() }
                     change { if (it.stage == Stage.Waiting && (it.id == photo.id || e.problem.stopsEverything)) it.copy(stage = Stage.Failed, problem = e.problem) else it }
                     Outcome.Next
                 }

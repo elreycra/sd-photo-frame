@@ -37,4 +37,148 @@
     <string name="move_right">Move the photo right</string>
     <string name="move_up">Move the photo up</string>
     <string name="move_down">Move the photo down</string>
+
+    <!-- Everywhere -->
+    <string name="back">Back</string>
+    <string name="ok">OK</string>
+    <string name="close">Close</string>
+    <string name="try_again">Try again</string>
+    <string name="join_again">Join again</string>
+    <string name="join_again_text">Your frame does not know this phone any more. Your photos are safe and will wait.</string>
+    <string name="crop_free_hint">Drag the corners to choose the part you keep.</string>
+    <string name="crop_whole_hint">The whole photo shows. The rest of the screen stays black.</string>
+    <string name="turn_more">Turn a quarter to the right</string>
+
+    <!-- Start -->
+    <string name="choose_photos">Choose photos</string>
+    <string name="ready">Your frame is ready</string>
+    <string name="away_start">Your frame is out of reach. You can still choose photos. They go when you are home.</string>
+    <string name="to_send_count">Photos to send (%1$d)</string>
+    <string name="sending_count">Sending (%1$d to go)</string>
+    <string name="all_sent">All photos are on the frame</string>
+    <string name="some_not_sent">Some photos were not sent</string>
+    <string name="on_frame_title">Photos on the frame</string>
+
+    <!-- Join -->
+    <string name="join_title">Find your photo frame</string>
+    <string name="join_why">The app sends photos to your frame over your home Wi-Fi, so this phone and the frame must be on the same Wi-Fi.</string>
+    <string name="look">Look for my frame</string>
+    <string name="looking">Looking for your frame</string>
+    <string name="choose_frame">Choose your frame</string>
+    <string name="look_slow">Is the frame switched on, and is this phone on the same Wi-Fi?</string>
+    <string name="type_address">Type the address instead</string>
+    <string name="address">Address of the frame</string>
+    <string name="address_example">photoframe.local</string>
+    <string name="go_on">Continue</string>
+    <string name="address_wrong">That is not an address in your home. It looks like photoframe.local or 192.168.1.20.</string>
+    <string name="digits_title">Type the 6 digits</string>
+    <string name="digits_where">They are on the screen of your frame.</string>
+    <string name="digits_where_named">They are on the screen of “%1$s”.</string>
+    <string name="digits">The 6 digits</string>
+    <string name="digits_wrong">Those are not the digits on the frame. Please look again.</string>
+    <string name="digits_changed">That was wrong too often. The frame now shows new digits.</string>
+    <string name="no_answer">The frame does not answer. Is it switched on, and is this phone on the same Wi-Fi?</string>
+    <string name="something_else">Something else answered at %1$s. Is that the right address?</string>
+
+    <!-- Photos to send -->
+    <string name="to_send_title">Photos to send</string>
+    <string name="add">Add</string>
+    <string name="getting">Getting photo %1$d of %2$d</string>
+    <string name="none_chosen">No photos chosen yet</string>
+    <string name="tap_to_change">Tap a photo to change it</string>
+    <string name="change">Change</string>
+    <string name="remove">Remove</string>
+    <string name="change_photo">Change photo %1$d</string>
+    <string name="remove_photo">Remove photo %1$d</string>
+    <string name="full_size">Keep full size</string>
+    <string name="full_size_about">Larger files that look the same on the frame</string>
+    <string name="full_size_waits">These photos keep their full size. They wait until your frame is in reach.</string>
+    <string name="not_readable">This photo could not be read.</string>
+
+    <!-- Sending -->
+    <string name="sending_title">Sending</string>
+    <string name="keep_open">Please keep the app open until all photos are sent.</string>
+    <string name="away_sending">Your frame is out of reach. The photos wait here. Open the app at home and they go by themselves.</string>
+    <string name="nothing_sending">Nothing is being sent</string>
+    <string name="row_done">On the frame</string>
+    <string name="row_waiting">Waiting for the frame</string>
+    <string name="row_drawing">Getting it ready</string>
+    <string name="row_sending">Sending</string>
+    <string name="do_not_send">Do not send</string>
+    <string name="send_smaller">Send it smaller</string>
+    <string name="row_reduced">It was made a little smaller, because this phone could not manage the full size.</string>
+    <string name="card_full">The card in the frame is full. Delete photos there or put in a larger card.</string>
+    <string name="card_missing">The frame has no card it can use. Put one in.</string>
+    <string name="too_large">This photo is too large for the frame.</string>
+    <string name="refused">The frame cannot show this picture.</string>
+    <string name="unreadable">This photo could not be read on this phone.</string>
+
+    <!-- Frame -->
+    <string name="frame_title">Frame</string>
+    <string name="settings">Settings</string>
+    <string name="away_title">Your frame is out of reach</string>
+    <string name="away_frame">This screen only works at home. Check that the frame is switched on and that this phone is on the same Wi-Fi.</string>
+    <string name="no_photos">There are no photos on the frame yet.</string>
+    <string name="how_full">How full the card is</string>
+    <string name="card_free">%1$s of %2$s free on the card</string>
+    <string name="card_none">There is no card in the frame. Put one in to see and send photos.</string>
+    <string name="card_format">The card in the frame has to be prepared first. It must be formatted as FAT32.</string>
+    <string name="card_unreadable">The frame cannot read its card. Try taking it out and putting it back in.</string>
+    <string name="card_button">The frame is waiting for its button to be pressed before it erases the card.</string>
+    <string name="card_erasing">The frame is erasing its card.</string>
+    <string name="skipped_heic">%1$d in the HEIC format. Send them with this app instead</string>
+    <string name="skipped_png">%1$d in the PNG format. Send them with this app instead</string>
+    <string name="skipped_type">%1$d not a photo</string>
+    <string name="skipped_damaged">%1$d damaged</string>
+    <string name="skipped_jpeg">%1$d a kind of JPEG the frame does not know</string>
+    <string name="skipped_large">%1$d too large</string>
+    <string name="skipped_name">%1$d with a name that is too long</string>
+    <string name="skipped_unreadable">%1$d could not be read</string>
+    <string name="skipped_other">%1$d other</string>
+    <string name="photo_number">Photo %1$d</string>
+    <string name="photo_on_frame">The photo on the frame</string>
+    <string name="delete_from_frame">Delete from the frame</string>
+    <string name="delete_title">Delete this photo from the frame?</string>
+    <string name="delete_text">It is deleted from the card too. This cannot be undone.</string>
+    <string name="delete">Delete</string>
+    <string name="keep_it">Keep it</string>
+    <string name="not_deleted">The photo was not deleted. Please try again.</string>
+
+    <!-- Settings -->
+    <string name="settings_away">Your frame is out of reach. Settings can only be changed at home.</string>
+    <string name="not_saved">That was not saved. Please try again.</string>
+    <string name="set_frame">Frame</string>
+    <string name="set_name">Name of the frame</string>
+    <string name="set_hangs">Hangs in</string>
+    <string name="set_slideshow">Slideshow</string>
+    <string name="set_seconds">Show each photo for</string>
+    <string name="set_order">Order</string>
+    <string name="shuffled">Shuffled</string>
+    <string name="in_order">In order</string>
+    <string name="set_night">Night</string>
+    <string name="set_night_on">Switch the screen off at night</string>
+    <string name="set_off_at">Off at</string>
+    <string name="set_on_at">On at</string>
+    <string name="leave_frame">Disconnect this phone</string>
+    <string name="leave_frame_about">The photos on the frame stay there.</string>
+    <string name="leave_frame_title">Disconnect this phone from the frame?</string>
+    <string name="leave_frame_text">To send photos again you will need the 6 digits on the frame.</string>
+    <string name="disconnect">Disconnect</string>
+
+    <plurals name="send">
+        <item quantity="one">Send</item>
+        <item quantity="other">Send %1$d photos</item>
+    </plurals>
+    <plurals name="not_read">
+        <item quantity="one">One photo could not be read, so it is not here.</item>
+        <item quantity="other">%1$d photos could not be read, so they are not here.</item>
+    </plurals>
+    <plurals name="photos">
+        <item quantity="one">1 photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
+    <plurals name="skipped">
+        <item quantity="one">1 file on the card cannot be shown:</item>
+        <item quantity="other">%1$d files on the card cannot be shown:</item>
+    </plurals>
 </resources>

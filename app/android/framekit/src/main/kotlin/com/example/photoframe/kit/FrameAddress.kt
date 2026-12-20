@@ -52,7 +52,8 @@ class NotAtHomeException(host: String) : UnknownHostException("$host is not an a
  * Every request is for http://photoframe.local, the only name the app may use without
  * encryption. This says which number that is, and refuses numbers outside the home.
  */
-internal class HomeDns(private val address: FrameAddress, private val system: Dns = Dns.SYSTEM) : Dns {
+/* A data class, so that two calls to the same frame can share a connection. */
+internal data class HomeDns(private val address: FrameAddress, private val system: Dns = Dns.SYSTEM) : Dns {
     override fun lookup(hostname: String): List<InetAddress> {
         if (hostname != NAME) throw UnknownHostException(hostname)
         return system.lookup(address.host).filter(::isPrivate).ifEmpty { throw NotAtHomeException(address.host) }
