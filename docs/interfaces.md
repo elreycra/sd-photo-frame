@@ -1,6 +1,6 @@
 # Interfaces
 
-Version 0.3, 2026-12-20. This is what lets the parts be built separately. If your work needs a change here, change this file first, in its own commit, and say so in the commit message. Do not quietly work around it.
+Version 0.4, 2026-12-20. This is what lets the parts be built separately. If your work needs a change here, change this file first, in its own commit, and say so in the commit message. Do not quietly work around it.
 
 ## 1. Card layout
 
@@ -104,7 +104,7 @@ Shared test vectors belong in `docs/test-vectors/`. The app and the firmware mus
 
 | Item | Value |
 |---|---|
-| Frame opening | 254 x 203 mm, landscape |
+| Frame, outside | Within about 285 x 235 mm, printed as a whole |
 | Prototype screen, outside | 239.0 x 147.0 mm, 10.8 mm thick |
 | Prototype screen, picture area | 216.58 x 135.36 mm |
 | How the prototype screen is mounted | Turned by 180 degrees, so the firmware may have to turn the picture and the touch |

@@ -1,6 +1,6 @@
 # Decision 4: screen and frame
 
-**Status:** accepted for size and budget, 2026-12-20. Prototype parts changed on 2026-12-20, see below. Mat design proposed.
+**Status:** accepted for the screen, the board and the size, 2026-12-20. The store-bought frame was dropped the same day: the whole frame is now printed, see [decision 6](0006-printed-kit.md).
 
 ## Context
 
@@ -10,14 +10,14 @@ A screen that fills 8x10 inches would be about 12.8 inches across in a 5:4 shape
 
 ## Decision
 
-Use a 10.1 inch, 1280x800 panel behind a mat, inside an ordinary 8x10 frame. The builder picks a frame they like from a store. We design the mat, the holder behind it and the back cover.
+Use a 10.1 inch, 1280x800 panel in a frame that is printed as a whole, about the size of a normal 8x10 picture frame. The outside should stay within about 285 x 235 mm *(proposed)*. The first design, parts that sit behind a store-bought 8x10 frame, stays in the repo as an extra.
 
 **Prototype:** a separate screen and a small open board, not an all-in-one unit:
 
 - Waveshare 10.1-DSI-TOUCH-A screen
 - Waveshare ESP32-P4-WIFI6 board, the plain version **without soldered pins**, with a microSD slot, 32 MB of flash and Wi-Fi. It is 71.06 x 21.00 mm
 
-The board lies in the 28 mm strip below the screen, hidden by the mat. The card and USB-C share one opening in the back cover. The whole stack is planned at 19.5 mm deep.
+In the first design the board lies below the screen, and the card and USB-C share one opening in the back cover. The whole stack is 19.5 mm deep. The printed frame may place them differently.
 
 ## Why the prototype changed
 
@@ -38,9 +38,9 @@ The second option has another advantage: the custom board only has to replace th
 
 ## What this costs us
 
-- The stack is thicker, so it sticks out behind most frames. Shop pages list 8x10 frames between 8.7 and 38.1 mm deep inside.
+- The stack is thicker, so the frame has to be deep enough to hide it.
 - Two cables to connect for the builder, no soldering. The power cable goes to the board's 4-pin USB plug. Waveshare does not show it with this exact board, so check that red meets V and black meets G before plugging it in. Details in the [first board guide](../../firmware/docs/first-board.md).
-- The mat makes the side borders narrower than the top and bottom ones. The paper mock-up shows whether that looks right.
+- The board needs a place: below the screen, which makes one border wider, or behind it, which makes the frame about 4 mm deeper.
 - Heat needs a way out of a closed back.
 
 ## Still to confirm before buying

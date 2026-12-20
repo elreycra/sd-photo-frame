@@ -1,6 +1,6 @@
 # Product spec
 
-Version 0.3, 2026-12-20. Items marked *(proposed)* are our suggestion and still need a yes from the project owner.
+Version 0.4, 2026-12-20. Items marked *(proposed)* are our suggestion and still need a yes from the project owner.
 
 ## The idea in one paragraph
 
@@ -8,7 +8,7 @@ A picture frame about the size of a normal 8x10 that shows your photos. Family c
 
 ## Who it is for
 
-- **Builder:** puts the frame together from a kit or from parts. Comfortable following a guide, not necessarily a programmer.
+- **Builder:** buys the parts, prints the frame and puts it together as a fun project. Has or can use a 3D printer. Follows a guide, needs no electronics or programming knowledge.
 - **Owner:** has the frame at home. May be the builder, or a parent or grandparent who got it as a gift.
 - **Sender:** family or friend who sends photos from the phone app. Should not need an account.
 
@@ -17,7 +17,9 @@ A picture frame about the size of a normal 8x10 that shows your photos. Family c
 | Limit | Source |
 |---|---|
 | Zero running cost for the project owner, however many frames exist | Owner's decision |
-| Open source, buildable as a DIY kit | Owner's decision |
+| Open source DIY kit. Users buy every part themselves, and the project sells nothing | Owner's decision |
+| The whole frame can be 3D printed | Owner's decision |
+| Easy and fun to build, and good enough to use every day | Owner's decision |
 | Budget friendly, around the size of an 8x10 frame | Owner's decision |
 | ESP32-P4 as the main chip | Owner's decision |
 | Photos stored on a card the user can replace | Owner's decision |
@@ -106,8 +108,22 @@ Priority: **M** must, **S** should, **C** could, **W** not in version 1.
 |---|---|---|
 | SU1 | Join Wi-Fi from a phone, with instructions shown on the frame | M |
 | SU2 | Update the frame's software from the card or over Wi-Fi, and recover from a failed update | M |
-| SU3 | Install the first firmware from a browser over USB | S |
+| SU3 | Install the first firmware from a web page over USB, with no commands to type | M |
 | SU4 | Keep showing photos when Wi-Fi or the internet is down | M |
+
+### Building it
+
+| ID | Requirement | Priority |
+|---|---|---|
+| BD1 | Print every part of the frame, front included, on a 220 x 220 mm printer without supports | M |
+| BD2 | Build it with one screwdriver. No soldering, glue or drilling | M |
+| BD3 | Use only parts that a private person can buy one at a time | M |
+| BD4 | Provide a shopping list with links, prices and a second source where there is one | M |
+| BD5 | Provide a step by step guide with a picture for every step | M |
+| BD6 | Look like a real picture frame, with joints that are hidden or made part of the design | M |
+| BD7 | Let the builder take it apart again for repairs | M |
+| BD8 | Offer more than one frame style, and files that others can change | S |
+| BD9 | Fit a small 180 x 180 mm printer | C |
 
 ### Not in version 1
 
@@ -126,14 +142,17 @@ All numbers are *(proposed)* and have to be measured on real hardware.
 | Q5 | Sending over home Wi-Fi | 20 photos in 60 seconds |
 | Q6 | Arrival from the mailbox | Within 2 minutes when the frame is online |
 | Q7 | Mailbox use per frame | Fits the host's free plan with 200 photos a day |
-| Q8 | Cost of a full build, without card and frame | $70 for the custom board version. At risk: board and Waveshare screen alone come to about $67 at 100 units |
+| Q8 | Cost of one full build | As low as we can, and shown honestly. Board and screen are $83.98 before shipping, the rest is not priced yet |
 | Q9 | Cost to the project owner per extra frame in use | $0 |
 | Q10 | Wi-Fi password, mailbox key and tokens | Stored on the chip, never on the removable card |
 | Q11 | Editor preview compared with the real screen | Same crop and borders, to within 2 pixels |
+| Q12 | Time to put it together, printing not counted | One hour or less for a first-time builder |
+| Q13 | Things to buy | 10 lines or fewer on the shopping list |
 
 ## The hardware in short
 
-- 10.1 inch, 1280x800 screen with a mat, sized to sit in a store-bought 8x10 frame. See [decision 4](decisions/0004-screen-and-frame.md).
+- 10.1 inch, 1280x800 screen in a fully printed frame, about the size of a normal 8x10 picture frame. See [decision 4](decisions/0004-screen-and-frame.md) and [decision 6](decisions/0006-printed-kit.md).
+- The ready-made ESP32-P4-WIFI6 board. Our own board is an optional extra.
 - ESP32-P4 with an ESP32-C6 for Wi-Fi, because the P4 has no radio of its own. See [decision 1](decisions/0001-main-chip.md).
 - microSD slot on both the prototype and the custom board, reachable from the back without tools. The owner chose microSD over a full-size slot.
 - USB-C power, 5 V.
@@ -164,5 +183,5 @@ What to notice: the frame always calls the mailbox, never the other way round. T
 
 1. Is the mailbox the agreed way to send from away? See [decision 2](decisions/0002-photo-delivery.md).
 2. Who pays the store fees, and when? Nothing is due until the apps are published. See [decision 5](decisions/0005-phone-apps.md).
-3. Will kits be sold, and by whom? Selling brings radio and safety rules that sharing files does not.
+3. Which look should the printed frame have?
 4. What is the real name?
