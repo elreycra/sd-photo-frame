@@ -19,6 +19,7 @@ import tempfile
 import threading
 import time
 import unittest
+import urllib.parse
 import zoneinfo
 
 from test_frame import GOOD, Sim, b64, different, qr
@@ -966,6 +967,170 @@ class Hostile(FrameTest):
             status, body = self.call("GET", path)
             self.assertIn(status, (400, 404), path)
 
+    def test_nothing_without_a_token(self):
+        """Every call, from somebody on the same Wi-Fi who has not joined."""
+        self.start()
+        self.join()
+        photo = self.send(GOOD)[1]["id"]
+        before = self.call("GET", "settings")[1]
+        mine = self.token
+        calls = [("GET", "status"), ("GET", "photos"), ("GET", "photos/" + photo), ("GET", f"photos/{photo}?size=thumb"), ("DELETE", "photos/" + photo),
+                 ("POST", "photos"), ("GET", "settings"), ("PUT", "settings"), ("POST", "invite/reset"), ("POST", "card/format"),
+                 ("GET", "mailbox"), ("PUT", "mailbox"), ("DELETE", "mailbox"), ("GET", "nothing"), ("OPTIONS", "status"), ("GET", "pair")]
+        wrong = [None, "", " ", "x", mine[:-1], mine + "x", mine[:-1] + ("A" if mine[-1] != "A" else "B"), mine.swapcase(), "A" * 159, "A" * 5000,
+                 hashlib.sha256(mine.encode()).hexdigest()]
+        for token in wrong:
+            for method, path in calls:
+                self.token = None
+                headers = {} if token is None else {"Authorization": "Bearer " + token}
+                body = {"brightness": 1, "confirm": "ERASE"} if method in ("POST", "PUT") else None
+                status, answer = self.call(method, path, body, headers)
+                self.assertEqual((status, answer["error"]["code"]), (401, "bad_token"), (method, path, token))
+        for line in ("Authorization: " + mine, "Authorization: Basic " + mine, "X-Authorization: Bearer " + mine, "Cookie: token=" + mine):
+            self.assertIn(b" 401 ", self.raw(f"GET /api/v1/status?token={mine} HTTP/1.1\r\n{line}\r\n\r\n".encode())[:14], line)
+        self.token = mine
+        self.assertEqual([p["id"] for p in self.photos()], [photo])
+        self.assertEqual(self.call("GET", "settings")[1], before)
+        self.assertEqual(self.call("GET", "status")[1]["card"]["state"], "ok")
+
+    def test_lengths(self):
+        """One under, at and over every limit, and far over it."""
+        self.start()
+        self.join()
+        auth = "Authorization: Bearer " + self.token + "\r\n"
+        for n in (1, 200, 239, 240, 241, 255, 256, 257, 8000):
+            self.assertIn(self.raw(f"GET /api/v1/photos/{'a' * n} HTTP/1.1\r\n{auth}\r\n".encode())[9:12], (b"400", b"404"), n)
+            self.assertIn(self.raw(f"GET /api/v1/photos?after={'a' * n} HTTP/1.1\r\n{auth}\r\n".encode())[9:12], (b"200", b"400", b"404"), n)
+            self.assertIn(self.raw(f"{'G' * n} / HTTP/1.1\r\n\r\n".encode())[9:12], (b"400", b"404", b"401", b"431"), n)
+        for n in (8150, 8180, 8191, 8192, 8193, 20000):
+            self.assertIn(self.raw((f"GET /api/v1/status HTTP/1.1\r\n{auth}X: ").encode() + b"x" * n + b"\r\n\r\n")[9:12], (b"200", b"431"), n)
+        for n in (8191, 8192, 8193, 100000):
+            body = b'{"name":"A"}'.ljust(n)
+            self.assertEqual(self.call("PUT", "settings", body)[0], 200 if n <= 8192 else 413, n)
+        for size in ("-1", "+5", "0x10", "99999999999", "4294967296", "18446744073709551617", "5 5", ""):
+            answer = self.raw(f"POST /api/v1/photos HTTP/1.1\r\n{auth}Content-Length: {size}\r\n\r\nhello".encode())
+            self.assertIn(answer[9:12], (b"400", b"413"), size)
+        twice = f"POST /api/v1/photos HTTP/1.1\r\n{auth}Content-Length: 5\r\nContent-Length: 6\r\n\r\nhello!"
+        self.assertEqual(self.raw(twice.encode())[9:12], b"400")
+        for key in ("code", "device"):
+            for n in (6, 15, 16, 17, 64, 65, 66, 8000):
+                body = {"code": "1" * 5, "device": "x"} | {key: "7" * n}
+                self.assertEqual(self.call("POST", "pair", body)[0], 403, (key, n))
+                self.assertEqual(self.call("POST", "pair", {"code": "123456"})[0], 200)
+        for n in (2046, 2047, 2048, 2049, 4000):
+            self.assertEqual(self.call("POST", "photos", GOOD, {"X-Photo-Meta": "A" * n})[0], 400, n)
+
+    def test_only_photos_leave_the_card(self):
+        """An id is never a path. Even somebody who has joined, and who knows how ids are made, gets nothing else."""
+        self.card.mkdir(exist_ok=True)
+        for name in ("private.txt", ".hidden.jpg", "notes/letter.pdf", "notes/../plan.doc"):
+            (self.card / name).parent.mkdir(exist_ok=True)
+            (self.card / name).write_bytes(GOOD if name.endswith("jpg") else b"private")
+        self.start()
+        self.join()
+        self.assertEqual(self.send(GOOD)[0], 201)
+        self.until((self.card / ".frame/library.json").is_file, "library.json")
+        files = ["/" + p.relative_to(self.card).as_posix() for p in self.card.rglob("*") if p.is_file()]
+        self.assertIn("/.frame/library.json", files)
+        photos = {p["id"] for p in self.photos()}
+        seen = set()
+        for path in files + ["/.frame", "/", "/notes", "/../memory", "/private.txt/"]:
+            h = 14695981039346656037
+            for byte in path.encode():
+                h = (h ^ byte) * 1099511628211 % 2**64
+            seen |= photos & {"%016x" % h}
+            if "%016x" % h in photos:
+                continue
+            for method in ("GET", "DELETE"):
+                for name in ("%016x" % h, path, path.lstrip("/"), urllib.parse.quote(path, safe=""), "..%2f.." + path, "%2e%2e/" + path, "..\\" + path, "%016x/.." % h + path):
+                    status, body = self.call(method, "photos/" + urllib.parse.quote(name, safe="/%"))
+                    self.assertIn(status, (400, 404), (method, name))
+                    self.assertNotIn(b"private", body if isinstance(body, bytes) else json.dumps(body).encode())
+        self.assertEqual(seen, photos, "the ids here are made like the frame makes them")
+        self.assertTrue(all((self.card / f[1:]).is_file() for f in files), "and nothing was deleted")
+
+    def test_guessing_the_digits(self):
+        """After 30 wrong tries in a row it takes a person at the frame to go on."""
+        sim = self.start(code=None)
+        sim.wait_screen("add-phone")
+        def wrong(real):
+            status, answer = self.call("POST", "pair", {"code": "%06d" % ((int(real) + 1) % 1000000)})
+            self.assertEqual(status, 403)
+            return answer["error"]["code"]
+        seen = set()
+        for _ in range(6):
+            code = sim.wait(lambda s: s["code"] not in seen, "new digits")["code"]
+            seen.add(code)
+            self.assertEqual([wrong(code) for _ in range(5)], ["wrong_code"] * 4 + ["code_changed"])
+        sim.wait_screen("no-photos")
+        self.assertEqual(self.call("POST", "pair", {"code": sim.state()["code"]})[0], 403, "not even the right digits work now")
+        for _ in range(20):
+            self.assertEqual(wrong(code), "wrong_code")
+        sim.tap("Add a phone")
+        code = sim.wait_screen("add-phone")["code"]
+        self.assertEqual(self.call("POST", "pair", {"code": code})[0], 200)
+
+    def test_slow_strangers_cannot_block_the_others(self):
+        """Eight connections that send one byte now and then. There are four workers."""
+        self.start()
+        self.join()
+        stop = threading.Event()
+        def drip(first):
+            while not stop.is_set():
+                try:
+                    with socket.create_connection(("127.0.0.1", self.sim.port)) as s:
+                        s.sendall(first)
+                        for _ in range(400):
+                            if stop.wait(0.1): return
+                            s.sendall(b" ")
+                except OSError:
+                    return  # cut off, as it should be
+        pair = b"POST /api/v1/pair HTTP/1.1\r\nContent-Length: 8000\r\n\r\n"
+        photo = b"POST /api/v1/photos HTTP/1.1\r\nAuthorization: Bearer x\r\nContent-Length: 60000000\r\n\r\n"
+        threads = [threading.Thread(target=drip, args=(first,)) for first in (pair, photo) * 4]
+        for t in threads: t.start()
+        try:
+            time.sleep(0.5)
+            self.until(self.answers, "the frame to answer the phone that has joined", 28)
+        finally:
+            stop.set()
+            for t in threads: t.join()
+
+    def test_a_joined_phone_may_be_slow(self):
+        self.start()
+        self.join()
+        with socket.create_connection(("127.0.0.1", self.sim.port), timeout=15) as s:
+            s.sendall(f"POST /api/v1/photos HTTP/1.1\r\nAuthorization: Bearer {self.token}\r\nContent-Length: {len(GOOD)}\r\n\r\n".encode())
+            for i in range(12):
+                s.sendall(GOOD[i * 100:(i + 1) * 100])
+                time.sleep(1)
+            s.sendall(GOOD[1200:])
+            self.assertEqual(s.recv(100)[9:12], b"201")
+
+    def test_reset_while_others_join(self):
+        """No phone from before a reset may come back, also not after a restart."""
+        self.start()
+        self.join()
+        old = []
+        with concurrent.futures.ThreadPoolExecutor(3) as pool:
+            for _ in range(40):
+                old.append(self.token)
+                joins = [pool.submit(self.call, "POST", "pair", {"code": "123456"}) for _ in range(2)]
+                self.token = self.call("POST", "invite/reset", {})[1]["token"]
+                for j in joins: j.result()
+                kept = re.search(r"phones\t(.*)", self.memory.read_text())[1]
+                self.assertNotIn(hashlib.sha256(old[-1].encode()).hexdigest(), kept, "it would be back after a restart")
+                if not self.sim.state()["screen"] == "add-phone":
+                    self.sim.ask("tap", text="Okay")
+        mine = self.token
+        for again in (False, True):
+            if again:
+                self.start()
+            for self.token in old:
+                self.assertEqual(self.call("GET", "status")[0], 401, "after a restart" if again else "at once")
+            self.token = mine
+            self.assertEqual(self.call("GET", "status")[0], 200)
+
     def test_connections_that_say_nothing(self):
         self.start()
         self.join()
@@ -977,6 +1142,9 @@ class Hostile(FrameTest):
         self.until(lambda: self.answers(), "the frame to get rid of them", 40)
         for s in quiet + more:
             s.close()
+
+    def photos(self):
+        return self.call("GET", "photos")[1]["photos"]
 
     def answers(self):
         try:

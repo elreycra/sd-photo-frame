@@ -37,12 +37,16 @@ struct pf_request {
     bool meta_too_long;
     uint32_t length;            /* of the body */
     uint32_t left;              /* of it, not read yet */
-    bool wants_continue, answered, broken;
+    uint32_t begun;             /* when the connection came in */
+    bool wants_continue, answered, broken, trusted;
     uint32_t to_send;
     size_t spare, spare_end;    /* part of the body that came with the headers, in head */
     char head[PF_HTTP_HEAD + 1];
 };
 
+/* The caller has joined the frame, so it may take its time. Anybody else has ten
+ * seconds for everything. */
+void pf_request_trust(pf_request *r);
 /* Reads a part of the body. 0 at its end, -1 if the connection was lost. */
 long pf_request_read(pf_request *r, void *buf, size_t n);
 /* The value of ?name=, without %-codes. false if it is not there or too long. */

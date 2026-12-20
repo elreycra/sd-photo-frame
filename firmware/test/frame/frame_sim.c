@@ -332,6 +332,7 @@ static pf_err store_set(void *ctx, const char *key, const char *text)
     for (i = 0; f && i < n && kept[i].key[0]; i++) fprintf(f, "%s\t%s\n", kept[i].key, kept[i].text);
     if (f) fclose(f);
     UNLOCK;
+    pf_sleep_ms(5);  /* flash is slow, and others go on meanwhile */
     return f ? PF_OK : PF_ERR_IO;
 }
 

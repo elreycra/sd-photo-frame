@@ -11,6 +11,12 @@
 #define JSON "application/json; charset=utf-8"
 #define PIECE 16384
 #define JSON_BODY_MAX 8192
+/* A new code after every 5 wrong tries does not stop anybody who keeps guessing:
+ * each guess is as good as the one before. So after this many codes in a row
+ * joining stops until someone touches "Add a phone". That makes 30 guesses, a
+ * chance of 1 in 33,000. */
+#define WRONG_TRIES 5
+#define WRONG_ROUNDS 6
 
 pf_err pf_buffer_write(void *ctx, const void *data, size_t n)
 {
@@ -128,7 +134,7 @@ static bool read_texts(const char *json, size_t n, const want *wants, int count_
 
 static void pair(pf_frame *f, pf_request *r)
 {
-    char code[16] = "", device[65] = "", token[PF_TOKEN_TEXT];
+    char code[16] = "", right[sizeof code] = "", device[65] = "", token[PF_TOKEN_TEXT];
     const want wants[] = { { "code", code, sizeof code }, { "device", device, sizeof device } };
     size_t n;
     char *json = read_json(r, &n);
@@ -139,18 +145,23 @@ static void pair(pf_frame *f, pf_request *r)
     pthread_mutex_lock(&f->lock);
     /* Only while the digits can be seen, or could a moment ago. Otherwise
      * anybody on the Wi-Fi could try all of them at night. */
-    bool open = f->code_on_screen || (f->code_seen && pf_ms() - f->code_seen < 120000);
-    if (!open || strcmp(code, f->code)) {
-        bool changed = open && ++f->wrong_codes >= 5;
-        if (changed) pf_new_code(f);
+    bool open = !f->pair_shut && (f->code_on_screen || (f->code_seen && pf_ms() - f->code_seen < 120000));
+    strcpy(right, f->code);
+    if (!open || !pf_same(code, right, sizeof right)) {
+        bool changed = open && ++f->wrong_codes >= WRONG_TRIES;
+        if (changed) {
+            pf_new_code(f);
+            f->pair_shut = ++f->wrong_rounds >= WRONG_ROUNDS;
+        }
+        bool shut = changed && f->pair_shut;
         pthread_mutex_unlock(&f->lock);
-        pf_sleep_ms(f->port->test_code ? 0 : 1000);
-        pf_sign_give(&f->wake);
+        if (shut) pf_tell(f, NEWS_PAIR_SHUT);
+        else pf_sign_give(&f->wake);
         if (changed) fail(r, 403, "code_changed", "the code on the frame has changed");
         else fail(r, 403, "wrong_code", "that is not the code on the frame");
         return;
     }
-    f->wrong_codes = 0;
+    f->wrong_codes = f->wrong_rounds = 0;
     pf_phones phones = f->phones;
     pf_new_token(f, token);
     pf_err err = pf_phones_add(&phones, token);
@@ -197,14 +208,22 @@ static void reset_invite(pf_frame *f, pf_request *r)
     pf_phones phones = { .count = 0 };
     pf_new_token(f, token);
     err = pf_phones_add(&phones, token);
+    /* All in one go. If a phone joined between saving and taking over, the old
+     * list would be saved again and the blocked phones come back with a restart. */
+    pthread_mutex_lock(&f->lock);
     if (!err) err = pf_phones_save(f->port->store, &phones);
+    if (!err) {
+        f->phones = phones;
+        /* Whoever saw the digits a moment ago is not invited any more either. */
+        pf_new_code(f);
+        f->code_seen = 0;
+    }
+    pthread_mutex_unlock(&f->lock);
     if (err) {
         fail_with(r, err);
         return;
     }
-    pthread_mutex_lock(&f->lock);
-    f->phones = phones;
-    pthread_mutex_unlock(&f->lock);
+    pf_sign_give(&f->wake);
     answer a;
     answer_start(&a);
     member(&a.w, "{\"token\":", token);
@@ -698,9 +717,16 @@ void pf_api_handle(void *ctx, pf_request *r)
     }
     const char *call = r->path + sizeof base - 1;
 #define IS(text) (!strcmp(call, text))
-    if (post && IS("pair")) pair(f, r);
-    else if (!is_known(f, r)) fail(r, 401, "bad_token", "join the frame first");
-    else if (get && IS("status")) status(f, r);
+    if (post && IS("pair")) {
+        pair(f, r);
+        return;
+    }
+    if (!is_known(f, r)) {
+        fail(r, 401, "bad_token", "join the frame first");
+        return;
+    }
+    pf_request_trust(r);
+    if (get && IS("status")) status(f, r);
     else if (get && IS("photos")) list_photos(f, r);
     else if (post && IS("photos")) receive_photo(f, r);
     else if ((get || del) && !strncmp(call, "photos/", 7)) one_photo(f, r, call + 7);
