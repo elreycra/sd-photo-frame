@@ -2,7 +2,7 @@
 
 **Goal:** a picture frame for the screen that anyone can print and put together with one screwdriver. See [decision 6](../docs/decisions/0006-printed-kit.md).
 
-**State:** sketches of [three looks around the all-in-one unit](looks/README.md). The owner chose Classic on 2026-12-20, before the unit changed. Nothing has been printed yet, and the first real unit has to be measured before we draw it in full.
+**State:** on hold until the screen and board are settled. The owner chose the Classic look on 2026-12-20. The stand is not decided, we suggest the turning leg. Classic is sketched for both options: around the [Guition all-in-one unit](looks/README.md), and around the [Waveshare screen and board](looks-waveshare/README.md). Nothing has been printed.
 
 ## Parts
 

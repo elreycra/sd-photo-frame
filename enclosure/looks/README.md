@@ -1,8 +1,16 @@
-# Three looks around the all-in-one unit
+# Classic, around the Guition all-in-one unit (on hold)
 
-**The owner chose Classic on 2026-12-20, before the unit changed.** These sketches show all three looks again, built around the Guition JC8012P4A1 from [decision 7](../../docs/decisions/0007-all-in-one-screen.md).
+**On hold since 2026-12-20.** This is a sketch for the Guition unit only. That unit has a camera and microphones built in, and the parts are being chosen again. Nothing new is drawn here until that is settled. The sketches for the separate screen and board are in [looks-waveshare](../looks-waveshare/README.md).
+
+**The owner chose Classic on 2026-12-20, before the unit changed.** This page shows it again, built around the Guition JC8012P4A1 from [decision 7](../../docs/decisions/0007-all-in-one-screen.md). Slim and Photo corners are ideas for later styles. They were drawn around the unit too, only to compare, and nothing more is planned for them now.
+
+**Not decided yet:** the stand, and when to draw the frame in full.
 
 **These are sketches. Nothing has been printed or built, and nobody here has held the unit yet.** Catches, ribs and rounded edges are not drawn.
+
+![Classic, both ways up and from behind](classic.jpg)
+
+## Compared with the other two looks
 
 ![Three looks, both ways up](all-three.jpg)
 
@@ -20,9 +28,10 @@
 
 Plastic and time are worked out from the shapes, not from a slicer. Expect them to be off by about a third either way.
 
+**Classic** looks like a wooden frame with a mat. The light inner edge is a change of filament while printing. The corners have to fit well, or a gap shows.
+
 | | |
 |---|---|
-| ![Classic](classic.jpg) | **Classic.** Like a wooden frame with a mat. The light inner edge is a change of filament while printing. The corners have to fit well, or a gap shows |
 | ![Slim](slim.jpg) | **Slim.** Smallest and cheapest. The corners are now square, so that the rails print without supports. In portrait the cable leaves only 15 mm above the table |
 | ![Photo corners](corners.jpg) | **Photo corners.** The corner pieces cover the ends of the rails, so small printing errors stay hidden. Most parts, and it looks playful |
 
@@ -59,7 +68,9 @@ The unit sits upside down compared with the maker's pictures. That puts the card
 
 ![Turning the stand, and hanging it up](turning.jpg)
 
-The leg is now one part and needs no screws. Its round end has three claws that go into the back and hold it there. Turn it a quarter to change between landscape and portrait. It only comes out in a position that is never used for standing, so it cannot fall out or get lost by accident.
+**This turning leg is our suggestion. The owner has not decided on the stand yet.**
+
+It is now one part and needs no screws. Its round end has three claws that go into the back and hold it there. Turn it a quarter to change between landscape and portrait. It only comes out in a position that is never used for standing, so it cannot fall out or get lost by accident.
 
 On a wall the leg comes off and a small printed cap closes the hole. Print the cap only if you hang the frame up. The rails then stay 6 mm or more away from the wall, so the cable fits behind them and the warm air can leave.
 
@@ -98,6 +109,10 @@ All sizes of the unit are in [unit.py](../unit.py), each with its source. We fou
 The picture is not quite in the middle of the unit: about 1.4 mm sideways and 1.2 mm up or down. The border is drawn even around the picture. Which way it is off is a guess.
 
 People have published stands and wall mounts for this unit. Those sites do not allow automated reading, so we did not see the files or their licences, and nothing was copied. One search result says a [wall mount](https://makerworld.com/en/models/2027800-guition-10-1-esp32p4-jc8012p4a1c-wall-mount) uses six M2.5 x 8 screws. Our sketch uses M2.5 x 10.
+
+## An idea for a first test print
+
+One corner of Classic as a small test piece. It shows whether the joint at the corner closes well, which is the weak spot of this look, and it uses little plastic. It is not drawn yet. The rest waits until the first unit has been measured, so that nothing has to be drawn twice.
 
 ## Check on the first unit
 
