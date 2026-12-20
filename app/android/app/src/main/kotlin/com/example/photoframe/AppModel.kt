@@ -12,6 +12,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.example.photoframe.editor.EditorState
+import com.example.photoframe.kit.FrameAddress
 import com.example.photoframe.kit.History
 import com.example.photoframe.kit.PictureError
 import com.example.photoframe.kit.QueuedPhoto
@@ -19,9 +20,11 @@ import com.example.photoframe.kit.Recipe
 import com.example.photoframe.kit.Stage
 import com.example.photoframe.photo.PhotoSource
 import com.example.photoframe.screens.FrameLibrary
+import com.example.photoframe.screens.SettingsModel
 import com.example.photoframe.ui.SmallPhoto
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -38,6 +41,7 @@ class AppModel(app: Application, private val saved: SavedStateHandle) : AndroidV
     val list = home.list
     val smallPhotos = home.smallPhotos
     val library = FrameLibrary(viewModelScope)
+    val settings = SettingsModel(link, viewModelScope)
 
     private val path = mutableStateListOf<Place>()
     val place: Place? get() = path.lastOrNull()
@@ -85,6 +89,30 @@ class AppModel(app: Application, private val saved: SavedStateHandle) : AndroidV
 
     private fun savePath() {
         saved["path"] = ArrayList(path.map { it.name })
+    }
+
+    // Joining. These run on when their screen goes away, which it does as soon as they succeed.
+
+    /** Throws what [com.example.photoframe.home.FrameLink.join] throws. */
+    suspend fun join(address: FrameAddress, code: String) {
+        val job = viewModelScope.async {
+            runCatching {
+                link.join(address, code)
+                library.forget()
+                settings.forget()
+                list.wake()
+            }
+        }
+        job.await().getOrThrow()
+    }
+
+    fun leave() {
+        only()
+        viewModelScope.launch {
+            link.leave()
+            library.forget()
+            settings.forget()
+        }
     }
 
     // Picking

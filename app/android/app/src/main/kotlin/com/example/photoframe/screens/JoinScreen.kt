@@ -1,9 +1,7 @@
 package com.example.photoframe.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -40,13 +38,13 @@ import com.example.photoframe.R
 import com.example.photoframe.kit.Box
 import com.example.photoframe.kit.CropShape
 import com.example.photoframe.kit.FrameAddress
-import com.example.photoframe.kit.FrameLook
 import com.example.photoframe.kit.FrameRefused
 import com.example.photoframe.kit.FrameWay
 import com.example.photoframe.kit.NotAtHomeException
 import com.example.photoframe.kit.Recipe
 import com.example.photoframe.kit.Screen
 import com.example.photoframe.ui.Body
+import com.example.photoframe.ui.FrameAndMore
 import com.example.photoframe.ui.FrameView
 import com.example.photoframe.ui.Heading
 import com.example.photoframe.ui.Kind
@@ -76,23 +74,19 @@ fun JoinScreen(app: AppModel, again: Boolean, joined: () -> Unit, cancel: () -> 
         "", onBack = if (step.looking) back else null,
         action = if (again) ({ TextButton(cancel) { Text(stringResource(R.string.cancel)) } }) else null,
     ) {
-        Scrolling {
-            val address = step.address
-            when {
-                address != null -> Digits(app, address, step.name, joined)
-                step.looking -> Look(app) { a, name -> step = Step(true, a, name) }
-                else -> Why { step = Step(looking = true) }
-            }
+        val address = step.address
+        when {
+            address != null -> Scrolling { Digits(app, address, step.name, joined) }
+            step.looking -> Scrolling { Look(app) { a, name -> step = Step(true, a, name) } }
+            else -> Why { step = Step(looking = true) }
         }
     }
 }
 
 @Composable
-private fun Why(next: () -> Unit) {
-    FrameView(
-        null, Recipe(shape = CropShape.Whole, way = FrameWay.Landscape, box = Box.whole), Screen(),
-        Modifier.padding(bottom = 12.dp).height(220.dp).aspectRatio(FrameLook.shape(FrameWay.Landscape).toFloat()),
-    )
+private fun Why(next: () -> Unit) = FrameAndMore({
+    FrameView(null, Recipe(shape = CropShape.Whole, way = FrameWay.Landscape, box = Box.whole), Screen(), it)
+}) {
     Heading(stringResource(R.string.join_title))
     Body(stringResource(R.string.join_why))
     LargeButton(stringResource(R.string.look), next, kind = Kind.Main)
@@ -150,9 +144,7 @@ private fun Digits(app: AppModel, address: FrameAddress, name: String?, joined: 
         problem = null
         scope.launch {
             try {
-                app.link.join(address, code)
-                app.library.forget()
-                app.list.wake()
+                app.join(address, code)
                 joined()
             } catch (e: FrameRefused) {
                 problem = when (e.code) {

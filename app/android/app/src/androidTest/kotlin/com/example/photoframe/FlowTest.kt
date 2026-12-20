@@ -32,6 +32,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.photoframe.kit.CropShape
 import com.example.photoframe.kit.FrameWay
 import com.example.photoframe.kit.JpegInfo
+import com.example.photoframe.kit.Order
 import com.example.photoframe.kit.PixelSize
 import com.example.photoframe.kit.SendProblem
 import com.example.photoframe.kit.Stage
@@ -310,8 +311,20 @@ class FlowTest {
         ui.waitUntil("the new name", 10_000) { app.link.state.value.joined?.name == "Kitchen" }
         ui.onNode(hasSetTextAction()).performTextReplacement("Fake frame")
         ui.waitUntil(10_000) { app.link.state.value.joined?.name == "Fake frame" }
+
+        // A change right before leaving the screen is not lost.
+        ui.onNode(hasText("In order") and hasClickAction()).performScrollTo().performClick()
+        tap("Back")
+        ui.waitUntil("saved after leaving", 10_000) { runBlocking { app.link.api!!.settings() }.slideshow?.order == Order.InOrder }
+        tap("Settings")
+        waitFor("Name of the frame")
+        ui.onNode(hasText("Shuffled") and hasClickAction()).performScrollTo().performClick()
+        ui.waitUntil(10_000) { runBlocking { app.link.api!!.settings() }.slideshow?.order == Order.Shuffled }
+
         ui.onNodeWithText("Disconnect this phone").performScrollTo().performClick()
         tap("Disconnect")
         waitFor("Find your photo frame")
+        join()
+        ui.onNodeWithText("Choose photos").assertIsDisplayed() // the start screen, not where we left
     }
 }

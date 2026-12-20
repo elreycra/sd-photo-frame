@@ -48,6 +48,7 @@ import com.example.photoframe.ui.LargeButton
 import com.example.photoframe.ui.Notice
 import com.example.photoframe.ui.ScreenFrame
 import com.example.photoframe.ui.largeText
+import com.example.photoframe.ui.lowScreen
 
 /** A photo of the waiting list, drawn as it will look on the frame. */
 @Composable
@@ -67,15 +68,28 @@ fun ToSendScreen(app: AppModel, link: LinkState, all: List<QueuedPhoto>, pick: (
         stringResource(R.string.to_send_title), app::back,
         action = { TextButton(pick, Modifier.heightIn(min = 48.dp), enabled = copying == null) { Text(stringResource(R.string.add), maxLines = 1) } },
         bottom = {
-            if (link.atHome) {
-                FullSizeSwitch(app)
-            } else if (app.fullSize) {
-                IconAndText(R.drawable.ic_info, stringResource(R.string.full_size_waits))
+            val size = @Composable { modifier: Modifier ->
+                if (link.atHome) {
+                    FullSizeSwitch(app, modifier)
+                } else if (app.fullSize) {
+                    IconAndText(R.drawable.ic_info, stringResource(R.string.full_size_waits), modifier)
+                }
             }
-            LargeButton(
-                pluralStringResource(R.plurals.send, photos.size.coerceAtLeast(1), photos.size), app::send,
-                icon = R.drawable.ic_send, kind = Kind.Main, enabled = photos.isNotEmpty() && copying == null,
-            )
+            val send = @Composable { modifier: Modifier ->
+                LargeButton(
+                    pluralStringResource(R.plurals.send, photos.size.coerceAtLeast(1), photos.size), app::send, modifier,
+                    icon = R.drawable.ic_send, kind = Kind.Main, enabled = photos.isNotEmpty() && copying == null,
+                )
+            }
+            if (lowScreen()) {
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(20.dp), Alignment.CenterVertically) {
+                    size(Modifier.weight(1f))
+                    send(Modifier.weight(1f))
+                }
+            } else {
+                size(Modifier.fillMaxWidth())
+                send(Modifier)
+            }
         },
     ) {
         LazyVerticalGrid(
@@ -129,9 +143,9 @@ private fun Cell(app: AppModel, photo: QueuedPhoto, number: Int, screen: Screen)
 }
 
 @Composable
-private fun FullSizeSwitch(app: AppModel) {
+private fun FullSizeSwitch(app: AppModel, modifier: Modifier) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("full size").toggleable(app.fullSize, role = Role.Switch, onValueChange = app::setKeepFullSize),
+        modifier.heightIn(min = 48.dp).testTag("full size").toggleable(app.fullSize, role = Role.Switch, onValueChange = app::setKeepFullSize),
         Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

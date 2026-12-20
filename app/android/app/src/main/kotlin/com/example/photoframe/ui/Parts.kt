@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -43,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -67,6 +69,13 @@ fun ScreenFrame(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
     ) {
+        val words = @Composable { modifier: Modifier ->
+            Text(
+                title, modifier.semantics { heading() }, color = MaterialTheme.colorScheme.onBackground,
+                style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        val large = largeText()
         Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
                 if (onBack != null) {
@@ -77,12 +86,10 @@ fun ScreenFrame(
                     }
                 }
             }
-            Text(
-                title, Modifier.widthIn(max = 220.dp).semantics { heading() }, color = MaterialTheme.colorScheme.onBackground,
-                style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            )
+            if (!large) words(Modifier.widthIn(max = 220.dp))
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { action?.invoke() }
         }
+        if (large && title.isNotEmpty()) words(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp))
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter, content = content)
         val bar = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
         if (bottom != null) {
@@ -104,6 +111,26 @@ fun Scrolling(content: @Composable ColumnScope.() -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(20.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally, content)
+    }
+}
+
+/** True when the phone lies on its side, so there is little height. */
+@Composable
+fun lowScreen() = LocalConfiguration.current.run { screenHeightDp < 480 && screenWidthDp > screenHeightDp }
+
+/** The frame above and the rest below, or side by side when there is little height. */
+@Composable
+fun FrameAndMore(frame: @Composable (Modifier) -> Unit, more: @Composable ColumnScope.() -> Unit) {
+    if (lowScreen()) {
+        Row(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f).fillMaxHeight().padding(start = 24.dp, end = 8.dp, top = 4.dp, bottom = 36.dp), Alignment.Center) { frame(Modifier.fillMaxSize()) }
+            Box(Modifier.weight(1f)) { Scrolling(more) }
+        }
+    } else {
+        Scrolling {
+            frame(Modifier.padding(bottom = 10.dp).fillMaxWidth().height(250.dp))
+            more()
+        }
     }
 }
 
@@ -153,7 +180,9 @@ fun Plate(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
 @Composable
 fun IconAndText(@DrawableRes icon: Int, text: String, modifier: Modifier = Modifier, tint: Color = MaterialTheme.colorScheme.onSurface) =
     Row(modifier, Arrangement.spacedBy(10.dp)) {
-        Icon(painterResource(icon), null, Modifier.size(24.dp), tint = tint)
+        // Level with the first line, however large the text is.
+        val line = with(LocalDensity.current) { MaterialTheme.typography.bodyLarge.lineHeight.toDp() }
+        Icon(painterResource(icon), null, Modifier.padding(top = ((line - 24.dp) / 2).coerceAtLeast(0.dp)).size(24.dp), tint = tint)
         Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
     }
 

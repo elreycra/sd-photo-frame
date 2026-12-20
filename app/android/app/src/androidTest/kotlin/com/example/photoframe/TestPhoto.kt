@@ -15,6 +15,7 @@ import com.example.photoframe.kit.PixelSize
 import com.example.photoframe.kit.Point
 import java.io.File
 import kotlin.math.abs
+import kotlin.random.Random
 
 val phone get() = InstrumentationRegistry.getInstrumentation().targetContext
 fun asset(name: String): ByteArray =
@@ -38,6 +39,15 @@ object TestPhoto {
         for (d in dots) {
             paint.color = Color.rgb(d.colour[0], d.colour[1], d.colour[2])
             c.drawCircle((d.x * size.width).toFloat(), (d.y * size.height).toFloat(), r, paint)
+        }
+        // A row of grey blocks that is never the same twice. The frame keeps the same photo only once,
+        // so without it a second run on the same card would look like nothing was sent.
+        val block = r / 4
+        repeat(32) {
+            val grey = if (Random.nextBoolean()) 150 else 215
+            paint.color = Color.rgb(grey, grey, grey)
+            val x = size.width / 2f + (it - 16) * block
+            c.drawRect(x, size.height * 0.43f, x + block, size.height * 0.43f + block, paint)
         }
         return out
     }

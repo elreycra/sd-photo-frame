@@ -1,36 +1,30 @@
 package com.example.photoframe.screens
 
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.example.photoframe.AppModel
 import com.example.photoframe.Place
 import com.example.photoframe.R
 import com.example.photoframe.home.LinkState
 import com.example.photoframe.kit.Box
 import com.example.photoframe.kit.CropShape
-import com.example.photoframe.kit.FrameLook
 import com.example.photoframe.kit.PixelSize
 import com.example.photoframe.kit.QueuedPhoto
 import com.example.photoframe.kit.Recipe
 import com.example.photoframe.kit.Sending
 import com.example.photoframe.kit.Stage
+import com.example.photoframe.ui.FrameAndMore
 import com.example.photoframe.ui.FrameView
 import com.example.photoframe.ui.IconAndText
 import com.example.photoframe.ui.Kind
 import com.example.photoframe.ui.LargeButton
 import com.example.photoframe.ui.Notice
 import com.example.photoframe.ui.ScreenFrame
-import com.example.photoframe.ui.Scrolling
 import com.example.photoframe.ui.SmallPhoto
 import java.io.IOException
 
@@ -49,11 +43,7 @@ fun StartScreen(app: AppModel, link: LinkState, photos: List<QueuedPhoto>, sendi
         }
     }
     ScreenFrame(link.joined?.name.orEmpty(), onBack = null) {
-        Scrolling {
-            FrameView(
-                newest, Recipe(shape = CropShape.Whole, way = link.hangs, box = Box.whole), link.screen,
-                Modifier.padding(bottom = 10.dp).height(250.dp).aspectRatio(FrameLook.shape(link.hangs).toFloat()),
-            )
+        FrameAndMore({ FrameView(newest, Recipe(shape = CropShape.Whole, way = link.hangs, box = Box.whole), link.screen, it) }) {
             if (link.refused || sending.needsJoin) JoinAgainNotice(app) else Reach(link.atHome)
 
             LargeButton(stringResource(R.string.choose_photos), pick, icon = R.drawable.ic_photos, kind = Kind.Main)

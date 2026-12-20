@@ -37,7 +37,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,59 +65,24 @@ import com.example.photoframe.ui.Plate
 import com.example.photoframe.ui.RoundSlider
 import com.example.photoframe.ui.ScreenFrame
 import com.example.photoframe.ui.Scrolling
-import java.io.IOException
 import java.util.Locale
-import java.util.TimeZone
 import kotlin.math.roundToInt
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsScreen(app: AppModel, link: LinkState) {
-    /** What the frame has, and what is on the screen. */
-    var saved by remember { mutableStateOf<FrameSettings?>(null) }
-    var now by remember { mutableStateOf<FrameSettings?>(null) }
-    var failed by remember { mutableStateOf(false) }
+    val settings = app.settings
     var leaving by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-
-    LaunchedEffect(link.atHome) {
-        val api = app.link.api
-        if (now != null || api == null || !link.atHome) return@LaunchedEffect
-        try {
-            api.settings().let { saved = it; now = it }
-        } catch (_: IOException) { // it tries again when the frame is back
-        }
-    }
-    LaunchedEffect(now) {
-        val wanted = now ?: return@LaunchedEffect
-        val old = saved ?: return@LaunchedEffect
-        val api = app.link.api ?: return@LaunchedEffect
-        val name = wanted.name?.trim()
-        if (wanted == old || name.isNullOrEmpty()) return@LaunchedEffect // an empty name: still typing
-        delay(500) // so a moving slider is one change
-        var new = wanted.copy(name = name)
-        if (new.schedule != old.schedule) new = new.copy(timeZone = TimeZone.getDefault().id)
-        try {
-            val answer = api.change(new.changesFrom(old))
-            saved = answer
-            failed = false
-            app.link.check()
-        } catch (_: IOException) {
-            failed = true
-            now = old
-        }
-    }
+    LaunchedEffect(link.atHome) { if (link.atHome) settings.load() }
 
     ScreenFrame(stringResource(R.string.settings), app::back) {
         Scrolling {
             if (!link.atHome) {
                 Notice(stringResource(R.string.settings_away), icon = R.drawable.ic_away)
-            } else if (failed) {
+            } else if (settings.failed) {
                 Notice(stringResource(R.string.not_saved), icon = R.drawable.ic_warning)
             }
-            val s = now
-            if (s != null) Fields(s, link.atHome) { now = it } else if (link.atHome) CircularProgressIndicator()
+            val s = settings.now
+            if (s != null) Fields(s, link.atHome, settings::change) else if (link.atHome) CircularProgressIndicator()
             LargeButton(stringResource(R.string.leave_frame), { leaving = true }, Modifier.padding(top = 12.dp), kind = Kind.Delete)
             Body(stringResource(R.string.leave_frame_about), soft = true)
         }
@@ -129,13 +93,7 @@ fun SettingsScreen(app: AppModel, link: LinkState) {
             title = { Text(stringResource(R.string.leave_frame_title)) }, text = { Text(stringResource(R.string.leave_frame_text)) },
             dismissButton = { TextButton({ leaving = false }) { Text(stringResource(R.string.cancel)) } },
             confirmButton = {
-                TextButton({
-                    scope.launch {
-                        app.link.leave()
-                        app.library.forget()
-                        app.only()
-                    }
-                }) { Text(stringResource(R.string.disconnect), color = MaterialTheme.colorScheme.error) }
+                TextButton(app::leave) { Text(stringResource(R.string.disconnect), color = MaterialTheme.colorScheme.error) }
             },
         )
     }

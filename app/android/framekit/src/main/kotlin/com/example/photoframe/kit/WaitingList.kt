@@ -4,7 +4,6 @@ import java.io.File
 import java.io.IOException
 import java.util.UUID
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -205,8 +204,7 @@ class WaitingList(
                     change { if (it.stage == Stage.Waiting && (it.id == photo.id || e.problem.stopsEverything)) it.copy(stage = Stage.Failed, problem = e.problem) else it }
                     Outcome.Next
                 }
-                is SendError.Later, is IOException, is CancellationException -> Outcome.Later
-                else -> throw e
+                else -> Outcome.Later // no answer, or something nobody thought of. Trying again is safe
             }
         } finally {
             underway = null
