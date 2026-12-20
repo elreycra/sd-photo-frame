@@ -23,8 +23,11 @@ lp_aonclkrst_dev_t LP_AON_CLKRST;
 int show_log;
 uint8_t *card_in_slot;
 long pull_at, card_writes, speak_at, speak_every, moments;
-long wifi_spoken, wifi_fetched, wifi_sent, wifi_errors, wrong_clock;
-bool wifi_sends;
+long wifi_spoken, wifi_fetched, wifi_sent, wifi_errors, wrong_clock, card_too_fast;
+long power_ups, wrong_voltage;
+int card_khz;
+bool wifi_sends, card_stuck;
+uint64_t pull_ups;
 
 static sd_host_sdmmc_ctlr_t *ctlr;
 static intr_handler_t handler;
@@ -32,6 +35,8 @@ static uint32_t raw, mask, dma;
 static int no_interrupts;  /* how deep in a part that may not be interrupted */
 static bool in_handler, app_command;
 static bool wifi_on, wifi_asleep, wifi_busy, wifi_has_data;
+static bool supply_on, high_speed;
+static uint32_t supply_off_ms;
 
 static void moment(void);
 
@@ -96,7 +101,11 @@ int xSemaphoreGive(SemaphoreHandle_t s)
     moment();
     return ok;
 }
-void vTaskDelay(TickType_t ticks) { (void)ticks; moment(); }
+void vTaskDelay(TickType_t ticks)
+{
+    if (!supply_on) supply_off_ms += ticks;
+    moment();
+}
 int64_t esp_timer_get_time(void) { static int64_t now; return now += 10; }
 
 /* ---- interrupts ---- */
@@ -163,19 +172,22 @@ static bool transfer(bool to_card, uint8_t *there, size_t size, int pulled_after
     return true;
 }
 
-/* A card of the SD 2.0 kind. False if it does not answer. */
+/* A card of the SD 2.0 kind, up to 50 MHz after it is told to. False if it does
+ * not answer. */
 static bool card_answers(int opcode, bool app, uint32_t arg, uint32_t resp[4])
 {
-    if (!card_in_slot) return false;
+    if (!card_in_slot || card_stuck) return false;
+    if (PF_SD_LDO_POWERS_CARD && !supply_on) return false;
     memset(resp, 0, 4 * sizeof *resp);
     resp[0] = MMC_R1_READY_FOR_DATA | 4u << 9 | (opcode == MMC_APP_CMD ? MMC_R1_APP_CMD : 0);
     switch (opcode) {
+    case MMC_GO_IDLE_STATE: high_speed = false; break;
     case SD_IO_SEND_OP_COND: case SD_IO_RW_DIRECT: return false;  /* only for chips like the one with Wi-Fi */
     case SD_SEND_IF_COND: resp[0] = arg & 0xfff; break;
     case SD_APP_OP_COND: resp[0] = 1u << 31 | 1u << 30 | 0xff8000; return app;
     case SD_SEND_RELATIVE_ADDR: resp[0] = 0x1234u << 16; break;
     case MMC_SEND_CSD:
-        resp[3] = 1u << 30 | 0x32;
+        resp[3] = 1u << 30 | (high_speed ? 0x5a : 0x32);
         resp[2] = 0x5b5u << 20;
         resp[1] = (CARD_SECTORS / 1024 - 1) << 16;
         resp[0] = 0;
@@ -189,7 +201,15 @@ static uint8_t *data_of_card(int opcode, bool app, uint32_t arg, size_t size)
 {
     static uint8_t small[64];
     memset(small, 0, sizeof small);
-    if (app && opcode == SD_APP_SEND_SCR) small[1] = 5;  /* 1 and 4 wires */
+    if (app && opcode == SD_APP_SEND_SCR) {
+        small[0] = 2;  /* knows the command below */
+        small[1] = 5;  /* 1 and 4 wires */
+    }
+    if (!app && opcode == MMC_SWITCH) {
+        small[13] = 3;  /* can do normal and high speed */
+        small[16] = (arg & 0xf) == 1;
+        if (arg >> 31 && small[16]) high_speed = true;
+    }
     if (app || size < SECTOR) return small;
     if ((size_t)arg * SECTOR + size > (size_t)CARD_SECTORS * SECTOR) abort();
     return card_in_slot + (size_t)arg * SECTOR;
@@ -219,6 +239,8 @@ void pretend_command(sdmmc_hw_cmd_t cmd)
             wifi_has_data = false;
         }
     } else {
+        sd_host_slot_get_real_freq(ctlr->slot[slot], &card_khz);
+        if (card_khz > PF_SD_MAX_FREQ_KHZ || (card_khz > 25000 && !high_speed)) card_too_fast++;
         const bool app = app_command;
         app_command = opcode == MMC_APP_CMD;
         answers = card_answers(opcode, app, arg, resp);
@@ -307,8 +329,12 @@ bool wifi_start(void)
     slot.width = 4;
     slot.clk = PF_C6_CLK, slot.cmd = PF_C6_CMD, slot.d0 = PF_C6_D0;
     slot.d1 = PF_C6_D1, slot.d2 = PF_C6_D2, slot.d3 = PF_C6_D3;
+    /* ESP-Hosted talks to the chip first (sdmmc_card_init) and only then lets it
+     * interrupt. One command stands for all of that. */
+    sdmmc_command_t hello = { .opcode = SD_IO_RW_DIRECT, .flags = SCF_CMD_AC | SCF_RSP_R5, .timeout_ms = 1000 };
     if (sdmmc_host_init() || sdmmc_host_init_slot(PF_C6_SLOT, &slot)
         || sdmmc_host_set_bus_width(PF_C6_SLOT, 4) || sdmmc_host_set_card_clk(PF_C6_SLOT, 40000)
+        || sdmmc_host_do_transaction(PF_C6_SLOT, &hello) || hello.error
         || sdmmc_host_io_int_enable(PF_C6_SLOT))
         return false;
     wifi_busy = true;
@@ -337,14 +363,31 @@ void pretend_reset(void)
     raw = mask = dma = 0;
     memset(&SDMMC, 0, sizeof SDMMC);
     wifi_asleep = wifi_has_data = wifi_sends = app_command = false;
+    card_stuck = false;
     moments = card_writes = wifi_spoken = wifi_fetched = wifi_sent = wifi_errors = wrong_clock = 0;
 }
 
+/* ---- the chip's supply for the card ---- */
+
 esp_err_t sd_pwr_ctrl_new_on_chip_ldo(const sd_pwr_ctrl_ldo_config_t *how, sd_pwr_ctrl_handle_t *out)
 {
-    static int power;
-    (void)how;
-    *out = (sd_pwr_ctrl_handle_t)&power;
+    if (supply_on || how->ldo_chan_id != PF_SD_LDO_CHANNEL) return ESP_ERR_INVALID_ARG;
+    supply_on = true;
+    power_ups++;
+    if (PF_SD_LDO_POWERS_CARD && supply_off_ms >= 100) card_stuck = false;
+    *out = (sd_pwr_ctrl_handle_t)&supply_on;
     return ESP_OK;
 }
-esp_err_t sd_pwr_ctrl_set_io_voltage(sd_pwr_ctrl_handle_t h, int mv) { (void)h, (void)mv; return ESP_OK; }
+esp_err_t sd_pwr_ctrl_del_on_chip_ldo(sd_pwr_ctrl_handle_t h)
+{
+    if (!supply_on || h != (sd_pwr_ctrl_handle_t)&supply_on) abort();
+    supply_on = false;
+    supply_off_ms = 0;
+    return ESP_OK;
+}
+esp_err_t sd_pwr_ctrl_set_io_voltage(sd_pwr_ctrl_handle_t h, int mv)
+{
+    if (!supply_on || h != (sd_pwr_ctrl_handle_t)&supply_on) abort();
+    if (mv != 3300) wrong_voltage++;
+    return ESP_OK;
+}

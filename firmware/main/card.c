@@ -4,6 +4,8 @@
 #include "board.h"
 #include "driver/sdmmc_host.h"
 #include "esp_vfs_fat.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "sd_protocol_defs.h"
 #include "sd_pwr_ctrl_by_on_chip_ldo.h"
 
@@ -31,14 +33,41 @@ static esp_err_t let_go_of_slot(int slot)
     return sdmmc_host_deinit_slot(slot);
 }
 
+static sd_pwr_ctrl_handle_t power;
+
+static esp_err_t power_on(void)
+{
+    if (power) return ESP_OK;
+    const sd_pwr_ctrl_ldo_config_t ldo = { .ldo_chan_id = PF_SD_LDO_CHANNEL };
+    return sd_pwr_ctrl_new_on_chip_ldo(&ldo, &power);
+}
+
+/* A card that got stuck only listens again after its power was off, and a
+ * restart of the frame does not do that. Where the chip feeds the card itself,
+ * every mount therefore begins with the power off. The first call has to switch
+ * it on before it can switch it off.
+ *
+ * The time was not measured yet. It has to be long enough for the capacitors at
+ * the card, 21 uF on the Guition unit, to run empty. */
+#define POWER_OFF_MS 200
+
+static esp_err_t fresh_power(void)
+{
+    esp_err_t err = power_on();
+#if PF_SD_LDO_POWERS_CARD
+    if (err == ESP_OK) err = sd_pwr_ctrl_del_on_chip_ldo(power);
+    if (err != ESP_OK) return err;
+    power = NULL;
+    vTaskDelay(pdMS_TO_TICKS(POWER_OFF_MS));
+    err = power_on();
+#endif
+    return err;
+}
+
 esp_err_t pf_card_mount(sdmmc_card_t **card)
 {
-    static sd_pwr_ctrl_handle_t power;
-    if (!power) {
-        sd_pwr_ctrl_ldo_config_t ldo = { .ldo_chan_id = PF_SD_LDO_CHANNEL };
-        esp_err_t err = sd_pwr_ctrl_new_on_chip_ldo(&ldo, &power);
-        if (err != ESP_OK) return err;
-    }
+    esp_err_t err = fresh_power();
+    if (err != ESP_OK) return err;
 
     sdmmc_host_t host = SDMMC_HOST_DEFAULT();
     host.slot = PF_SD_SLOT;
@@ -54,6 +83,7 @@ esp_err_t pf_card_mount(sdmmc_card_t **card)
     slot.d1 = PF_SD_D1;
     slot.d2 = PF_SD_D2;
     slot.d3 = PF_SD_D3;
+    if (PF_SD_INTERNAL_PULLUPS) slot.flags |= SDMMC_SLOT_FLAG_INTERNAL_PULLUP;
 
     const esp_vfs_fat_sdmmc_mount_config_t mount = {
         .format_if_mount_failed = false,  /* must stay false: it would erase the owner's photos */

@@ -2,7 +2,7 @@
 
 **Goal:** the code that runs on the frame, written with ESP-IDF in C.
 
-**State on 2026-12-20:** step 1 is done and tested on a computer only. The program for the frame builds, but **nothing has run on a real board**. [What to try first when the board arrives](docs/first-board.md).
+**State on 2026-12-20:** step 1 is done and tested on a computer only. The program for the frame builds, but **nothing has run on a real board**. [What to try first when the unit arrives](docs/first-board.md).
 
 ## Run the tests
 
@@ -20,7 +20,7 @@ Takes about half a minute. It needs a Mac with a C compiler, libjpeg-turbo and O
 | Decoder | Size, place, colours and direction for all 8 EXIF values, 4 panel directions and both ways to hang the frame. The place is checked with the app's own examples |
 | Turning the frame | Landscape and portrait are swapped at every possible moment of a slideshow, also in the middle of decoding. Touch turns with the picture |
 | Settings | The power goes at every write while a setting is saved, with the storage code of ESP-IDF |
-| Card and Wi-Fi together | Wi-Fi survives an empty slot, a card that does not mount, a card pulled out at any moment, and reading at the same time. With ESP-IDF's own card driver, on a pretend controller |
+| Card and Wi-Fi together | Wi-Fi survives an empty slot, a card that does not mount or hangs, a card pulled out at any moment, and reading at the same time. With ESP-IDF's own card driver, on a pretend controller, for the Guition unit and the backup board |
 | Damaged input | 78,000 broken photos and texts, with memory checks on |
 | Large photos | Memory for photos up to 48 megapixels, and a library of 20,000 photos |
 
@@ -28,16 +28,16 @@ Takes about half a minute. It needs a Mac with a C compiler, libjpeg-turbo and O
 
 | Folder | What |
 |---|---|
-| `boards/` | One file per board with its pins and screen settings. The prototype is the default, `idf.py menuconfig` has the choice |
+| `boards/` | One file per board with its pins and screen settings. The Guition JC8012P4A1 is the default, `idf.py menuconfig` has the choice |
 | `main/` | Start-up program. For now it reports on card, time and memory, and runs the slideshow without a screen |
 | `components/photo_core/` | Library, encryption, decoder, slideshow and settings. Plain C, the same on frame and computer |
 | `components/photo_core/port_esp/`, `port_host/` | The few parts that differ: files, cryptography and storage on the chip |
 | `test/` | The tests |
-| `docs/` | [Large photos](docs/large-photos.md), [library and `library.json`](docs/library.md), [slideshow and turning](docs/slideshow.md), [Wi-Fi and the card](docs/wifi-and-card.md), [first board](docs/first-board.md) |
+| `docs/` | [Large photos](docs/large-photos.md), [library and `library.json`](docs/library.md), [slideshow and turning](docs/slideshow.md), [Wi-Fi and the card](docs/wifi-and-card.md), [first board](docs/first-board.md), the Guition unit's [three versions](docs/guition-versions.md) and [touch](docs/guition-touch.md), [backup parts](docs/backup-board.md) |
 
 ## Build for the frame
 
-Built on 2026-12-20 with **ESP-IDF v6.0.3**, without warnings, for both chip groups and both board files. Not run on a board. Do not use an older 6.0 release: 6.0.3 fixes holes in the FAT code that a damaged or hostile card could use.
+Built on 2026-12-20 with **ESP-IDF v6.0.3**, without warnings, for the three versions of the Guition unit and for both Waveshare boards. Not run on a board. Do not use an older 6.0 release: 6.0.3 fixes holes in the FAT code that a damaged or hostile card could use.
 
 ESP-IDF cannot build this in a folder with a space in its path. If the repo is in one, copy `firmware/` somewhere else first.
 
@@ -47,24 +47,31 @@ Load ESP-IDF once in every new terminal:
 . ~/esp/esp-idf-v6.0.3/export.sh
 ```
 
-For a chip of revision 3.0 or newer:
+The Guition unit comes in three versions, and each needs its own program. [Find out which one you have](docs/guition-versions.md) first.
+
+For V3, with a chip of revision 3.0 or newer:
 
 ```
 idf.py set-target esp32p4
 idf.py build flash monitor
 ```
 
-For an older chip, such as 1.3:
+For V2, with an older chip such as 1.3:
 
 ```
 idf.py -B build-rev1 -DSDKCONFIG=build-rev1/sdkconfig -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.rev1" set-target esp32p4
 idf.py -B build-rev1 -DSDKCONFIG=build-rev1/sdkconfig -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.rev1" build flash monitor
 ```
 
+For the first version, do the same with `build-first` instead of `build-rev1`, and with `sdkconfig.first` added: `"sdkconfig.defaults;sdkconfig.rev1;sdkconfig.first"`.
+
+A second version of the program needs its own `-B` folder and `-DSDKCONFIG`, as above. Otherwise it keeps the settings of the first.
+
 | | Size | Room |
 |---|---|---|
 | Bootloader | 24 KB | 56 KB |
 | Program so far | 0.5 MB | 6 MB, two slots |
+| All of it | 12.1 MB | 16 MB on the Guition unit |
 
 ### Install ESP-IDF
 
@@ -95,7 +102,9 @@ To remove it, delete `~/esp/esp-idf-v6.0.3`, `~/.espressif` and `~/Library/Cache
 - Keep the next photo ready before it is needed.
 - The Wi-Fi password and mailbox key live on the chip, never on the card.
 - Treat every file on the card and everything from the network as possibly broken or hostile.
-- Pins and screen settings live in one file per board. Our own board does not have one yet, its pins are in [hardware/pinmap.md](../hardware/pinmap.md). It has 16 MB of flash, so the 32 MB in `sdkconfig.defaults` has to move there too.
+- Pins and screen settings live in one file per board. Our own board does not have one yet, its pins are in [hardware/pinmap.md](../hardware/pinmap.md).
+- An update must be made for exactly this board and version. A wrong one can start and still show a bad picture, see [the versions](docs/guition-versions.md#can-the-frame-find-out-by-itself).
+- Touch must never be the only way to do something, see [why](docs/guition-touch.md#may-we-ship-that-data).
 - Landscape or portrait can change at any moment. Follow the [rules for turning](docs/slideshow.md#rules) for everything that is drawn, touched or kept.
 - `pf_place()` and the app's preview follow the same rule. Change both or neither.
 - The card is never formatted unless the owner asked. `format_if_mount_failed` stays false.
