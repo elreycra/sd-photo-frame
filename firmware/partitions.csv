@@ -1,5 +1,5 @@
 # Two app slots, so a failed update can go back to the old version (spec SU2).
-# The board has 32 MB of flash. The unused space at the end is left for later.
+# Fits in 16 MB of flash, with the last 3.9 MB left for later.
 # Name,   Type, SubType, Offset,   Size
 nvs,      data, nvs,     0x11000,  0x6000
 otadata,  data, ota,     0x17000,  0x2000

@@ -77,8 +77,9 @@ fat-all: $(BUILD)/fat_tests
 	$(BUILD)/fat_tests all
 nvs: $(BUILD)/nvs_tests
 	$(BUILD)/nvs_tests
-sdmmc: $(BUILD)/sdmmc_tests
+sdmmc: $(BUILD)/sdmmc_tests $(BUILD)/sdmmc_tests_backup
 	$(BUILD)/sdmmc_tests
+	$(BUILD)/sdmmc_tests_backup
 else
 SKIPPED := , except the skipped ones
 fat fat-all nvs sdmmc:
@@ -114,8 +115,10 @@ $(BUILD)/sdmmc/%.o: %.c $(SD_HEADERS) $(BUILD)/config.mk Makefile
 	@mkdir -p $(BUILD)/sdmmc
 	$(CC) $(ARCH_FLAGS) -std=gnu17 -g -O1 -w -fsanitize=address -fno-omit-frame-pointer -ffunction-sections $(SD_INC) -c $< -o $@
 
-$(BUILD)/sdmmc_tests: $(SD_SRC) $(SD_OBJ) $(SD_HEADERS) check.h $(BUILD)/config.mk Makefile
-	$(CC) $(ARCH_FLAGS) -std=gnu17 -g -O1 -Wall -Wextra -Werror $(SANITIZE) $(SD_INC) -I../boards -I../main -I. $(SD_SRC) $(SD_OBJ) $(DROP_UNUSED) $(QUIET_LD) -o $@
+# Once for the all-in-one unit and once for the backup board.
+$(BUILD)/sdmmc_tests_backup: BOARD := -DBACKUP_BOARD
+$(BUILD)/sdmmc_tests $(BUILD)/sdmmc_tests_backup: $(SD_SRC) $(SD_OBJ) $(SD_HEADERS) check.h $(BUILD)/config.mk Makefile
+	$(CC) $(ARCH_FLAGS) -std=gnu17 -g -O1 -Wall -Wextra -Werror $(SANITIZE) $(BOARD) $(SD_INC) -I../boards -I../main -I. $(SD_SRC) $(SD_OBJ) $(DROP_UNUSED) $(QUIET_LD) -o $@
 
 $(BUILD)/large_photos: large_photos.c samples.c $(CORE_SRC) $(HEADERS) $(BUILD)/config.mk Makefile
 	$(CC) $(ARCH_FLAGS) -g -O2 $(WARN) $(INC) large_photos.c samples.c $(CORE_SRC) $(LIB_LDLIBS) -lm $(QUIET_LD) -o $@

@@ -9,6 +9,7 @@
 #include "board.h"
 #include "card.h"
 #include "diskio_impl.h"
+#include "driver/gpio.h"
 #include "driver/sdmmc_host.h"
 #include "esp_vfs_fat.h"
 #include "ff.h"
@@ -89,7 +90,7 @@ static bool read_photo(void)
     return ok;
 }
 
-/* ---- the four situations, and Wi-Fi after each ---- */
+/* ---- the situations, and Wi-Fi after each ---- */
 
 typedef esp_err_t (*mount_fn)(sdmmc_card_t **);
 static sdmmc_card_t *card;
@@ -151,8 +152,31 @@ static void reading(mount_fn mount)
     CHECK(err == ESP_OK);
     if (err) return;
     for (int i = 0; i < 3; i++) CHECK(read_photo());
+    CHECK(card_khz == PF_SD_MAX_FREQ_KHZ);
     pf_card_unmount(card);
     CHECK(wifi_alive());
+}
+
+/* A restart of the frame does not help a card that hangs, only taking its power
+ * away does. The program can do that where the chip feeds the card itself. */
+static void card_hangs(mount_fn mount)
+{
+    card_in_slot = good;
+    esp_err_t err = mount(&card);
+    CHECK(err == ESP_OK);
+    if (err) return;
+    const uint64_t lines = 1ull << PF_SD_CMD | 1ull << PF_SD_D0 | 1ull << PF_SD_D1 | 1ull << PF_SD_D2 | 1ull << PF_SD_D3;
+    CHECK((pull_ups & lines) == (PF_SD_INTERNAL_PULLUPS ? lines : 0));
+    card_stuck = true;
+    CHECK(!read_photo());
+    pf_card_unmount(card);
+    CHECK(wifi_alive());
+    if (!PF_SD_LDO_POWERS_CARD) {
+        CHECK(mount(&card) != ESP_OK);
+        CHECK(wifi_alive());
+        card_stuck = false;  /* somebody pulled the plug */
+    }
+    good_card_works(mount);
 }
 
 typedef void (*situation)(mount_fn);
@@ -167,7 +191,7 @@ static long run(situation what, mount_fn mount, long speak, long every, long pul
     pull_at = pull;
     what(mount);
     CHECK(wifi_errors == 0);
-    CHECK(wrong_clock == 0);
+    CHECK(wrong_clock == 0 && card_too_fast == 0 && wrong_voltage == 0);
     return moments;
 }
 
@@ -205,9 +229,11 @@ int main(void)
     const struct { const char *name; situation what; } all[] = {
         { "no card", no_card },
         { "a card that does not mount", card_without_fat },
+        { "a card that hangs", card_hangs },
         { "reading while Wi-Fi receives", reading },
     };
-    for (int i = 0; i < 3; i++) {
+    printf("%s\n", PF_BOARD_NAME);
+    for (int i = 0; i < 4; i++) {
         const long end = run(all[i].what, pf_card_mount, 0, 0, 0);
         for (long at = 1; at <= end; at++) run(all[i].what, pf_card_mount, at, 0, 0);
         for (long every = 1; every <= 40; every++) run(all[i].what, pf_card_mount, every, every, 0);
@@ -218,7 +244,9 @@ int main(void)
     card_in_slot = NULL;
     CHECK(pf_card_mount(&card) != ESP_OK);
     card_in_slot = good;
+    const long ups = power_ups;
     CHECK(pf_card_mount(&card) == ESP_OK && read_photo());
+    CHECK(power_ups == ups + PF_SD_LDO_POWERS_CARD);
     pf_card_unmount(card);
     CHECK(wifi_start());
     good_card_works(pf_card_mount);

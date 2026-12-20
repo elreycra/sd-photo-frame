@@ -20,6 +20,11 @@ extern uint8_t *card_in_slot;
 /* Pull the card out at this moment, 0 for never. */
 extern long pull_at;
 extern long card_writes;
+extern int card_khz;  /* the clock at its last command */
+/* The card hangs and does not answer, until it was without power for a while. */
+extern bool card_stuck;
+/* The chip's supply for the card: how often it went on, and set too low. */
+extern long power_ups, wrong_voltage;
 
 /* The Wi-Fi chip speaks up at this moment, and then every so many moments.
  * 0 for never. */
@@ -27,7 +32,7 @@ extern long speak_at, speak_every;
 extern bool wifi_sends;  /* the frame sends whenever it can */
 
 extern long moments;     /* since pretend_reset */
-extern long wifi_spoken, wifi_fetched, wifi_sent, wifi_errors, wrong_clock;
+extern long wifi_spoken, wifi_fetched, wifi_sent, wifi_errors, wrong_clock, card_too_fast;
 
 void pretend_reset(void);
 bool wifi_start(void);

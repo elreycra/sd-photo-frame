@@ -23,6 +23,7 @@ int gpio_get_level(int pin);
 #define gpio_set_level(pin, level) ((void)(pin), ESP_OK)
 #define gpio_set_pull_mode(pin, mode) ((void)(pin), ESP_OK)
 #define gpio_pulldown_dis(pin) ((void)(pin), ESP_OK)
-#define gpio_pullup_en(pin) ((void)(pin), ESP_OK)
-#define gpio_reset_pin(pin) ((void)(pin), ESP_OK)
+extern uint64_t pull_ups;  /* a bit for each pin */
+#define gpio_pullup_en(pin) (pull_ups |= 1ull << (pin), ESP_OK)
+#define gpio_reset_pin(pin) (pull_ups &= ~(1ull << (pin)), ESP_OK)
 #define gpio_set_drive_capability(pin, cap) ((void)(pin), ESP_OK)
