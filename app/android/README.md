@@ -159,5 +159,6 @@ Tested on a computer and in one emulator with Android 17 (API 37) only, with the
 - leaving home with photos on the list, and coming back
 - how long a phone lets the app send after it was left. Some makers stop apps early
 - a 48 megapixel photo on a phone with little memory, and photos that are only in Google Photos online
+- whether the phone offers to save the password of your mailbox. The emulator did not, after *Show* and after *Connect*, but no Google account is signed in there. Saving it does no harm: it stays in your own password app
 - the screen reader TalkBack
 - building on Windows and on Linux
