@@ -4,7 +4,13 @@
 
 **State on 2026-12-20, version 0.9.0:** everything in version 1 is written and builds for the Waveshare [ESP32-P4-WIFI6 with the 10.1-DSI-TOUCH-A screen](../docs/decisions/0008-waveshare-parts-and-version-1.md). It is tested on a computer only. **Nothing has run on a real board.** If you have one, follow [the first board](docs/first-board.md). It becomes 1.0.0 when someone has done that.
 
-The board has **a microphone** soldered on. This program never starts it.
+## The microphone
+
+The board comes with **one microphone** soldered on, printed MIC. It has no camera, only an empty socket for one. **This program never starts the microphone**, and you can check that:
+
+- It is only reachable through the sound chip ES8311 on the board, and that chip gives sound to the main chip only over I2S. Not one I2S function is in the finished program. After a build this prints nothing: `riscv32-esp-elf-nm build/photoframe.elf | grep -i i2s`
+- `main/CMakeLists.txt` lists every driver we use. `esp_driver_i2s` is not one of them.
+- `main/screen.c` is the only file that talks to chips over I2C. It knows three addresses, all on the screen: `0x45` for power and light, `0x5D` and `0x14` for touch. The ES8311 is never spoken to.
 
 ## What it does
 
@@ -38,6 +44,7 @@ They need a Mac with a C compiler, libjpeg-turbo and OpenSSL 3, and install noth
 | Settings | The power goes at every write while a setting is saved, with the storage code of ESP-IDF |
 | Card and Wi-Fi together | Wi-Fi survives an empty slot, a card that does not mount or hangs, erasing, a card pulled out at any moment, and reading at the same time. With ESP-IDF's own card driver, on a pretend controller |
 | Damaged input | 78,000 broken photos and texts, and thousands of broken requests, settings, mailbox answers and update files, with memory checks on |
+| Breaking in | Every call without a token and with wrong ones, lengths around every limit, ids that are really paths, guessing the digits, connections that are slow on purpose, joining during a reset |
 | Tables | Every time zone until 2036 and 354 codes to scan, compared with Python |
 | Large photos | Memory for photos up to 48 megapixels, and a library of 20,000 photos |
 
@@ -134,7 +141,8 @@ To remove it, delete `~/esp/esp-idf-v6.0.3`, `~/.espressif` and `~/Library/Cache
 Each can be changed, and here is why it is like this:
 
 - **Our own small web server** instead of ESP-IDF's, so that exactly the same code runs in the tests.
-- **The code for a phone only works while it is on the screen**, or up to two minutes after. Otherwise anybody on the Wi-Fi could try all the numbers at night.
+- **The digits for a phone only work while they are on the screen**, or up to two minutes after. Otherwise anybody on the Wi-Fi could try all the numbers at night. They change after 5 wrong tries, and after 30 in a row joining stops until someone touches "Add a phone".
+- **Whoever has not joined has ten seconds for everything.** Otherwise a few very slow connections could block the frame for the family.
 - **A new Wi-Fi password is kept only after it worked.** A typing mistake cannot lock the frame out of the Wi-Fi it had.
 - **Updates on the card are not signed.** Whoever can put a card in can also plug in a cable. The frame checks that the file is whole and made for its chip, and asks.
 - **An item in the mailbox that cannot be opened is removed**, after a second try. Nobody could ever open it.
@@ -142,6 +150,16 @@ Each can be changed, and here is why it is like this:
 - **No question is answered by waiting.** If nobody touches "Erase this card?" for 30 seconds, nothing happens.
 - **Photos are never made smaller or deleted to make room.** The frame says that the card is full.
 - **If the screen stands still for a minute the frame starts again.** After an update that also brings the old version back.
+
+## What somebody on the same Wi-Fi can and cannot do
+
+Without a phone that has joined, they can open the small page at `/` and try the digits while the frame shows them, with a chance of 1 in 33,000 each time someone opens that screen. They cannot see, add or delete photos, change settings or erase the card. Even a phone that has joined only gets photos from the card, never other files, and erasing always needs a touch on the frame.
+
+Three things this does not protect against:
+
+- **Listening.** At home the app and the frame talk over plain HTTP, as the [interfaces](../docs/interfaces.md) say. Somebody who is on your Wi-Fi and knows how to listen to others there could read a token, the invite, or the mailbox password while you set it up. So do it at home, not in a guest network. The way to the mailbox on the internet is encrypted.
+- **Flooding.** They can make the frame's web server slow. Photos stay safe and the slideshow goes on.
+- **Being near the frame.** Whoever can touch it can add a phone, and whoever can open it can read the Wi-Fi password from the chip with a cable.
 
 ## Things to get right
 
@@ -161,22 +179,28 @@ Ours is MIT, see [LICENSE](../LICENSE). In this folder:
 
 | What | Where | Licence |
 |---|---|---|
-| Start commands of the panel, from [waveshare/esp_lcd_jd9365](https://components.espressif.com/components/waveshare/esp_lcd_jd9365) 2.0.0, (c) Espressif Systems | `main/screen_table.c` | Apache-2.0, [text](third_party/esp_lcd_jd9365/LICENSE) |
-| [Atkinson Hyperlegible Next](https://github.com/google/fonts/tree/main/ofl/atkinsonhyperlegiblenext), as the font and as ready-made letters | `third_party/atkinson-hyperlegible-next/`, `components/frame/src/pf_font_data.c` | SIL OFL 1.1, [text](third_party/atkinson-hyperlegible-next/OFL.txt) |
+| Start-up table of the panel, 201 commands copied from [waveshare/esp_lcd_jd9365](https://components.espressif.com/components/waveshare/esp_lcd_jd9365) 2.0.0, (c) Espressif Systems | `main/screen_table.c` | Apache-2.0, [text](third_party/esp_lcd_jd9365/LICENSE) |
+| [Atkinson Hyperlegible Next](https://github.com/google/fonts/tree/main/ofl/atkinsonhyperlegiblenext) 2.001, by the Braille Institute and others, as the font and as ready-made letters | `third_party/atkinson-hyperlegible-next/`, `components/frame/src/pf_font_data.c` | SIL OFL 1.1, [text](third_party/atkinson-hyperlegible-next/OFL.txt) |
 | [Time zone database](https://www.iana.org/time-zones) 2026f, the rules only | `components/frame/src/pf_zones.c` | Public domain |
 
 Downloaded by the build, and part of the finished program:
 
 | What | Version | Licence |
 |---|---|---|
-| [ESP-IDF](https://github.com/espressif/esp-idf), with FreeRTOS (MIT), lwIP (BSD), Mbed TLS (Apache-2.0) and FatFs (BSD style) | 6.0.3 | Apache-2.0, parts as named |
+| [ESP-IDF](https://github.com/espressif/esp-idf), by Espressif | 6.0.3 | Apache-2.0 |
+| Inside ESP-IDF: FreeRTOS and the HTTP parser of Node.js | as in 6.0.3 | MIT |
+| Inside ESP-IDF: lwIP 2.2, Picolibc, the TLSF memory allocator, and the card driver that comes from OpenBSD | as in 6.0.3 | BSD |
+| Inside ESP-IDF: [FatFs](http://elm-chan.org/fsw/ff/), by ChaN | R0.15 | its own, like BSD |
+| Inside ESP-IDF: [Mbed TLS](https://github.com/Mbed-TLS/mbedtls) | 4.1.1 | Apache-2.0 |
+| Inside ESP-IDF: Mozilla's [list of root certificates](https://curl.se/docs/caextract.html), so that the frame knows the real mailbox | 2025-12-02 | MPL-2.0 |
+| Support code of the GCC compiler (libgcc, libstdc++) | from ESP-IDF's tools | GPL-3.0 with the [runtime exception](https://www.gnu.org/licenses/gcc-exception-3.1.html), which allows any use in a finished program |
 | [libjpeg-turbo](https://components.espressif.com/components/espressif/libjpeg-turbo). This software is based in part on the work of the Independent JPEG Group | 3.2.0 | IJG and BSD |
 | [esp_hosted](https://components.espressif.com/components/espressif/esp_hosted) | 3.1.0 | Apache-2.0 |
 | [esp_wifi_remote](https://components.espressif.com/components/espressif/esp_wifi_remote) | 1.6.5 | Apache-2.0 |
 | [mdns](https://components.espressif.com/components/espressif/mdns) | 1.16.1 | Apache-2.0 |
 | [eppp_link](https://components.espressif.com/components/espressif/eppp_link), [esp_serial_slave_link](https://components.espressif.com/components/espressif/esp_serial_slave_link), [wifi_remote_over_eppp](https://components.espressif.com/components/espressif/wifi_remote_over_eppp), needed by the two above | 1.1.6, 1.1.2, 0.3.3 | Apache-2.0 |
 
-The exact versions are in `dependencies.lock`. All of these allow commercial use.
+The exact versions are in `dependencies.lock`. All of these allow commercial use. ESP-IDF has its [own full list](https://docs.espressif.com/projects/esp-idf/en/v6.0.3/esp32p4/COPYRIGHT.html), also of parts that we do not use.
 
 ## Done when
 

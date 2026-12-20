@@ -21,7 +21,12 @@ Cables only, no soldering and no tools. Keep the plug out while you do this.
 | Ribbon, 22 pins, about 200 mm | Display socket | Socket marked DISPLAY, not CAMERA |
 | Red and black, "MX1.25 2PIN to MX1.25 4PIN", about 150 mm | Power plug | White 4-pin plug marked USB, with V, D-, D+, G |
 
-**Check the second cable before you switch on: red must end up at V and black at G.** The wrong way round could damage the screen. Waveshare uses the same cable and kind of plug [with its Lyra board](https://www.waveshare.com/wiki/10.1-DSI-TOUCH-A), but shows no picture with this one. The third cable in the box, with a wide 3-pin plug, is not needed.
+Two checks of the red and black cable. Waveshare uses it [with its Lyra board](https://www.waveshare.com/wiki/10.1-DSI-TOUCH-A) and the same kind of plug, but shows no picture with this one.
+
+1. **Before you switch on: red must end up at V and black at G.** The wrong way round could damage the screen.
+2. **Later, with the screen at full brightness: the plug stays cool**, and the screen gets at least 4.75 V if you can measure it. It takes 0.8 A or more, and this kind of plug is made for [1 A](https://www.farnell.com/datasheets/2632884.pdf). If it gets warm, pull out the plug and tell us.
+
+The third cable in the box, with a wide 3-pin plug, is not needed.
 
 ## Put the program on it
 
@@ -53,6 +58,8 @@ In this order. Stop at the first thing that fails and look at the last column.
 | 8 | A photo from the app shows up within a few seconds | |
 | 9 | "Turn the picture" in the menu turns everything, touch too | |
 
+If all of this works you have a photo frame. Please [tell us](../../CONTRIBUTING.md).
+
 ## The hard tests
 
 These decide whether the frame can be trusted. Take **three cards** of different makes and sizes.
@@ -70,5 +77,5 @@ These decide whether the frame can be trusted. Take **three cards** of different
 11. **An update from the card.** Then another one, and pull the plug in the first 30 seconds after the restart: the old version has to come back and say so.
 12. **The mailbox.** The chip encrypts with other code than the computer tests (`pf_crypto_psa.c`), so a pass there says nothing about it. Send a photo through a real mailbox.
 13. **The night.** Set the hours in the app and look whether the light goes off and on at the right time.
-14. **Power and heat.** At full brightness the screen's plug has to stay cool, and the screen needs at least 4.75 V. It takes 0.8 A or more, and this kind of plug is made for [1 A](https://www.farnell.com/datasheets/2632884.pdf). Then a day in the closed frame in a warm room.
+14. **Heat.** A day in the closed frame in a warm room, at full brightness.
 15. **A photo next to the app's preview**: the same crop and borders, to within 2 pixels (Q11 in the spec).
