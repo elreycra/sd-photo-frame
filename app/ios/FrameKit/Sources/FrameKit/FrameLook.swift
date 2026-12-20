@@ -1,13 +1,14 @@
 import CoreGraphics
 
-/// How the frame around the picture is drawn. **The look is going to change, and this file is
-/// the only one to change then.** It is a copy of app/shared/frame-look.json, and a test
-/// compares the two.
+/// How the frame around the picture is drawn: the Classic look, which the owner chose. **It can
+/// still change, and this file is the only one to change then.** It is a copy of
+/// app/shared/frame-look.json, and a test compares the two.
 public struct FrameLook: Equatable, Sendable {
     public static let current = FrameLook(
         layers: [
-            Layer("frame", 284, 233, light: 0x2E2824, dark: 0x15120F),
-            Layer("mat", 241.3, 190.3, light: 0xF8F5EE, dark: 0xF8F5EE),
+            Layer("rail", 282.58, 201.36, corner: 0.75, light: 0x7E4E30, dark: 0x7E4E30),
+            Layer("inner slope", 264.58, 183.36, light: 0x6B4128, dark: 0x6B4128),
+            Layer("liner", 242.58, 161.36, light: 0xF0EADC, dark: 0xF0EADC),
         ],
         window: Shape(214.58, 133.36),
         picture: CGSize(width: 216.58, height: 135.36))
