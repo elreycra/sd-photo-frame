@@ -1,133 +1,117 @@
-# Three looks, landscape and portrait
+# Three looks around the all-in-one unit
 
-**The owner chose Classic on 2026-12-20.** The other two stay here as ideas for later styles. The stand is not decided yet.
+**The owner chose Classic on 2026-12-20, before the unit changed.** These sketches show all three looks again, built around the Guition JC8012P4A1 from [decision 7](../../docs/decisions/0007-all-in-one-screen.md).
 
-**These are sketches. Nothing has been printed or built.** They show the outside, the main sizes and how the stand works. Ribs, catches and cable guides are not drawn yet.
+**These are sketches. Nothing has been printed or built, and nobody here has held the unit yet.** Catches, ribs and rounded edges are not drawn.
 
 ![Three looks, both ways up](all-three.jpg)
 
 | | Classic | Slim | Photo corners |
 |---|---|---|---|
-| Outside, mm | 283 x 201 | 252 x 171 | 283 x 201 |
-| Depth without the leg, mm | 24 | 23 | 22 |
-| Border around the picture, mm | 34 | 19 | 34 |
-| Main board | Below the screen | Behind the screen | Below the screen |
-| Printed parts, with the turning leg | 8 | 8 | 12 |
-| Screws, all M2.5 x 8 | 19 | 19 | 21 |
-| Plastic, about | 340 g | 225 g | 340 g |
-| Printing time, fast printer, about | 7 hours | 4.5 hours | 7 hours |
-| Printing time, older printer, about | 16 hours | 11 hours | 17 hours |
-| Smallest printer bed, mm | 211 x 211 | 179 x 179 | 182 x 182 |
-| Joints on the front | Thin lines at the corners | Thin lines at the corners | Covered by the corner pieces |
+| Outside, mm | 283 x 201 | 256 x 175 | 283 x 201 |
+| Depth without the leg, mm | 33 | 29 | 31 |
+| Border around the picture, mm | 34 | 21 | 34 |
+| Printed parts | 6 | 6 | 10 |
+| Screws | 6 | 6 | 6 |
+| Plastic, about | 290 g | 210 g | 300 g |
+| Printing time, fast printer, about | 6 hours | 4 hours | 6 hours |
+| Printing time, older printer, about | 14 hours | 10 hours | 15 hours |
+| Smallest printer bed, mm | 212 x 212 | 206 x 206 | 206 x 206 |
 
-Plastic and time are worked out from the shapes, not from a slicer. Expect them to be off by about a third either way. The borders are even all around, so every look works the same way in landscape and portrait.
+Plastic and time are worked out from the shapes, not from a slicer. Expect them to be off by about a third either way.
 
-## Classic
+| | |
+|---|---|
+| ![Classic](classic.jpg) | **Classic.** Like a wooden frame with a mat. The light inner edge is a change of filament while printing. The corners have to fit well, or a gap shows |
+| ![Slim](slim.jpg) | **Slim.** Smallest and cheapest. The corners are now square, so that the rails print without supports. In portrait the cable leaves only 15 mm above the table |
+| ![Photo corners](corners.jpg) | **Photo corners.** The corner pieces cover the ends of the rails, so small printing errors stay hidden. Most parts, and it looks playful |
 
-![Classic](classic.jpg)
+## What the new unit changes
 
-Looks like a wooden picture frame with a mat. Four whole rails meet at the corners, where real frames have their joints too.
-
-- The light inner edge is the same part as the rail. You swap the filament once while printing. Without the swap it has one colour.
-- The rails print standing on their outer side, so the layer lines run along them, like wood grain.
-- Catch: the corners have to fit well, or a gap shows.
-
-## Slim
-
-![Slim](slim.jpg)
-
-The smallest, fastest and cheapest, but smaller than a normal 8x10 frame.
-
-- Catch: the board sits behind the metal back of the screen, which can weaken the Wi-Fi. That has to be tested first.
-- Catch: the front is plain and flat, so small errors at the corners show the most.
-- Catch: in portrait the cable leaves halfway up the back, so you see more of it. In landscape it passes under the leg.
-
-## Photo corners
-
-![Photo corners](corners.jpg)
-
-The joints are the design. Four corner pieces hold plain rails, like the paper corners in an old photo album. Pick any two colours.
-
-- The corner pieces lie over the ends of the rails, so small printing errors stay hidden.
-- The rails are straight and simple. A broken or ugly part is quick to print again.
-- Catch: it has the most parts and screws, and it looks playful, not traditional.
-
-## Turning the stand
-
-![Two ways to turn the stand](stands.jpg)
-
-Both work with all three looks. The stand sits equally far from the bottom edge both ways, so the same leg fits landscape and portrait.
-
-| | A. Turning leg | B. Pull-out leg |
+| | Waveshare screen and board | All-in-one unit |
 |---|---|---|
-| How | Lift the frame, turn the leg a quarter until it clicks | Pull the leg out, turn it, plug it in again |
-| Hands | One holds the frame, one turns | The same, plus getting the leg back into its hole |
-| Steady | Same footprint. The disc needs a little play to turn, about half a millimetre at the foot | Same footprint. Sits tight if the catch is tight |
-| Printing | Two small parts and three screws | One part, no screws |
-| Losing it | Stays on. The leg only comes off to hang the frame on a wall | Loose in your hand every time |
-| Breaking it | The click bends a long tongue a little | The catch bends hard every time. If it snaps, print a new leg |
+| Printed parts, Classic | 8 | 6 |
+| Screws, Classic | 19 | 6 |
+| Cables inside | 2 | None |
+| Depth, Classic | 24 mm | 33 mm |
 
-**We suggest A, the turning leg.** It is the easier one for someone who did not build the frame, and it cannot get lost between two positions. It costs one more small part and three screws.
+**Six screws is as low as we suggest.** The unit has six threaded posts, and each screw does several jobs: it holds the rails, the unit and the back together. With fewer, the rails would be loose in the middle. Clips could replace some screws, but they wear out when the frame is opened often.
 
-In A the round disc cannot fall out, because its rim is behind the back. It stops at both ends, so it cannot be turned the wrong way. In B the lower edge hooks in and the upper edge clicks, because the weight of the frame always pulls at the lower edge.
+How it goes together: take the unit's back cover off by hand, push the rails onto the unit from its four sides, put the back on, and turn in six screws. Then click the leg in.
+
+## Getting the card out
+
+![Taking the card out, both ways up](card-and-cable.jpg)
+
+| | Leave the unit's cover on | Our back replaces the cover |
+|---|---|---|
+| Card by hand | No. The maker's pictures show a slit near the slot, but the slot looks several millimetres further in. The [manual](https://manuals.plus/ae/1005009147577522), read through a search result, says to take the cover off | Yes. A finger fits in from behind, both ways up |
+| Bare electronics | Covered | Covered. Around the card there is a wall with a hole just big enough for the card |
+| Depth | The same | The same. Maybe 3 mm less once we have measured the unit |
+| Building | One step less | The cover comes off by hand, once |
+| Risk | Changing the card means opening the frame | The Wi-Fi antenna may be stuck to the cover. Then it has to move too |
+
+**We suggest replacing the cover.** It is the only way that meets the rule that the card comes out by hand, without opening the frame. Our back also fits over the unit with its cover on, if you leave out the wall at the card.
+
+The unit sits upside down compared with the maker's pictures. That puts the card opening at the bottom, away from the leg. The firmware has to turn the picture by 180 degrees.
+
+## The stand
+
+![Turning the stand, and hanging it up](turning.jpg)
+
+The leg is now one part and needs no screws. Its round end has three claws that go into the back and hold it there. Turn it a quarter to change between landscape and portrait. It only comes out in a position that is never used for standing, so it cannot fall out or get lost by accident.
+
+On a wall the leg comes off and a small printed cap closes the hole. Print the cap only if you hang the frame up. The rails then stay 6 mm or more away from the wall, so the cable fits behind them and the warm air can leave.
+
+The earlier idea of a leg that is pulled out and plugged in again is in the [older sketches](../looks-waveshare/README.md#turning-the-stand).
 
 ## Does it work both ways up?
 
-Worked out on a computer with `python3 stand.py` and checked in Fusion with the leg, cable and table in place. Not tested on a real frame.
+Worked out on a computer with `python3 stand.py`, and checked in Fusion with the leg, cable, table and a finger in place. Not tested on a real frame. The table shows the weakest of the three looks.
 
 | Check | Landscape | Portrait |
 |---|---|---|
-| Push on the picture that tips it, worst spot | 4.5 N | 2.6 N |
-| Push from behind at the top that tips it forward | 1.1 N | 1.0 N |
-| Card comes out with the cable plugged in | Yes | Yes |
-| Cable squeezed under the frame | No | No, it leaves the back 28 mm above the table, 116 mm with Slim |
-| Tightest bend in the cable | 25 mm radius | 25 mm radius |
-| Heat slots covered by the leg or the table | No | No |
+| Push on the picture that tips it, worst spot | 5.6 N | 3.3 N |
+| Push from behind at the top that tips it forward | 1.3 N | 1.2 N |
+| Card comes out by hand with the cable plugged in | Yes | Yes |
+| Cable squeezed under the frame | No | No, it leaves 29 mm above the table, 15 mm with Slim |
+| Tightest bend in the cable, radius | 20 mm | 20 mm |
 | Leg hits the cable while turning | No | No |
+| Air openings covered | No | No |
 
-![Card and cable, both ways up](card-and-cable.jpg)
+- **Steadier than before**, because the unit is heavier. A tap takes about 0.5 N, a swipe up to 1.2 N and spreading two fingers about 2 N ([13 people](https://pubmed.ncbi.nlm.nih.gov/28314216/), read through a search result).
+- **Weight:** 760 to 850 g in total. A shop lists [about 550 g](https://www.laskakit.cz/en/guition-jc8012p4a1c-esp32-p4-c6-m5-vyvojovy-modul-s-displejem-10-1--800x1280/) for the unit.
+- **Heat:** the unit uses [about 700 mA at 5 V](https://www.guition.com/esp32p4-display-module/10-1-inch-esp32p4-display-module), so about 3.5 W. We only checked that the air openings stay free. How warm it gets is not known.
+- **Space:** it needs a shelf about 15 cm deep.
 
-- **Touching the screen:** one study measured about 0.5 N for a tap, 0.8 to 1.2 N for a swipe and 2 N for spreading two fingers ([13 people](https://pubmed.ncbi.nlm.nih.gov/28314216/), read through a search result). So taps and swipes are safe. A hard two-finger spread at the very top in portrait comes close. On a smooth table the frame may slide before it tips.
-- **Falling forward:** the first sketches stood on their back edge and would have fallen forward at a nudge of only about 0.3 to 0.5 N. Now all four sides slope by 15 degrees, the same as the frame leans, so it stands flat on its whole edge.
-- **Cable:** the first sketches led it out through the bottom edge, where it would have been squeezed. Now it leaves through the back in one wide curve.
-- **Space:** the frame needs a shelf about 14 cm deep.
-- **Weight used:** 640 to 765 g. The screen counts as 400 g, a careful guess, because Waveshare lists [493 g](https://www.waveshare.com/10.1-dsi-touch-a.htm) and may include the box.
+## What is known and what is guessed
 
-## The same for all three
+All sizes of the unit are in [unit.py](../unit.py), each with its source. We found the maker's drawing in [this collection of the maker's files](https://github.com/Massmore/GuitionP4_10.1_JC8012P4A1C_SKU-0249-6/tree/main/3-Structure_Diagram). It has no licence, so we only read numbers from it.
 
-- **One screwdriver, one screw size.** M2.5 fits the threads in the screen. The same screws cut their own thread in the plastic.
-- **Back:** flat, in two parts. The joint is only visible from behind.
-- **Wall:** two keyholes, one for landscape and one for portrait. Nothing sticks out once the leg is off. Grooves lead the cable to the bottom edge.
-- **Card and USB-C:** in an opening in the back. The card slides out by hand.
-
-## Board below or behind the screen
-
-| | Below | Behind |
+| Known from the maker's drawing | Measured off a photo, about 2 mm | Guessed |
 |---|---|---|
-| Narrowest even border | About 34 mm | About 19 mm |
-| Depth | 22 to 24 mm | 23 mm |
-| Wi-Fi | Antenna is beside the metal of the screen | Antenna is behind it, at its edge |
+| Outside 242.8 x 158.7 mm, depth 22.51 mm | Where the card slot is | How high the board, card and plugs sit |
+| Six posts, 15 mm from the edges | Where the three USB-C plugs are | How deep the screw threads are |
+| The box on the back, 138.35 x 93.5 mm | Where the warm chip is | How far a card sticks out |
+| Picture 216.58 x 135.36 mm | | Which of the three plugs takes the power |
 
-Behind saves border, not depth.
+The picture is not quite in the middle of the unit: about 1.4 mm sideways and 1.2 mm up or down. The border is drawn even around the picture. Which way it is off is a guess.
 
-## Plastic
+People have published stands and wall mounts for this unit. Those sites do not allow automated reading, so we did not see the files or their licences, and nothing was copied. One search result says a [wall mount](https://makerworld.com/en/models/2027800-guition-10-1-esp32p4-jc8012p4a1c-wall-mount) uses six M2.5 x 8 screws. Our sketch uses M2.5 x 10.
 
-We suggest PETG. Prusa lists a heat resistance of about 70 to 90 °C for PETG and 50 to 60 °C for PLA in its [material guide](https://help.prusa3d.com/cs/materials) (Czech page, read through a search result). PLA is easier to print, but how warm the frame gets is not tested yet.
+## Check on the first unit
 
-## Not worked out yet
-
-- Flat against a wall, the heat slots in the back are covered. It needs a small gap or slots in the edges
-- The exact shape of the click, and how the leg hooks onto the disc
-- What holds the main board in place
-- Whether one screw size is strong enough everywhere
-- Wi-Fi and heat, which need real parts
+1. Where the Wi-Fi antenna is. One shop lists a [connector for an external antenna](https://www.laskakit.cz/en/guition-jc8012p4a1c-esp32-p4-c6-m5-vyvojovy-modul-s-displejem-10-1--800x1280/), so it may be stuck to the cover
+2. Whether the unit starts by itself when the power is plugged in. The same shop says it has a power button, and our back would cover that button
+3. The guessed sizes above, before anyone buys screws
+4. Whether a finger can push the card in and pull it out
+5. Heat after 8 hours
 
 ## Files
 
 | File | What it does |
 |---|---|
-| [looks.py](looks.py) | Draws all looks and both stands inside Fusion, checks clearances, makes the pictures |
-| [stand.py](stand.py) | Sizes of the stand, tipping and the path of the cable. Plain Python |
+| [../unit.py](../unit.py) | All sizes of the unit and the cable, with their sources |
+| [looks.py](looks.py) | Draws the looks inside Fusion, checks clearances, makes the pictures |
+| [stand.py](stand.py) | Sizes of the back and the stand, tipping and the path of the cable. Plain Python |
 | [sheets.py](sheets.py) | Puts the pictures together. Python with Pillow |
-
-The screen and board sizes come from [params.py](../params.py).
