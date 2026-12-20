@@ -9,6 +9,7 @@ let package = Package(
     products: [.library(name: "FrameKit", targets: ["FrameKit"])],
     targets: [
         .target(name: "FrameKit"),
-        .testTarget(name: "FrameKitTests", dependencies: ["FrameKit"]),
+        // The tests look at millions of pixels one by one. Without -O that takes minutes.
+        .testTarget(name: "FrameKitTests", dependencies: ["FrameKit"], swiftSettings: [.unsafeFlags(["-O"])]),
     ]
 )

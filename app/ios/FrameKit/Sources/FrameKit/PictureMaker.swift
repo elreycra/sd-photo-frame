@@ -10,11 +10,26 @@ public enum PictureError: Error, Equatable {
     case tooLarge
 }
 
+/// Pixels as they are stored in a photo file, with the rotation tag that says how to hold
+/// them. `PictureMaker.draw` turns them, so there is never a second copy in memory.
+public struct StoredImage: @unchecked Sendable {
+    public let image: CGImage
+    /// 1 to 8, as in EXIF. 1 means it is the right way up already.
+    public let tag: Int
+
+    public init(_ image: CGImage, tag: Int = 1) {
+        self.image = image
+        self.tag = tag
+    }
+}
+
 /// A photo file on the phone. It is only ever read.
 public struct PhotoSource: Sendable, Equatable {
     public let url: URL
     /// Size once it is the right way up.
     public let size: PixelSize
+    /// The rotation tag in the file, 1 to 8.
+    public let tag: Int
     public let takenAt: Date?
 
     public init(url: URL) throws {
@@ -23,9 +38,10 @@ public struct PhotoSource: Sendable, Equatable {
               let w = info[kCGImagePropertyPixelWidth] as? Int, let h = info[kCGImagePropertyPixelHeight] as? Int,
               w > 0, h > 0
         else { throw PictureError.notAPhoto }
-        let sideways = (info[kCGImagePropertyOrientation] as? Int ?? 1) >= 5
+        let found = info[kCGImagePropertyOrientation] as? Int ?? 1
+        tag = (1...8).contains(found) ? found : 1
         self.url = url
-        size = sideways ? PixelSize(h, w) : PixelSize(w, h)
+        size = tag >= 5 ? PixelSize(h, w) : PixelSize(w, h)
         let exif = info[kCGImagePropertyExifDictionary] as? [CFString: Any]
         takenAt = (exif?[kCGImagePropertyExifDateTimeOriginal] as? String).flatMap(Self.parse)
     }
@@ -38,20 +54,23 @@ public struct PhotoSource: Sendable, Equatable {
         return f.date(from: text)
     }
 
-    /// Reads the photo the right way up, no larger than asked. The shrinking happens while
-    /// reading, so a 48 megapixel photo never has to fit in memory for a normal picture.
-    public func load(longest: Int) throws -> CGImage {
+    /// Reads the photo, no larger than asked. The shrinking happens while reading, so a
+    /// 48 megapixel photo never has to fit in memory for a normal picture.
+    ///
+    /// ImageIO can turn the photo too, but it leaves some PNG files as they are. So it is
+    /// told not to, and the tag goes along for `PictureMaker.draw`.
+    public func load(longest: Int) throws -> StoredImage {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary)
         else { throw PictureError.notAPhoto }
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceCreateThumbnailWithTransform: false,
             kCGImageSourceShouldCacheImmediately: true,
             kCGImageSourceThumbnailMaxPixelSize: min(longest, size.longest),
         ]
         guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
         else { throw PictureError.notAPhoto }
-        return image
+        return StoredImage(image, tag: tag)
     }
 }
 
@@ -68,18 +87,20 @@ public enum PictureMaker {
     }
 
     /// - Parameters:
-    ///   - image: the upright photo at any size
+    ///   - stored: the photo at any size
     ///   - photo: the real size of the photo, which the maths is based on
-    public static func draw(_ image: CGImage, photo: PixelSize, recipe: Recipe, size: PixelSize) throws -> CGImage {
+    public static func draw(_ stored: StoredImage, photo: PixelSize, recipe: Recipe, size: PixelSize) throws -> CGImage {
         let c = try canvas(size)
         c.interpolationQuality = .high
         // From here on the top left is zero, as in the rules.
         c.translateBy(x: 0, y: CGFloat(size.height))
         c.scaleBy(x: 1, y: -1)
         c.concatenate(Geometry.transform(photo, recipe, picture: CGSize(width: size.width, height: size.height)))
-        c.translateBy(x: 0, y: photo.h)
+        c.concatenate(Geometry.upright(photo, tag: stored.tag))
+        let s = stored.tag >= 5 ? PixelSize(photo.height, photo.width) : photo
+        c.translateBy(x: 0, y: s.h)
         c.scaleBy(x: 1, y: -1)
-        c.draw(image, in: CGRect(x: 0, y: 0, width: photo.width, height: photo.height))
+        c.draw(stored.image, in: CGRect(x: 0, y: 0, width: s.width, height: s.height))
         if !recipe.light.isNeutral { colour(c, ColourMatrix(recipe.light)) }
         guard let out = c.makeImage() else { throw PictureError.outOfMemory }
         return out

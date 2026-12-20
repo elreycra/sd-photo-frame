@@ -50,7 +50,7 @@ public enum Geometry {
 
     // MARK: Changes made in the editor
 
-    /// The same zoom and middle, in the shape of a frame that may hang another way.
+    /// The same zoom and middle, in the shape of a frame that may be turned another way.
     static func refill(_ photo: PixelSize, _ r: Recipe, zoom: Double, way: FrameWay, screen: Screen) -> Recipe {
         var out = r
         let full = fillBox(photo, turns: r.turns, way: way, screen: screen)
@@ -163,6 +163,21 @@ public enum Geometry {
 
     // MARK: Pixels
 
+    /// From pixels as a file stores them to pixels of the upright photo, whose size is given.
+    static func upright(_ photo: PixelSize, tag: Int) -> CGAffineTransform {
+        let w = photo.w, h = photo.h
+        switch tag {
+        case 2: return CGAffineTransform(a: -1, b: 0, c: 0, d: 1, tx: w, ty: 0)
+        case 3: return CGAffineTransform(a: -1, b: 0, c: 0, d: -1, tx: w, ty: h)
+        case 4: return CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: h)
+        case 5: return CGAffineTransform(a: 0, b: 1, c: 1, d: 0, tx: 0, ty: 0)
+        case 6: return CGAffineTransform(a: 0, b: 1, c: -1, d: 0, tx: w, ty: 0)
+        case 7: return CGAffineTransform(a: 0, b: -1, c: -1, d: 0, tx: w, ty: h)
+        case 8: return CGAffineTransform(a: 0, b: -1, c: 1, d: 0, tx: 0, ty: h)
+        default: return .identity
+        }
+    }
+
     /// From pixels of the upright photo to pixels of a picture of the given size.
     public static func transform(_ photo: PixelSize, _ r: Recipe, picture: CGSize) -> CGAffineTransform {
         let b = fitBox(photo, r)
@@ -208,28 +223,15 @@ public enum Geometry {
     static func gcd(_ a: Int, _ b: Int) -> Int { b == 0 ? a : gcd(b, a % b) }
 }
 
-/// The sizes of the drawn frame in millimetres, landscape. Sources in editor-rules.md.
-public enum FrameLook {
-    public static let outside = CGSize(width: 284, height: 233)
-    public static let mat = CGSize(width: 241.3, height: 190.3)
-    public static let window = CGSize(width: 214.58, height: 133.36)
-    public static let picture = CGSize(width: 216.58, height: 135.36)
-
-    public struct Layout: Equatable, Sendable {
-        public var outside, mat, window, picture: CGRect
-        /// Points per millimetre.
-        public var scale: CGFloat
+extension Geometry {
+    /// Where the finished picture of a recipe ends up on a frame that is turned this way.
+    public static func placeOnFrame(_ photo: PixelSize, _ r: Recipe, hangs: FrameWay, screen: Screen) -> CGRect {
+        place(pictureSize(photo, r, screen: screen, limit: longestSide), on: screen.size(hangs))
     }
 
-    /// Draws the frame as large as it fits, in the middle of `area`.
-    public static func layout(in area: CGRect, way: FrameWay) -> Layout {
-        func hang(_ s: CGSize) -> CGSize { way == .landscape ? s : CGSize(width: s.height, height: s.width) }
-        let o = hang(outside)
-        let k = min(area.width / o.width, area.height / o.height)
-        func centred(_ s: CGSize) -> CGRect {
-            let h = hang(s)
-            return CGRect(x: area.midX - h.width * k / 2, y: area.midY - h.height * k / 2, width: h.width * k, height: h.height * k)
-        }
-        return Layout(outside: centred(outside), mat: centred(mat), window: centred(window), picture: centred(picture), scale: k)
+    /// Whether black will show next to or above the picture on the real frame.
+    public static func blackOnFrame(_ photo: PixelSize, _ r: Recipe, hangs: FrameWay, screen: Screen) -> (sides: Bool, aboveAndBelow: Bool) {
+        let p = placeOnFrame(photo, r, hangs: hangs, screen: screen), s = screen.size(hangs)
+        return (p.width < s.w - 1, p.height < s.h - 1)
     }
 }

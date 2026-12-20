@@ -1,0 +1,4 @@
+# For trying the mailbox on your own computer, copy this file to .dev.vars and
+# put a password of 16 characters or more here. The value below is too short on
+# purpose, so nobody runs a mailbox with a password that everybody can read.
+MAILBOX_PASSWORD="change-me"
