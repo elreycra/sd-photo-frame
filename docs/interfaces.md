@@ -1,6 +1,6 @@
 # Interfaces
 
-Version 0.5, 2026-12-20. This is what lets the parts be built separately. If your work needs a change here, change this file first, in its own commit, and say so in the commit message. Do not quietly work around it.
+Version 0.6, 2026-12-20. This is what lets the parts be built separately. If your work needs a change here, change this file first, in its own commit, and say so in the commit message. Do not quietly work around it.
 
 ## 1. Card layout
 
@@ -105,17 +105,16 @@ Shared test vectors belong in `docs/test-vectors/`. The app and the firmware mus
 | Item | Value |
 |---|---|
 | Frame, outside | Within about 285 x 235 mm, printed as a whole |
-| Prototype screen, outside | 239.0 x 147.0 mm, 10.8 mm thick |
-| Prototype screen, picture area | 216.58 x 135.36 mm |
-| How the prototype screen is mounted | Turned by 180 degrees, so the firmware may have to turn the picture and the touch |
-| Prototype main board | 71.06 x 21.00 mm, in the strip below the screen |
-| Space for screen and electronics | 246 x 156 mm for the custom version |
-| Card slot and USB-C | Reachable from outside with the frame assembled. Not from the left or right side, where there is too little room for a plug |
+| All-in-one unit, outside | 242.80 x 158.70 mm by the maker, 22.51 mm deep by one shop. Measure the first one |
+| Picture area | 216.58 x 135.36 mm |
+| Which way up | Decided on the first unit. The firmware can turn the picture and the touch by 180 degrees, so the enclosure may choose |
+| Position of the card slot, USB-C and screw holes | Not known yet. Keep them as settings in one place |
+| Card slot and USB-C | Reachable from outside by hand, with the frame assembled, in landscape and in portrait |
 
-The card is microSD on the prototype and on the custom board. It sticks out about 4 mm and is pulled by hand, so leave room for a finger.
+The unit is the Guition JC8012P4A1, see [decision 7](decisions/0007-all-in-one-screen.md). Its microSD slot is under a back cover that comes off by hand. The printed frame may leave that cover off, as long as no bare electronics can be touched from outside. The card is pulled by hand, so leave room for a finger.
 
-Once the custom board has an outline, export it as STEP to `hardware/exports/` and treat that file as the truth for the enclosure.
+The backup parts measure 239.0 x 147.0 x 10.8 mm (screen) and 71.06 x 21.00 mm (board), see [decision 4](decisions/0004-screen-and-frame.md).
 
 ## 7. Pin map
 
-Owned by [hardware/pinmap.md](../hardware/pinmap.md). Firmware reads pins from one board file per board, so moving from the prototype board to the custom board changes only that file.
+Owned by [hardware/pinmap.md](../hardware/pinmap.md). Firmware reads pins from one board file per board, so moving between the all-in-one unit, the backup board and our own board changes only that file. The all-in-one unit gets its own board file in `firmware/boards/`.
