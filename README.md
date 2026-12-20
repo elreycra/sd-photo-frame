@@ -1,6 +1,6 @@
 # SD Photo Frame (working name)
 
-An open source digital photo frame you build yourself. You print the frame on a 3D printer, buy a screen, a small board and a few screws, and put it together with a screwdriver. Your photos live on an SD card inside the frame. When you run out of space, you put in a bigger card. There is no subscription and no company holding your pictures.
+An open source digital photo frame you build yourself. You print the frame on a 3D printer, buy a screen with the electronics built in and a few screws, and put it together with a screwdriver. Your photos live on an SD card inside the frame. When you run out of space, you put in a bigger card. There is no subscription and no company holding your pictures.
 
 **Status:** early design. The first 3D parts, the firmware core and the circuit diagram are here and pass their checks on a computer. The phone apps are being built. Nothing has run on real hardware yet.
 

@@ -1,6 +1,6 @@
 # Product spec
 
-Version 0.5, 2026-12-20. Items marked *(proposed)* are our suggestion and still need a yes from the project owner.
+Version 0.6, 2026-12-20. Items marked *(proposed)* are our suggestion and still need a yes from the project owner.
 
 ## The idea in one paragraph
 
@@ -106,7 +106,7 @@ Priority: **M** must, **S** should, **C** could, **W** not in version 1.
 
 | ID | Requirement | Priority |
 |---|---|---|
-| SU1 | Join Wi-Fi from a phone, with instructions shown on the frame | M |
+| SU1 | Join Wi-Fi on the frame's touch screen, and change it later the same way *(proposed)* | M |
 | SU2 | Update the frame's software from the card or over Wi-Fi, and recover from a failed update | M |
 | SU3 | Install the first firmware from a web page over USB, with no commands to type | M |
 | SU4 | Keep showing photos when Wi-Fi or the internet is down | M |
@@ -144,7 +144,7 @@ All numbers are *(proposed)* and have to be measured on real hardware.
 | Q5 | Sending over home Wi-Fi | 20 photos in 60 seconds |
 | Q6 | Arrival from the mailbox | Within 2 minutes when the frame is online |
 | Q7 | Mailbox use per frame | Fits the host's free plan with 200 photos a day |
-| Q8 | Cost of one full build | As low as we can, and shown honestly. Board and screen are $83.98 before shipping, the rest is not priced yet |
+| Q8 | Cost of one full build | As low as we can, and shown honestly. Screen and electronics are $60.99, listed with free shipping. The rest is not priced yet |
 | Q9 | Cost to the project owner per extra frame in use | $0 |
 | Q10 | Wi-Fi password, mailbox key and tokens | Stored on the chip, never on the removable card |
 | Q11 | Editor preview compared with the real screen | Same crop and borders, to within 2 pixels |
@@ -154,11 +154,11 @@ All numbers are *(proposed)* and have to be measured on real hardware.
 ## The hardware in short
 
 - 10.1 inch, 1280x800 screen in a fully printed frame, about the size of a normal 8x10 picture frame. See [decision 4](decisions/0004-screen-and-frame.md) and [decision 6](decisions/0006-printed-kit.md).
-- The ready-made ESP32-P4-WIFI6 board. Our own board is an optional extra.
+- One ready-made unit with screen, touch, main chip, Wi-Fi and card slot: the Guition JC8012P4A1. See [decision 7](decisions/0007-all-in-one-screen.md). Our own board is an optional extra.
 - ESP32-P4 with an ESP32-C6 for Wi-Fi, because the P4 has no radio of its own. See [decision 1](decisions/0001-main-chip.md).
-- microSD slot on both the prototype and the custom board, reachable from the back without tools. The owner chose microSD over a full-size slot.
+- microSD slot, reachable without tools and without opening the frame. The owner chose microSD over a full-size slot.
 - USB-C power, 5 V.
-- One or two buttons. No touch screen on the custom board *(proposed)*, to save money, since the phone does the rest. The buttons must be reachable with the frame assembled.
+- Touch screen for Wi-Fi setup, confirming that a card may be erased, and swiping between photos *(proposed)*. The phone does the rest.
 
 ## How the parts connect
 
@@ -185,5 +185,6 @@ What to notice: the frame always calls the mailbox, never the other way round. T
 
 1. Is the mailbox the agreed way to send from away? See [decision 2](decisions/0002-photo-delivery.md).
 2. Who pays the store fees, and when? Nothing is due until the apps are published. See [decision 5](decisions/0005-phone-apps.md).
-3. Which look should the printed frame have?
-4. What is the real name?
+3. Should Wi-Fi setup happen on the frame's touch screen (SU1)?
+4. Which look should the printed frame have?
+5. What is the real name?
