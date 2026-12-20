@@ -45,7 +45,7 @@ The second option has another advantage: the custom board only has to replace th
 
 ## Still to confirm before buying
 
-- Price, read on 2026-12-20: plain board $28.99 and screen $54.99, so **$83.98** before shipping. Do not buy the `-M` version or KIT-B: their 11 mm pins are on the card side and would make the frame about 8 mm deeper.
+- Price, read on 2026-12-20: plain board $28.99 and screen $54.99, so **$83.98** before shipping. Do not buy the `-M` version, KIT-A or KIT-B: their 11 mm pins are on the card side and would make the frame about 8 mm deeper. Both kits also contain a camera.
 - That the cables come with the screen. Waveshare's page lists a 12 cm display cable, two ribbon cables of about 200 mm and a power cable of about 150 mm.
 - The chip revision, 1.3 or 3.x.
 

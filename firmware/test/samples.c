@@ -27,6 +27,10 @@ size_t fake_jpeg(uint8_t *out, size_t n, uint16_t width, uint16_t height, unsign
     uint32_t r = seed * 2654435761u + 1;
     memcpy(out, head, sizeof head);
     for (size_t i = sizeof head; i < n; i++) out[i] = (uint8_t)(next_random(&r) >> 8);
+    if (n >= sizeof head + 2) {
+        out[n - 2] = 0xFF;
+        out[n - 1] = 0xD9;
+    }
     return n;
 }
 

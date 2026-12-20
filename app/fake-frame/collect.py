@@ -71,8 +71,9 @@ class Collector:
             raise ApiError(400, "bad_request", "url needs to look like https://mailbox.example.com, without a path")
         if url.startswith("http:") and urlsplit(url).hostname not in TRIAL_HOSTS:
             raise ApiError(400, "bad_request", "url needs https")
-        if not isinstance(password, str) or not re.fullmatch(r"[ -~]{16,200}", password) or password != password.strip():
-            raise ApiError(400, "bad_request", "password needs 16 to 200 plain characters, no space at either end")
+        # Like the real frame: one that is only too short goes to the mailbox, which refuses it.
+        if not isinstance(password, str) or not re.fullmatch(r"[ -~]{1,200}", password) or password != password.strip():
+            raise ApiError(400, "bad_request", "password needs plain characters, at most 200, no space at either end")
         return url, password
 
     def register(self, box):
@@ -101,7 +102,8 @@ class Collector:
             self.box, self.state, self.last_check = new, "ok", None
             self.save()
             self.note("Mailbox set up again, old invites stay good" if same else "Mailbox set up")
-            self.check()
+        # The first look comes after the answer, so the answer has no lastCheck yet.
+        threading.Thread(target=self.check, daemon=True).start()
 
     def remove(self, box):
         try:

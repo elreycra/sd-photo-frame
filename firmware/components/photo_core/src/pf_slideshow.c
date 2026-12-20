@@ -15,21 +15,21 @@ void pf_slideshow_init(pf_slideshow *s, const pf_slideshow_config *config, pf_ha
     atomic_init(&s->shown, hangs);
 }
 
-static bool turned_meanwhile(void *ctx)
+static bool give_up(void *ctx)
 {
     pf_slideshow *s = ctx;
-    return atomic_load(&s->wanted) != (int)s->made;
+    return atomic_load(&s->wanted) != (int)s->made || (s->cfg.busy && s->cfg.busy(s->cfg.ctx));
 }
 
 /* Makes a picture in the buffer that is not on the screen. PF_ERR_STOPPED if
- * the frame was turned before it was done. */
+ * the frame was turned before it was done, or something else is more urgent. */
 static pf_err make(pf_slideshow *s, const char *path, pf_hangs hangs)
 {
     s->ready = false;
     s->made = hangs;
     const pf_decode_options options = {
         .view = pf_view_of(&s->cfg.panel, hangs), .memory_limit = s->cfg.decode_memory,
-        .stop = turned_meanwhile, .stop_ctx = s,
+        .stop = give_up, .stop_ctx = s,
     };
     pf_decode_result result;
     pf_file_source state;
@@ -84,11 +84,46 @@ uint32_t pf_slideshow_step(pf_slideshow *s, uint32_t now)
     }
 
     uint32_t shown_for = now - s->since, time = s->cfg.seconds * 1000;
-    if (s->showing && !wrong_way && shown_for < time) return time - shown_for;
+    if (s->showing && !wrong_way && !s->hurry && shown_for < time) return time - shown_for;
     put_on_screen(s);
+    s->hurry = false;
     memcpy(s->current, s->following, sizeof s->current);
     s->following[0] = '\0';
     return 0;
+}
+
+void pf_slideshow_skip(pf_slideshow *s, const char *path)
+{
+    s->hurry = true;
+    if (!path || strlen(path) >= sizeof s->following) return;
+    strcpy(s->following, path);
+    s->ready = false;
+}
+
+void pf_slideshow_forget(pf_slideshow *s, const char *path)
+{
+    if (!strcmp(s->following, path)) {
+        s->following[0] = '\0';
+        s->ready = false;
+    }
+    if (!strcmp(s->current, path)) {
+        s->current[0] = '\0';
+        s->hurry = true;
+    }
+}
+
+uint16_t *pf_slideshow_lend(pf_slideshow *s)
+{
+    s->ready = false;
+    return s->cfg.pictures[!s->front];
+}
+
+bool pf_slideshow_resume(pf_slideshow *s)
+{
+    if (!s->showing || !s->current[0] || atomic_load(&s->shown) != atomic_load(&s->wanted)) return false;
+    s->cfg.show(s->cfg.ctx, s->cfg.pictures[s->front]);
+    s->just_shown = true;
+    return true;
 }
 
 pf_err pf_slideshow_hang(pf_slideshow *s, const pf_store *store, const char *name)

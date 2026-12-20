@@ -11,6 +11,27 @@ This project uses the work of the people below. Thank you. Each part keeps its o
 
 This software is based in part on the work of the Independent JPEG Group.
 
+## In the web installer
+
+| What | Used for | Licence |
+|---|---|---|
+| [esptool-js](https://github.com/espressif/esptool-js) 0.7.1, by Espressif, as `installer/vendor/esptool-js-0.7.1.js` | Writes the software to the frame over USB | [Apache-2.0](installer/vendor/LICENSE-esptool-js.txt) |
+| [pako](https://github.com/nodeca/pako), inside esptool-js | Makes the data smaller on the way | MIT and Zlib |
+| [atob-lite](https://github.com/hughsk/atob-lite), inside esptool-js | Unpacks data | MIT |
+
+## In the circuit diagram
+
+Only for our own board, which nobody needs to build a frame.
+
+| What | Used for | Licence |
+|---|---|---|
+| [Footprint of the ESP32-P4](https://github.com/espressif/kicad-libraries), by Espressif | `hardware/kicad/lib/photoframe.pretty/ESP32-P4.kicad_mod` | CC BY-SA 4.0, with an exception for designs that use it |
+| 28 symbols of the [KiCad libraries](https://gitlab.com/kicad/libraries) | Inside the circuit diagram | CC BY-SA 4.0, with the same exception |
+
+## In the mailbox
+
+Nothing in the program itself. [Wrangler](https://github.com/cloudflare/workers-sdk), by Cloudflare (MIT or Apache-2.0), is only used to test it and put it online.
+
 ## In the Android app
 
 | What | Used for | Licence |

@@ -1,0 +1,4 @@
+dependencies:
+  idf: "~6.0.3"
+  # The same as in photo_core, which decodes with it. Here it makes the small pictures.
+  espressif/libjpeg-turbo: "~3.2.0"

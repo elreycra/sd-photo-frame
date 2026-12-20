@@ -52,7 +52,7 @@ If the preview is turned another way than the real frame, say so: "Your frame is
 
 **Sending.** One row per photo with a small picture, a progress bar and a clear end: *On the frame*, *On its way*, *Waiting*, or what went wrong and what to do. The exact words are in [sending from away](sending-from-away.md#what-the-sender-sees). *Try again* where that helps.
 
-**Frame.** At the top the choice between [landscape and portrait](#landscape-or-portrait). Then the photos on it as a grid, how full the card is, how many files were skipped and why, [sending from away](sending-from-away.md#setting-it-up-on-the-frame-screen), and the other settings. Deleting asks first and says that it cannot be undone. The whole screen only works at home and says so when the frame is out of reach.
+**Frame.** At the top the choice between [landscape and portrait](#landscape-or-portrait). Then the photos on it as a grid, how full the card is, how many files were skipped and why, [sending from away](sending-from-away.md#setting-it-up-on-the-frame-screen), and the other settings. Deleting asks first and says that it cannot be undone. If the card needs attention, say so at the top and point to the frame, which prepares a card on its own touch screen: "The card in your frame has to be prepared. Look at the frame's screen, it shows what to do." The app has no button for that, and no word like FAT32. The whole screen only works at home and says so when the frame is out of reach.
 
 ## Behaviour
 

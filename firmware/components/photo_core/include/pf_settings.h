@@ -2,7 +2,9 @@
  * card, so they stay when the card is changed. */
 #pragma once
 
+#include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 #include "pf_err.h"
 #include "pf_view.h"

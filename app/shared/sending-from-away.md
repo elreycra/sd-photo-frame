@@ -43,7 +43,7 @@ A part called **Sending from away**, at home only, like the other settings.
 | `state` | Shown |
 |---|---|
 | `off` | "Family can send photos from anywhere. You need a mailbox of your own for that. It is free, and you set it up once on a computer." *How to get a mailbox* opens the [guide](../../mailbox/README.md) on GitHub. *Connect my mailbox* opens the form |
-| `ok` | "On. Last checked 2 minutes ago." *Share the invite*, *Show a code to scan*, *Make a new invite*, *Turn off* |
+| `ok` | "On. Last checked 2 minutes ago." `lastCheck` is missing until the first look, also right after setting it up. Then only "On." *Share the invite*, *Show a code to scan*, *Make a new invite*, *Turn off* |
 | `unreachable` | "The frame cannot reach the mailbox. Photos from away wait there. Check that your home has internet." The same buttons |
 | `wrong_password` | "The mailbox did not accept the frame. Type its address and password again." The form, with the address filled in. Invites stay good |
 | The call is unknown (`not_found`) | "Your frame needs newer software for this." |
@@ -61,7 +61,7 @@ A part called **Sending from away**, at home only, like the other settings.
 
 **Sharing.** The first time, say: "Anyone with this invite can send photos to your frame. Give it only to people you trust." Then the phone's own share sheet, with this text: "With this you can send photos to our picture frame. Install the SD Photo Frame app, then open this link: …" *Show a code to scan* fills the screen with the same link as a code, black on white also in dark mode. The app draws it itself. Never use a website for that.
 
-**Make a new invite** asks first: "Old invites stop working, and every phone has to join again. Photos already on the frame stay." It is `POST /api/v1/invite/reset`. Keep the new token from the answer, then ask for the new invite. With `mailbox_unreachable` or `mailbox_password` say: "Nothing has changed. The frame could not reach the mailbox, so old invites still work."
+**Make a new invite** asks first: "Old invites stop working, and every phone has to join again. Photos already on the frame stay." It is `POST /api/v1/invite/reset`. Keep the new token from the answer, then ask for the new invite. Its key can be the same as before. What blocks old invites is the new token. With `mailbox_unreachable` or `mailbox_password` say: "Nothing has changed. The frame could not reach the mailbox, so old invites still work."
 
 **Turn off** asks first: "Nobody can send from away any more. Photos that are still in the mailbox are deleted." It is `DELETE /api/v1/mailbox`.
 
