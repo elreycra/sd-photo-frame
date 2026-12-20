@@ -118,4 +118,4 @@ Once the custom board has an outline, export it as STEP to `hardware/exports/` a
 
 ## 7. Pin map
 
-Owned by `hardware/pinmap.md`, which does not exist yet. Firmware reads pins from one board file per board, so moving from the prototype board to the custom board changes only that file.
+Owned by [hardware/pinmap.md](../hardware/pinmap.md). Firmware reads pins from one board file per board, so moving from the prototype board to the custom board changes only that file.

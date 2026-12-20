@@ -2,7 +2,7 @@
 
 An open source digital photo frame you build yourself. Your photos live on an SD card inside the frame. When you run out of space, you put in a bigger card. There is no subscription and no company holding your pictures.
 
-**Status:** planning. Nothing has been built or tested yet.
+**Status:** early design. The first 3D parts, the firmware core and the circuit diagram are here and pass their checks on a computer. The phone apps are being built. Nothing has run on real hardware yet.
 
 ## What makes it different
 
