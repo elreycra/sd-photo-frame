@@ -54,8 +54,8 @@ if __name__ == "__main__":
                                    [(f"{k}-back", "Landscape, from behind"), (f"{k}-back-portrait", "Portrait, from behind")]])
     sheet(src, "all-three.jpg", "Three looks, both ways up",
           [[(f"{k}-front", t) for k, t in TITLES.items()], [(f"{k}-portrait", t) for k, t in TITLES.items()]])
-    sheet(src, "stands.jpg", "Two ways to turn the stand",
-          [[("corners-back", "A. Turning leg: landscape"), ("corners-between", "Turn it a quarter"), ("corners-back-portrait", "Click: portrait")],
-           [("pull-out-back", "B. Pull-out leg: landscape"), ("pull-out-between", "Pull out, turn, plug in"), ("pull-out-back-portrait", "Portrait")]])
-    sheet(src, "card-and-cable.jpg", "Card and cable, both ways up",
+    sheet(src, "turning.jpg", "Turning the stand, and hanging it up",
+          [[("classic-back", "Landscape"), ("classic-between", "Turn the leg a quarter")],
+           [("classic-back-portrait", "Portrait"), ("classic-wall", "On a wall: no leg, a small cap instead")]])
+    sheet(src, "card-and-cable.jpg", "Taking the card out, both ways up",
           [[("corners-card", "Landscape"), ("corners-card-portrait", "Portrait")]], 1.0)

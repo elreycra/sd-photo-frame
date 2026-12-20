@@ -2,20 +2,21 @@
 
 **Goal:** a picture frame for the screen that anyone can print and put together with one screwdriver. See [decision 6](../docs/decisions/0006-printed-kit.md).
 
-**State:** the owner chose the [Classic look](looks/README.md#classic) on 2026-12-20. The stand is still open: a [leg that turns or one that is pulled out](looks/README.md#turning-the-stand). Only sketches so far, nothing has been printed yet.
+**State:** on hold until the screen and board are settled. The owner chose the Classic look on 2026-12-20. The stand is not decided, we suggest the turning leg. Classic is sketched for both options: around the [Guition all-in-one unit](looks/README.md), and around the [Waveshare screen and board](looks-waveshare/README.md). Nothing has been printed.
 
 ## Parts
 
 - **Front:** printed in pieces, because it is larger than most printers. The joints are hidden or part of the design
-- **Back:** holds the screen and the main board, lets heat out, and leaves the card and USB-C reachable
+- **Back:** replaces the back cover of the all-in-one unit, lets heat out, and leaves the card and USB-C reachable
 - **Leg and wall mount:** for landscape and portrait. The owner picks the direction in the app and turns the leg to match
 
 ## Order of work
 
 1. Choose a look. Done: Classic
-2. Draw the chosen one in full, with every size as a named parameter
-3. Print it, fit the real screen and board, and improve it
-4. Offer more than one style
+2. Measure the first unit and correct [unit.py](unit.py)
+3. Draw the chosen look in full, with every size as a named parameter
+4. Print it, fit the real unit, and improve it
+5. Offer more than one style
 
 ## Rules
 
@@ -32,6 +33,10 @@
 ## Done when
 
 A first-time builder can print it, put it together in an hour or less and take it apart again. The card can be changed without tools, and it runs for 8 hours without getting too hot.
+
+## The backup parts
+
+If the all-in-one unit fails its tests or is out of stock, we go back to the Waveshare screen and board. Their sizes are in [params.py](params.py), and the sketches for them in [looks-waveshare](looks-waveshare/README.md).
 
 ## The first version, for a store-bought frame
 
