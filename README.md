@@ -29,7 +29,7 @@ The app has a simple editor that shows how each photo will look on the frame bef
 | [hardware](hardware) | KiCad circuit board |
 | [firmware](firmware) | Code that runs on the frame |
 | [enclosure](enclosure) | 3D printed parts and the mat |
-| [app](app) | iPhone and Android app with the photo editor |
+| [app](app) | iPhone app and Android app, each with the photo editor |
 | [mailbox](mailbox) | Small relay each owner runs for free |
 
 ## Licence
