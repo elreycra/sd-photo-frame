@@ -6,11 +6,42 @@ final class RulesTests: XCTestCase {
     let v = Vectors.shared
     let screen = Screen()
 
-    func testFrameDrawing() {
+    func testScreen() {
         XCTAssertEqual([screen.width, screen.height], v.screen)
         XCTAssertEqual(Geometry.longestSide, v.limit)
-        for (name, size) in ["outside": FrameLook.outside, "mat": FrameLook.mat, "window": FrameLook.window, "picture": FrameLook.picture] {
-            XCTAssertEqual([size.width, size.height], v.look[name])
+    }
+
+    func testFrameLookIsTheSharedOne() {
+        let shared = sharedFile(SharedLook.self, "frame-look.json")
+        func colour(_ text: String) -> UInt32 { UInt32(text.dropFirst(), radix: 16)! }
+        XCTAssertEqual(FrameLook.current, FrameLook(
+            layers: shared.layers.map { FrameLook.Layer($0.name, $0.size[0], $0.size[1], corner: $0.corner, light: colour($0.light), dark: colour($0.dark)) },
+            window: FrameLook.Shape(shared.window.size[0], shared.window.size[1], corner: shared.window.corner),
+            picture: CGSize(width: shared.picture[0], height: shared.picture[1])))
+    }
+
+    /// A printed frame may have one layer, many, round corners or nothing around the picture.
+    func testAnyLookCanBeDrawn() {
+        let area = CGRect(x: 10, y: 20, width: 300, height: 200)
+        let window = FrameLook.Shape(200, 120, corner: 5), picture = CGSize(width: 208, height: 130)
+        func layers(_ n: Int) -> [FrameLook.Layer] {
+            (0..<n).map { .init("\($0)", 250 - 10 * Double($0), 160 - 10 * Double($0), corner: 10, light: 0, dark: 0) }
+        }
+        for n in [0, 1, 4] {
+            for way in [FrameWay.landscape, .portrait] {
+                let look = FrameLook(layers: layers(n), window: window, picture: picture), l = look.layout(in: area, way: way)
+                XCTAssertEqual(l.layers.count, n)
+                let outer = l.layers.first?.rect ?? l.window.rect
+                XCTAssertTrue(area.insetBy(dx: -1e-6, dy: -1e-6).contains(outer), "\(n) \(way)")
+                XCTAssertTrue(abs(outer.width - area.width) < 1e-6 || abs(outer.height - area.height) < 1e-6, "as large as it fits")
+                XCTAssertEqual(outer.width > outer.height, way == .landscape)
+                for r in l.layers.map(\.rect) + [l.window.rect, l.picture] {
+                    XCTAssertEqual(r.midX, area.midX, accuracy: 1e-6)
+                    XCTAssertEqual(r.midY, area.midY, accuracy: 1e-6)
+                }
+                XCTAssertEqual(l.window.corner, 5 * l.scale, accuracy: 1e-9)
+                XCTAssertTrue(l.picture.contains(l.window.rect))
+            }
         }
     }
 

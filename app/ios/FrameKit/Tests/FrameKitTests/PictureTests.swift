@@ -48,7 +48,7 @@ final class PictureTests: XCTestCase {
 
     /// Dots land where the shared maths says, so a mirrored or upside down picture cannot pass.
     func testDotsAreWhereTheyShouldBe() throws {
-        let size = PixelSize(3000, 2000), small = TestPhoto.image(size)
+        let size = PixelSize(3000, 2000), small = StoredImage(TestPhoto.image(size))
         for turns in 0..<4 {
             let r = Recipe(turns: turns, tilt: 5, shape: .whole, way: .landscape, box: .whole)
             let out = Geometry.pictureSize(size, r, screen: screen, limit: 1280)
@@ -83,6 +83,31 @@ final class PictureTests: XCTestCase {
                 let red = try XCTUnwrap(Pixels(decode(out.jpeg)).dots([TestPhoto.dots[0].colour])[0])
                 XCTAssertEqual(red.x / Double(out.size.width), 0.2, accuracy: 0.01)
                 XCTAssertEqual(red.y / Double(out.size.height), 0.25, accuracy: 0.01)
+            }
+        }
+    }
+
+    /// Every way a phone can store a photo, in every type. All six dots are checked, so a
+    /// mirrored photo cannot pass either.
+    func testEveryRotationTagInEveryType() throws {
+        let size = PixelSize(900, 1200)
+        for type in [UTType.jpeg, .heic, .png] {
+            for tag in 1...8 {
+                let url = TestPhoto.file(size, rotation: tag, type: type)
+                defer { try? FileManager.default.removeItem(at: url) }
+                let source = try PhotoSource(url: url)
+                XCTAssertEqual(source.size, size, "\(type) \(tag)")
+                XCTAssertEqual(source.tag, tag, "\(type)")
+                for longest in [1200, 500] {
+                    let r = Recipe(shape: .whole, way: .portrait, box: .whole)
+                    let seen = Pixels(try PictureMaker.draw(source.load(longest: longest), photo: size, recipe: r, size: size))
+                    let found = seen.dots(TestPhoto.dots.map(\.colour))
+                    XCTAssertEqual(found.count, 6, "\(type) \(tag) at \(longest)")
+                    for (k, p) in found {
+                        XCTAssertEqual(p.x, TestPhoto.dots[k].x * 900, accuracy: 2, "\(type) \(tag) at \(longest): dot \(k)")
+                        XCTAssertEqual(p.y, TestPhoto.dots[k].y * 1200, accuracy: 2, "\(type) \(tag) at \(longest): dot \(k)")
+                    }
+                }
             }
         }
     }
