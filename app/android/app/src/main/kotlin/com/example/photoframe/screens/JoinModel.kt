@@ -7,7 +7,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.example.photoframe.R
 import com.example.photoframe.kit.FrameAddress
+import com.example.photoframe.home.OtherFrameException
 import com.example.photoframe.kit.FrameRefused
+import com.example.photoframe.kit.Invite
 import com.example.photoframe.kit.NotAtHomeException
 import com.example.photoframe.kit.ScannedCode
 import java.io.IOException
@@ -16,7 +18,9 @@ import kotlinx.coroutines.launch
 
 /** Joining a frame, with typed or scanned digits. [join] throws what FrameLink.join throws. */
 @Stable
-class JoinModel(private val scope: CoroutineScope, private val join: suspend (FrameAddress, String) -> Unit) {
+class JoinModel(
+    private val scope: CoroutineScope, private val trial: Boolean, private val join: suspend (FrameAddress, String) -> Unit, private val invited: (Invite) -> Unit,
+) {
     var busy by mutableStateOf(false)
         private set
 
@@ -43,12 +47,28 @@ class JoinModel(private val scope: CoroutineScope, private val join: suspend (Fr
         if (it == "wrong_code") R.string.digits_wrong else R.string.digits_changed
     }
 
-    /** The camera sees a code. It says so many times a second. */
-    fun saw(text: String) {
+    /**
+     * The camera sees a code. It says so many times a second. The code on the frame and the one
+     * of an invite both work, whichever of them somebody was looking for.
+     */
+    fun saw(text: String, wantInvite: Boolean = false) {
         if (busy || text == seen) return
         seen = text
         val code = ScannedCode.read(text)
-        if (code == null) problem = R.string.scan_not_ours else start(code.address, code.digits) { R.string.scan_old }
+        val invite = Invite.read(text, trial)
+        when {
+            code != null -> start(code.address, code.digits) { R.string.scan_old }
+            invite != null -> found(invite)
+            else -> problem = if (wantInvite) R.string.invite_bad else R.string.scan_not_ours
+        }
+    }
+
+    /** [text] is what somebody copied. It may be the whole message around the link. */
+    fun pasted(text: String) = Invite.find(text, trial)?.let(::found) ?: run { problem = R.string.invite_not_copied }
+
+    private fun found(invite: Invite) {
+        problem = null
+        invited(invite)
     }
 
     private fun start(address: FrameAddress, digits: String, refused: (String) -> Int) {
@@ -61,6 +81,8 @@ class JoinModel(private val scope: CoroutineScope, private val join: suspend (Fr
                 null
             } catch (e: FrameRefused) {
                 if (e.code == "wrong_code" || e.code == "code_changed") refused(e.code) else R.string.something_else
+            } catch (_: OtherFrameException) {
+                R.string.unsent_here
             } catch (_: NotAtHomeException) {
                 R.string.address_wrong
             } catch (e: IOException) {

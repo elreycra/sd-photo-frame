@@ -59,6 +59,7 @@ import com.example.photoframe.kit.CropShape
 import com.example.photoframe.kit.FramePhoto
 import com.example.photoframe.kit.FrameStatus
 import com.example.photoframe.kit.HomeApi
+import com.example.photoframe.kit.MailboxState
 import com.example.photoframe.kit.PictureError
 import com.example.photoframe.kit.PixelSize
 import com.example.photoframe.kit.Recipe
@@ -89,11 +90,14 @@ fun FrameScreen(app: AppModel, link: LinkState) {
     var open by remember { mutableStateOf<FramePhoto?>(null) }
     ScreenFrame(
         link.joined?.name?.ifEmpty { null } ?: stringResource(R.string.frame_title), app::back,
-        action = { TextButton({ app.go(Place.Settings) }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.settings), maxLines = 1) } },
+        action = if (link.joined == null) null else ({
+            TextButton({ app.go(Place.Settings) }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.settings), maxLines = 1) }
+        }),
     ) {
         val status = link.status
         val api = app.link.api
         when {
+            link.joined == null -> Invited(app, link)
             link.refused -> Scrolling { JoinAgainNotice(app) }
             status == null || api == null -> Scrolling {
                 Heading(stringResource(R.string.away_title))
@@ -108,6 +112,19 @@ fun FrameScreen(app: AppModel, link: LinkState) {
         val photo = open
         if (photo != null && api != null) PhotoDetail(app, link, photo, api) { open = null }
     }
+}
+
+/** On a phone that only has an invite. It can send, and nothing else. */
+@Composable
+private fun Invited(app: AppModel, link: LinkState) {
+    var leaving by remember { mutableStateOf(false) }
+    Scrolling {
+        if (link.held?.refused == true) NewInviteNotice(app)
+        Body(stringResource(R.string.invited_frame))
+        LargeButton(stringResource(R.string.join_home), { app.go(Place.JoinAgain) }, icon = R.drawable.ic_frame, kind = Kind.Main)
+        LargeButton(stringResource(R.string.leave_this), { leaving = true }, kind = Kind.Delete)
+    }
+    if (leaving) Leaving(app, link) { leaving = false }
 }
 
 @Composable
@@ -126,6 +143,11 @@ private fun Photos(app: AppModel, link: LinkState, api: HomeApi, status: FrameSt
                 )
                 TwoWays(app.turning, link)
                 CardPlate(status)
+                when (status.mailbox?.state) {
+                    MailboxState.UNREACHABLE -> Notice(stringResource(R.string.mailbox_waits), icon = R.drawable.ic_warning)
+                    MailboxState.WRONG_PASSWORD -> Notice(stringResource(R.string.mailbox_wrong_short), icon = R.drawable.ic_warning)
+                }
+                LargeButton(stringResource(R.string.away_part), { app.go(Place.Away) }, icon = R.drawable.ic_send)
                 if (photos.isEmpty() && status.card.state == "ok") {
                     if (library.loaded) Body(stringResource(R.string.no_photos), Modifier.padding(top = 30.dp)) else CircularProgressIndicator()
                 }

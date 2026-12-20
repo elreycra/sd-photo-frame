@@ -1,5 +1,6 @@
 package com.example.photoframe.screens
 
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.Settings
@@ -60,14 +61,15 @@ import com.example.photoframe.ui.ScreenFrame
 import com.example.photoframe.ui.Scrolling
 import kotlinx.coroutines.delay
 
-private enum class Page { Why, Look, Address, Digits, Scan }
+private enum class Page { Why, Look, Address, Digits, Scan, Invite, ScanInvite }
 
 /** [address] is null until a frame was found, chosen or typed. */
 private data class Step(val page: Page = Page.Why, val address: FrameAddress? = null, val name: String? = null) {
     val back: Step?
         get() = when (page) {
             Page.Why -> null
-            Page.Look -> Step()
+            Page.Look, Page.Invite -> Step()
+            Page.ScanInvite -> Step(Page.Invite)
             Page.Address, Page.Digits -> Step(Page.Look)
             Page.Scan -> copy(page = if (address == null) Page.Look else Page.Digits)
         }
@@ -85,8 +87,8 @@ private val stepSaver = listSaver<Step, Any?>(
  * an address is, so the app looks by itself and typing one comes last.
  */
 @Composable
-fun JoinScreen(app: AppModel, again: Boolean, cancel: () -> Unit = {}) {
-    var step by rememberSaveable(stateSaver = stepSaver) { mutableStateOf(Step()) }
+fun JoinScreen(app: AppModel, again: Boolean, invite: Boolean = false, cancel: () -> Unit = {}) {
+    var step by rememberSaveable(stateSaver = stepSaver) { mutableStateOf(Step(if (invite) Page.Invite else Page.Why)) }
     // Straight on to the digits when there is one frame, but not again after going back from there.
     var goOn by rememberSaveable { mutableStateOf(true) }
     val joining = app.joining
@@ -97,23 +99,25 @@ fun JoinScreen(app: AppModel, again: Boolean, cancel: () -> Unit = {}) {
         if (to.page == Page.Digits) goOn = false
         step = to
     }
-    val back = { step.back?.let(show) ?: Unit }
+    val before = step.back.takeUnless { invite && step.page == Page.Invite }
+    val back = { before?.let(show) ?: Unit }
     val scan = if (camera) ({
         joining.withoutCamera = false
-        show(step.copy(page = Page.Scan))
+        show(step.copy(page = if (step.page == Page.Invite) Page.ScanInvite else Page.Scan))
     }) else null
 
-    BackHandler(enabled = step.back != null, onBack = back)
+    BackHandler(enabled = before != null, onBack = back)
     ScreenFrame(
-        "", onBack = if (step.back != null) back else null,
+        "", onBack = if (before != null) back else null,
         action = if (again) ({ TextButton(cancel) { Text(stringResource(R.string.cancel)) } }) else null,
     ) {
         when (step.page) {
-            Page.Why -> Why { show(Step(Page.Look)) }
+            Page.Why -> Why({ show(Step(Page.Look)) }) { show(Step(Page.Invite)) }
+            Page.Invite -> Scrolling { HaveInvite(joining, scan) }
             Page.Look -> Scrolling { Look(app, goOn, scan, { a, name -> show(Step(Page.Digits, a, name)) }) { show(Step(Page.Address)) } }
             Page.Address -> Scrolling { Address { show(Step(Page.Digits, it)) } }
             Page.Digits -> Scrolling { Digits(joining, step.address ?: return@Scrolling, step.name, scan) }
-            Page.Scan -> Scan(joining) {
+            Page.Scan, Page.ScanInvite -> Scan(joining, invite = step.page == Page.ScanInvite) {
                 joining.withoutCamera = true
                 back()
             }
@@ -126,17 +130,39 @@ private fun EmptyFrame(modifier: Modifier, link: LinkState? = null) =
     FrameView(null, Recipe(shape = CropShape.Whole, way = link?.hangs ?: FrameWay.Landscape, box = Box.whole), link?.screen ?: Screen(), modifier)
 
 @Composable
-private fun Why(next: () -> Unit) = FrameAndMore({ EmptyFrame(it) }) {
+private fun Why(next: () -> Unit, invite: () -> Unit) = FrameAndMore({ EmptyFrame(it) }) {
     Heading(stringResource(R.string.join_title))
     Body(stringResource(R.string.join_why))
     LargeButton(stringResource(R.string.look), next, kind = Kind.Main)
+    LargeButton(stringResource(R.string.have_invite), invite)
+}
+
+/** For somebody who is not at the frame's home. The button on the mailbox page works too, but these do not need that page. */
+@Composable
+private fun HaveInvite(joining: JoinModel, scan: (() -> Unit)?) {
+    val context = LocalContext.current
+    Heading(stringResource(R.string.have_invite))
+    Body(stringResource(R.string.invite_where))
+    if (joining.withoutCamera) Body(stringResource(R.string.invite_without_camera), soft = true)
+    if (scan != null) LargeButton(stringResource(R.string.scan_code), scan, icon = R.drawable.ic_scan, kind = Kind.Main)
+    LargeButton(stringResource(R.string.paste_link), {
+        // Read only now, because somebody asked for it. It is not kept.
+        val copied = context.getSystemService(ClipboardManager::class.java).primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)
+        joining.pasted(copied?.coerceToText(context)?.toString().orEmpty())
+    }, kind = if (scan == null) Kind.Main else Kind.Plain)
+    joining.problem?.let { Notice(stringResource(it), icon = R.drawable.ic_warning) }
 }
 
 /** The end of joining. */
 @Composable
 fun ConnectedScreen(link: LinkState, pick: () -> Unit) = ScreenFrame("", onBack = null) {
     FrameAndMore({ EmptyFrame(it, link) }) {
-        Heading(stringResource(R.string.connected, link.joined?.name.orEmpty()))
+        if (link.joined == null) {
+            Heading(stringResource(R.string.connected_invite))
+            Body(stringResource(R.string.connected_invite_about))
+        } else {
+            Heading(stringResource(R.string.connected, link.joined.name))
+        }
         LargeButton(stringResource(R.string.choose_photos), pick, icon = R.drawable.ic_photos, kind = Kind.Main)
     }
 }

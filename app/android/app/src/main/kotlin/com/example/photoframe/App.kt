@@ -22,8 +22,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.photoframe.editor.EditorScreen
+import com.example.photoframe.screens.AwayScreen
 import com.example.photoframe.screens.ConnectedScreen
 import com.example.photoframe.screens.FrameScreen
+import com.example.photoframe.screens.InviteScreen
 import com.example.photoframe.screens.JoinScreen
 import com.example.photoframe.screens.SendingScreen
 import com.example.photoframe.screens.SettingsScreen
@@ -59,24 +61,32 @@ fun App(app: AppModel) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
         return
     }
-    val place = if (link.joined == null) null else app.place
-    BackHandler(enabled = place != null, onBack = app::back)
     val screens = rememberSaveableStateHolder()
-    val here = place ?: if (link.joined == null) "join" else "start"
+    val invitation = app.invitation
+    if (invitation != null) {
+        BackHandler(onBack = app::closeInvitation)
+        InviteScreen(app, link, invitation)
+        return
+    }
+    val place = if (link.connected) app.place else null
+    BackHandler(enabled = place != null, onBack = app::back)
+    val here = place ?: if (link.connected) "start" else "join"
     LaunchedEffect(here) { // joining starts at the beginning the next time
-        for (join in listOf("join", Place.JoinAgain)) if (here != join) screens.removeState(join)
+        for (join in listOf("join", Place.JoinAgain, Place.NewInvite)) if (here != join) screens.removeState(join)
     }
     screens.SaveableStateProvider(here) {
         when (place) {
-            null -> if (link.joined == null) JoinScreen(app, again = false) else StartScreen(app, link, photos, sending, pick)
+            null -> if (!link.connected) JoinScreen(app, again = false) else StartScreen(app, link, photos, sending, pick)
             Place.Turn -> TurnScreen(app, link)
             Place.Connected -> ConnectedScreen(link, pick)
             Place.ToSend -> ToSendScreen(app, link, photos, pick)
             Place.Editor -> Editor(app)
             Place.Sending -> SendingScreen(app, link, photos, sending)
             Place.Frame -> FrameScreen(app, link)
+            Place.Away -> AwayScreen(app, link)
             Place.Settings -> SettingsScreen(app, link)
             Place.JoinAgain -> JoinScreen(app, again = true, cancel = app::back)
+            Place.NewInvite -> JoinScreen(app, again = true, invite = true, cancel = app::back)
         }
     }
 }

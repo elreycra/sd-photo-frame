@@ -21,10 +21,18 @@
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name_short"
+            android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- The button on the page of a mailbox opens an invite with this. The app always asks before it connects. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="photoframe" android:host="join" />
             </intent-filter>
         </activity>
         <!-- Lets older phones get the system photo picker through Google Play services. -->

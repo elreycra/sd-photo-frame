@@ -26,7 +26,6 @@ import com.example.photoframe.AppModel
 import com.example.photoframe.R
 import com.example.photoframe.home.LinkState
 import com.example.photoframe.kit.QueuedPhoto
-import com.example.photoframe.kit.Screen
 import com.example.photoframe.kit.SendProblem
 import com.example.photoframe.kit.Sending
 import com.example.photoframe.kit.Stage
@@ -54,24 +53,31 @@ fun SendingScreen(app: AppModel, link: LinkState, all: List<QueuedPhoto>, sendin
             verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             item {
-                when {
-                    link.refused || sending.needsJoin -> JoinAgainNotice(app)
-                    sending.outOfReach && waiting -> Notice(stringResource(R.string.away_sending), icon = R.drawable.ic_away)
-                    waiting -> Body(stringResource(R.string.keep_open), soft = true)
-                    photos.isEmpty() -> Body(stringResource(R.string.nothing_sending), Modifier.padding(top = 60.dp), soft = true)
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (link.refused || sending.needsJoin) JoinAgainNotice(app, link.sendsAway)
+                    when {
+                        photos.isEmpty() -> Body(stringResource(R.string.nothing_sending), Modifier.padding(top = 60.dp), soft = true)
+                        !waiting -> {}
+                        link.held?.refused == true && link.joined == null -> NewInviteNotice(app)
+                        link.held?.refused == true && !link.atHome -> Notice(stringResource(R.string.away_stopped), icon = R.drawable.ic_away)
+                        sending.boxFull -> Notice(stringResource(R.string.box_full), icon = R.drawable.ic_clock)
+                        sending.id != null -> Body(stringResource(R.string.keep_open), soft = true)
+                    }
                 }
             }
-            items(photos, key = { it.id }) { Row(app, it, if (sending.id == it.id) sending.part else null, link.screen) }
+            items(photos, key = { it.id }) { Row(app, it, if (sending.id == it.id) sending.part else null, link, sending) }
+            if (photos.any { it.onItsWay }) item { Body(stringResource(R.string.on_way_about), soft = true) }
         }
     }
 }
 
 @Composable
-private fun Row(app: AppModel, photo: QueuedPhoto, part: Double?, screen: Screen) = Plate {
+private fun Row(app: AppModel, photo: QueuedPhoto, part: Double?, link: LinkState, sending: Sending) = Plate {
     val content = @Composable { modifier: Modifier ->
-        QueuedPicture(app, photo, screen, Modifier.size(104.dp, 88.dp))
+        QueuedPicture(app, photo, link.screen, Modifier.size(104.dp, 88.dp))
         Column(modifier, Arrangement.spacedBy(8.dp)) {
-            val (icon, words) = describe(photo, part)
+            val waitsForHome = photo.stage == Stage.Waiting && photo.fullSize && !link.atHome && part == null
+            val (icon, words) = if (photo.stage == Stage.Waiting && part == null) R.drawable.ic_clock to waitingFor(waitsForHome, link, sending) else describe(photo, part)
             val colours = MaterialTheme.colorScheme
             IconAndText(
                 icon, stringResource(words),
@@ -80,6 +86,9 @@ private fun Row(app: AppModel, photo: QueuedPhoto, part: Double?, screen: Screen
             if (part != null) LinearProgressIndicator({ part.toFloat() }, Modifier.fillMaxWidth())
             if (photo.stage == Stage.Done && photo.reduced) {
                 Text(stringResource(R.string.row_reduced), style = MaterialTheme.typography.bodyMedium, color = colours.onSurfaceVariant)
+            }
+            if (waitsForHome && link.sendsAway) {
+                Button({ app.list.sendSmaller(photo.id) }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.smaller_now)) }
             }
             Buttons(app, photo, underway = part != null)
         }
@@ -106,8 +115,17 @@ private fun Buttons(app: AppModel, photo: QueuedPhoto, underway: Boolean) {
     }
 }
 
+/** Why a photo has to wait, in the words of sending-from-away.md. */
+private fun waitingFor(home: Boolean, link: LinkState, sending: Sending): Int = when {
+    home -> R.string.wait_full_size
+    !sending.outOfReach -> R.string.row_waiting
+    link.sendsAway -> R.string.wait_internet
+    link.joined != null && link.held == null -> R.string.wait_home
+    else -> R.string.row_waiting
+}
+
 private fun describe(photo: QueuedPhoto, part: Double?): Pair<Int, Int> = when (photo.stage) {
-    Stage.Done -> R.drawable.ic_check to R.string.row_done
+    Stage.Done -> if (photo.onItsWay) R.drawable.ic_send to R.string.row_on_way else R.drawable.ic_check to R.string.row_done
     Stage.Choosing, Stage.Waiting -> when (part) {
         null -> R.drawable.ic_clock to R.string.row_waiting
         0.0 -> R.drawable.ic_photos to R.string.row_drawing

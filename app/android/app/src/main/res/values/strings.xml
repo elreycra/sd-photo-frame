@@ -50,10 +50,22 @@
     <string name="crop_whole_hint">The whole photo shows. The rest of the screen stays black.</string>
     <string name="turn_more">Turn a quarter to the right</string>
 
+    <!-- An invite does not say how the frame is called. -->
+    <string name="the_frame">the frame</string>
+    <string name="no">No</string>
+    <string name="leave">Leave</string>
+    <string name="show">Show</string>
+    <string name="hide">Hide</string>
+    <string name="password">Password</string>
+    <string name="join_again_away">Your frame does not know this phone any more. Photos still go through the mailbox. Join again when you are home.</string>
+
     <!-- Start -->
     <string name="choose_photos">Choose photos</string>
     <string name="ready">Your frame is ready</string>
     <string name="away_start">Your frame is out of reach. You can still choose photos. They go when you are home.</string>
+    <string name="ready_away">You can send photos from here</string>
+    <string name="all_on_way">All photos are sent</string>
+    <string name="the_frame_title">About the frame</string>
     <string name="to_send_count">Photos to send (%1$d)</string>
     <string name="sending_count">Sending (%1$d to go)</string>
     <string name="all_sent">All photos are on the frame</string>
@@ -101,6 +113,70 @@
     <string name="no_answer">The frame does not answer. Is it switched on, and is this phone on the same Wi-Fi?</string>
     <string name="something_else">That was not a photo frame. Please go back and choose your frame again, or scan the code on it.</string>
 
+    <!-- Invite -->
+    <string name="have_invite">I have an invite</string>
+    <string name="invite_where">The owner of the frame can give you one. It is a link in a message, or a code to scan.</string>
+    <string name="scan_code">Scan the code</string>
+    <string name="paste_link">Paste the link</string>
+    <string name="scan_why_invite">The camera is used only to scan the code.</string>
+    <string name="scan_how_invite">Point your phone at the square code of the invite.</string>
+    <string name="invite_without_camera">It also works without the camera. Paste the link instead.</string>
+    <string name="invite_bad">That is not an invite for a photo frame.</string>
+    <string name="invite_not_copied">There is no invite in what you copied. Hold your finger on the message with the invite, copy it, and come back here.</string>
+    <string name="invite_ask">Send photos to this frame?</string>
+    <string name="invite_yes">Yes, connect</string>
+    <string name="invite_same">Your invite is up to date.</string>
+    <string name="invite_other">This phone sends to %1$s. Send to the other frame instead?</string>
+    <string name="invite_use">Use the other frame</string>
+    <string name="invite_keep">Keep this one</string>
+    <string name="see_unsent">See these photos</string>
+    <string name="unsent_here">Photos are still waiting for another frame. Send them or take them off the list first.</string>
+    <string name="connected_invite">You\'re connected.</string>
+    <string name="connected_invite_about">Photos you send go to the frame by themselves.</string>
+    <string name="invite_refused">This invite does not work any more. Ask the owner of the frame for a new one.</string>
+    <string name="have_new_invite">I have a new invite</string>
+    <string name="invited_frame">This phone can send photos to the frame. To see its photos and settings, join it at home with the 6 digits.</string>
+    <string name="join_home">Join at home</string>
+    <string name="leave_this">Leave this frame</string>
+    <string name="leave_invite_title">Leave this frame?</string>
+    <string name="leave_invite_text">This phone forgets the invite. To send photos again you will need a new one.</string>
+
+    <!-- Sending from away -->
+    <string name="away_part">Sending from away</string>
+    <string name="mailbox_about">Family can send photos from anywhere. You need a mailbox of your own for that. It is free, and you set it up once on a computer.</string>
+    <string name="mailbox_how">How to get a mailbox</string>
+    <string name="mailbox_connect">Connect my mailbox</string>
+    <string name="mailbox_too_old">Your frame needs newer software for this.</string>
+    <string name="away_on">On.</string>
+    <string name="away_on_now">On. Last checked a moment ago.</string>
+    <string name="away_on_checked">On. Last checked %1$s.</string>
+    <string name="mailbox_waits">The frame cannot reach the mailbox. Photos from away wait there. Check that your home has internet.</string>
+    <string name="mailbox_wrong">The mailbox did not accept the frame. Type its address and password again.</string>
+    <string name="mailbox_wrong_short">The mailbox did not accept the frame. Open “Sending from away” to fix it.</string>
+    <string name="mailbox_address">Address</string>
+    <string name="connect">Connect</string>
+    <string name="mailbox_connecting">Connecting. This can take half a minute.</string>
+    <string name="mailbox_bad_address">That does not look like a mailbox address. It looks like https://photo-mailbox.ana.workers.dev</string>
+    <string name="mailbox_unreachable">The mailbox did not answer. Check the address, and that your home has internet. After several wrong passwords, wait a minute.</string>
+    <string name="mailbox_password">The mailbox says that this is not its password.</string>
+    <string name="mailbox_short">The password has at least 16 characters.</string>
+    <string name="mailbox_long">The password has at most 200 characters.</string>
+    <string name="mailbox_signs">Use only letters without accents, digits and normal signs.</string>
+    <string name="away_is_on">Sending from away is on.</string>
+    <string name="away_is_off">Sending from away is off.</string>
+    <string name="share_invite">Share the invite</string>
+    <string name="show_code">Show a code to scan</string>
+    <string name="new_invite">Make a new invite</string>
+    <string name="turn_off">Turn off</string>
+    <string name="invite_about">Anyone with this invite can send photos to your frame. Give it only to people you trust.</string>
+    <string name="invite_message">With this you can send photos to our picture frame. Install the SD Photo Frame app, then open this link: %1$s</string>
+    <string name="code_seen">The invite as a code to scan</string>
+    <string name="code_how">On the other phone, open the SD Photo Frame app, choose “I have an invite” and scan this code.</string>
+    <string name="reset_about">Old invites stop working, and every phone has to join again. Photos already on the frame stay.</string>
+    <string name="reset_done">The new invite is ready. Old ones do not work any more.</string>
+    <string name="reset_unreachable">Nothing has changed. The frame could not reach the mailbox, so old invites still work.</string>
+    <string name="off_about">Nobody can send from away any more. Photos that are still in the mailbox are deleted.</string>
+
     <!-- Photos to send -->
     <string name="to_send_title">Photos to send</string>
     <string name="add">Add</string>
@@ -119,10 +195,17 @@
     <!-- Sending -->
     <string name="sending_title">Sending</string>
     <string name="keep_open">Please keep the app open until all photos are sent.</string>
-    <string name="away_sending">Your frame is out of reach. The photos wait here. Open the app at home and they go by themselves.</string>
     <string name="nothing_sending">Nothing is being sent</string>
     <string name="row_done">On the frame</string>
-    <string name="row_waiting">Waiting for the frame</string>
+    <string name="row_on_way">On its way</string>
+    <string name="on_way_about">The frame collects these by itself, usually within a few minutes. If it stays off for 30 days, they are deleted from the mailbox. Your own photos stay on your phone.</string>
+    <string name="row_waiting">Waiting</string>
+    <string name="wait_internet">Waiting for the internet</string>
+    <string name="wait_home">Waiting for the frame. It goes out when you are home.</string>
+    <string name="wait_full_size">Waiting until you are home, because it keeps its full size</string>
+    <string name="smaller_now">Send a smaller one now</string>
+    <string name="away_stopped">Sending from away has stopped. Your photos go out the next time you are home.</string>
+    <string name="box_full">The mailbox is full. We try again every 10 minutes. It empties when the frame is on.</string>
     <string name="row_drawing">Getting it ready</string>
     <string name="row_sending">Sending</string>
     <string name="do_not_send">Do not send</string>
@@ -193,6 +276,10 @@
     <plurals name="not_read">
         <item quantity="one">One photo could not be read, so it is not here.</item>
         <item quantity="other">%1$d photos could not be read, so they are not here.</item>
+    </plurals>
+    <plurals name="unsent">
+        <item quantity="one">1 photo is still waiting for %2$s. Send it or take it off the list first.</item>
+        <item quantity="other">%1$d photos are still waiting for %2$s. Send them or take them off the list first.</item>
     </plurals>
     <plurals name="photos">
         <item quantity="one">1 photo</item>

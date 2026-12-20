@@ -98,7 +98,7 @@ fun ToSendScreen(app: AppModel, link: LinkState, all: List<QueuedPhoto>, pick: (
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally) {
-                    if (link.refused) JoinAgainNotice(app)
+                    if (link.refused) JoinAgainNotice(app, link.sendsAway)
                     if (copying != null) {
                         Body(stringResource(R.string.getting, minOf(copying.done + 1, copying.total), copying.total))
                         LinearProgressIndicator({ copying.done.toFloat() / copying.total }, Modifier.fillMaxWidth())

@@ -14,24 +14,28 @@ import androidx.lifecycle.viewModelScope
 import com.example.photoframe.editor.EditorState
 import com.example.photoframe.kit.FrameAddress
 import com.example.photoframe.kit.History
+import com.example.photoframe.kit.Invite
 import com.example.photoframe.kit.PictureError
 import com.example.photoframe.kit.QueuedPhoto
 import com.example.photoframe.kit.Recipe
 import com.example.photoframe.kit.Stage
 import com.example.photoframe.photo.PhotoSource
+import com.example.photoframe.screens.AwayModel
 import com.example.photoframe.screens.FrameLibrary
+import com.example.photoframe.screens.Invitation
 import com.example.photoframe.screens.JoinModel
 import com.example.photoframe.screens.SettingsModel
 import com.example.photoframe.screens.TurnModel
 import com.example.photoframe.ui.SmallPhoto
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
 /** Where the person is. The start screen is below all of them and not in the list. */
-enum class Place { Turn, Connected, ToSend, Editor, Sending, Frame, Settings, JoinAgain }
+enum class Place { Turn, Connected, ToSend, Editor, Sending, Frame, Away, Settings, JoinAgain, NewInvite }
 
 /** Photos being copied from the phone's library. */
 data class Copying(val done: Int, val total: Int)
@@ -44,11 +48,16 @@ class AppModel(app: Application, private val saved: SavedStateHandle) : AndroidV
     val library = FrameLibrary(viewModelScope)
     val settings = SettingsModel(link, viewModelScope)
     val turning = TurnModel(link, viewModelScope)
-    val joining = JoinModel(viewModelScope, ::join)
+    val away = AwayModel(link, viewModelScope, app)
+    val joining = JoinModel(viewModelScope, link.trial, ::join, ::invited)
     val onWifi get() = home.network.onWifi
 
     private val path = mutableStateListOf<Place>()
     val place: Place? get() = path.lastOrNull()
+
+    /** Shown above everything else until the person has answered. It holds a key, so it is not saved. */
+    var invitation by mutableStateOf<Invitation?>(null)
+        private set
 
     var copying by mutableStateOf<Copying?>(null)
         private set
@@ -98,22 +107,64 @@ class AppModel(app: Application, private val saved: SavedStateHandle) : AndroidV
     // Joining
 
     private suspend fun join(address: FrameAddress, digits: String) {
-        val again = link.state.value.joined != null
-        if (!again) only(Place.Turn) // shows as soon as there is a frame
-        link.join(address, digits)
+        val before = link.state.value
+        if (!before.connected) only(Place.Turn) // shows as soon as there is a frame
+        link.join(address, digits) { list.unsent > 0 }
+        forgetFrame()
+        if (place == Place.JoinAgain) if (before.joined == null) only(Place.Turn) else back()
+        list.wake()
+    }
+
+    private fun forgetFrame() {
         library.forget()
         settings.forget()
-        if (again && place == Place.JoinAgain) back()
-        list.wake()
+        away.forget()
     }
 
     fun leave() {
         only()
         viewModelScope.launch {
             link.leave()
-            library.forget()
-            settings.forget()
+            forgetFrame()
         }
+    }
+
+    /** An invite was scanned, pasted or opened. */
+    fun invited(invite: Invite) {
+        viewModelScope.launch {
+            link.state.first { it.loaded }
+            // Another phone may have set up the mailbox of this very frame a moment ago.
+            if (link.state.value.run { atHome && held == null }) link.check()
+            val now = link.state.value
+            invitation = when {
+                !now.connected -> Invitation.Ask(invite)
+                now.held?.invite?.sameBox(invite) == true -> {
+                    link.accept(invite)
+                    list.wake()
+                    Invitation.UpToDate
+                }
+                else -> Invitation.Other(invite)
+            }
+        }
+    }
+
+    /** A link to this app was opened on the phone. */
+    fun opened(link: String) = Invite.read(link, this.link.trial)?.let(::invited) ?: run { invitation = Invitation.Bad }
+
+    /** The person said yes. */
+    fun accept(invite: Invite) {
+        viewModelScope.launch {
+            link.accept(invite)
+            forgetFrame()
+            only(Place.Connected)
+            invitation = null
+            list.wake()
+        }
+    }
+
+    fun closeInvitation() {
+        if (invitation == Invitation.UpToDate && place == Place.NewInvite) back()
+        invitation = null
     }
 
     // Picking
@@ -172,7 +223,7 @@ class AppModel(app: Application, private val saved: SavedStateHandle) : AndroidV
                 editorFailed = true
             } else {
                 val state = link.state.value
-                editor = EditorState(small, state.screen, state.joined?.hangs, history ?: History(photo.suggested, photo.recipe))
+                editor = EditorState(small, state.screen, if (state.connected) state.hangs else null, history ?: History(photo.suggested, photo.recipe))
             }
         }
     }

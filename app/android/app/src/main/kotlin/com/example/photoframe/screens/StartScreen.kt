@@ -44,7 +44,14 @@ fun StartScreen(app: AppModel, link: LinkState, photos: List<QueuedPhoto>, sendi
     }
     ScreenFrame(link.joined?.name.orEmpty(), onBack = null) {
         FrameAndMore({ FrameView(newest, Recipe(shape = CropShape.Whole, way = link.hangs, box = Box.whole), link.screen, it) }) {
-            if (link.refused || sending.needsJoin) JoinAgainNotice(app) else Reach(link.atHome)
+            when {
+                link.refused || sending.needsJoin -> JoinAgainNotice(app, link.sendsAway)
+                link.atHome -> IconAndText(R.drawable.ic_check, stringResource(R.string.ready))
+                link.sendsAway -> IconAndText(R.drawable.ic_check, stringResource(R.string.ready_away))
+                link.joined == null -> NewInviteNotice(app)
+                link.held != null -> Notice(stringResource(R.string.away_stopped), icon = R.drawable.ic_away)
+                else -> Notice(stringResource(R.string.away_start), icon = R.drawable.ic_away)
+            }
 
             LargeButton(stringResource(R.string.choose_photos), pick, icon = R.drawable.ic_photos, kind = Kind.Main)
             val choosing = photos.count { it.stage == Stage.Choosing }
@@ -54,21 +61,24 @@ fun StartScreen(app: AppModel, link: LinkState, photos: List<QueuedPhoto>, sendi
                 val waiting = sent.count { it.stage == Stage.Waiting }
                 val words = when {
                     waiting > 0 -> stringResource(R.string.sending_count, waiting)
-                    sent.all { it.stage == Stage.Done } -> stringResource(R.string.all_sent)
+                    sent.all { it.stage == Stage.Done } -> stringResource(if (sent.any { it.onItsWay }) R.string.all_on_way else R.string.all_sent)
                     else -> stringResource(R.string.some_not_sent)
                 }
                 LargeButton(words, { app.go(Place.Sending) }, icon = R.drawable.ic_send)
             }
-            LargeButton(stringResource(R.string.on_frame_title), { app.go(Place.Frame) }, icon = R.drawable.ic_frame)
+            LargeButton(stringResource(if (link.joined == null) R.string.the_frame_title else R.string.on_frame_title), { app.go(Place.Frame) }, icon = R.drawable.ic_frame)
         }
     }
 }
 
+/** The owner made new invites, so this one is of no use any more. */
 @Composable
-private fun Reach(atHome: Boolean) =
-    if (atHome) IconAndText(R.drawable.ic_check, stringResource(R.string.ready)) else Notice(stringResource(R.string.away_start), icon = R.drawable.ic_away)
+fun NewInviteNotice(app: AppModel) = Notice(
+    stringResource(R.string.invite_refused), icon = R.drawable.ic_warning, button = stringResource(R.string.have_new_invite),
+) { app.go(Place.NewInvite) }
 
+/** [sendsAway] means that photos still go through the mailbox. */
 @Composable
-fun JoinAgainNotice(app: AppModel) = Notice(
-    stringResource(R.string.join_again_text), icon = R.drawable.ic_warning, button = stringResource(R.string.join_again),
+fun JoinAgainNotice(app: AppModel, sendsAway: Boolean = false) = Notice(
+    stringResource(if (sendsAway) R.string.join_again_away else R.string.join_again_text), icon = R.drawable.ic_warning, button = stringResource(R.string.join_again),
 ) { app.go(Place.JoinAgain) }

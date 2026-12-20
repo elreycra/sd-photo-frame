@@ -22,6 +22,10 @@ class HomeNetwork(context: Context, private val changed: () -> Unit) : SocketFac
     @Volatile private var wifi: Network? = null
     private val on = MutableStateFlow(false)
 
+    /** Whether there is any way to the internet. It may still be a Wi-Fi that wants a login first. */
+    val online: Boolean
+        get() = manager.getNetworkCapabilities(manager.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+
     /** Whether this phone is on a Wi-Fi at all. */
     val onWifi: StateFlow<Boolean> = on.asStateFlow()
 
@@ -40,6 +44,12 @@ class HomeNetwork(context: Context, private val changed: () -> Unit) : SocketFac
                 if (wifi == network) wifi = null
                 on.value = wifi != null
                 changed()
+            }
+        })
+        // The mailbox takes any network, also the mobile one.
+        manager.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                if (network != wifi) changed()
             }
         })
     }
