@@ -3,7 +3,6 @@ package com.example.photoframe.kit
 import java.io.File
 import java.io.IOException
 import java.time.Instant
-import java.time.temporal.ChronoUnit
 import java.util.Base64
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
@@ -23,6 +22,7 @@ import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okio.BufferedSink
+import okio.Source
 import okio.source
 
 // The fields of docs/home-api.md
@@ -41,7 +41,23 @@ import okio.source
 data class FrameStatus(
     val id: String, val name: String = "", val version: String = "",
     val card: Card = Card(), val skipped: List<Skipped> = emptyList(), val display: Display = Display(),
+    /** Null when the frame's software does not know mailboxes yet. */
+    val mailbox: MailboxState? = null,
 )
+
+@Serializable data class MailboxState(val state: String = OFF) {
+    companion object {
+        const val OFF = "off"
+        const val OK = "ok"
+        const val UNREACHABLE = "unreachable"
+        const val WRONG_PASSWORD = "wrong_password"
+    }
+}
+
+/** What the frame says about its mailbox. The invite in it is a key, so this is never printed. */
+@Serializable class MailboxInfo(val state: String = MailboxState.OFF, val url: String? = null, val lastCheck: String? = null, val invite: String? = null)
+@Serializable private class MailboxSetup(val url: String, val password: String)
+@Serializable private class NewToken(val token: String)
 
 @Serializable
 data class FramePhoto(
@@ -85,15 +101,15 @@ class HomeApi(base: OkHttpClient, val address: FrameAddress, private val token: 
     suspend fun pair(code: String, device: String): Paired =
         json(post("pair", format.encodeToString(mapOf("code" to code, "device" to device)).toRequestBody(JSON)))
 
-    suspend fun status(): FrameStatus = json(get("status"), seconds = 6)
+    suspend fun status(seconds: Long = 6): FrameStatus = json(get("status"), seconds)
 
     suspend fun photos(after: String? = null, limit: Int = 100): PhotoPage =
         json(get("photos", "after" to after, "limit" to "$limit"))
 
     suspend fun add(picture: File, takenAt: Instant?, progress: (Double) -> Unit): Added {
-        val meta = buildMap { if (takenAt != null) put("takenAt", takenAt.truncatedTo(ChronoUnit.SECONDS).toString()) }
-        val header = Base64.getUrlEncoder().withoutPadding().encodeToString(format.encodeToString(meta).toByteArray())
-        return json(post("photos", FileBody(picture, progress)).newBuilder().header("X-Photo-Meta", header).build(), seconds = 0)
+        val header = Base64.getUrlEncoder().withoutPadding().encodeToString(fieldsOf(takenAt).toByteArray())
+        val body = ProgressBody("image/jpeg", picture.length(), progress) { picture.source() }
+        return json(post("photos", body).newBuilder().header("X-Photo-Meta", header).build(), seconds = 0)
     }
 
     /** A small copy, about 320 pixels. */
@@ -112,6 +128,18 @@ class HomeApi(base: OkHttpClient, val address: FrameAddress, private val token: 
     suspend fun change(settings: FrameSettings): FrameSettings =
         json(request("settings").put(format.encodeToString(settings).toRequestBody(JSON)).build())
 
+    // The mailbox. The frame talks to it while the app waits, so these may take half a minute.
+
+    suspend fun mailbox(): MailboxInfo = json(get("mailbox"))
+
+    suspend fun setUpMailbox(url: String, password: String): MailboxInfo =
+        json(request("mailbox").put(format.encodeToString(MailboxSetup(url, password)).toRequestBody(JSON)).build(), seconds = 30)
+
+    suspend fun turnOffMailbox() = call(request("mailbox").delete().build(), seconds = 30) { }
+
+    /** Blocks every old invite and every other phone. Answers the new token of this one. */
+    suspend fun resetInvite(): String = json<NewToken>(post("invite/reset", "".toRequestBody()), seconds = 30).token
+
     private fun request(path: String, vararg query: Pair<String, String?>): Request.Builder {
         val url = HttpUrl.Builder().scheme("http").host(HomeDns.NAME).port(address.port).addPathSegments("api/v1/$path")
         for ((name, value) in query) if (value != null) url.addQueryParameter(name, value)
@@ -129,20 +157,8 @@ class HomeApi(base: OkHttpClient, val address: FrameAddress, private val token: 
         }
     }
 
-    /** [read] runs away from the screen's thread. No [seconds] means that only silence ends the call. */
-    private suspend fun <T> call(request: Request, seconds: Long = 20, read: (Response) -> T): T = suspendCancellableCoroutine { c ->
-        val call = client.newCall(request)
-        call.timeout().timeout(seconds, TimeUnit.SECONDS)
-        c.invokeOnCancellation { call.cancel() }
-        call.enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) = c.resumeWithException(e)
-
-            override fun onResponse(call: Call, response: Response) {
-                val result = runCatching { response.use { if (it.isSuccessful) read(it) else throw refusal(it) } }
-                result.fold({ c.resume(it) }, { c.resumeWithException(it) })
-            }
-        })
-    }
+    private suspend fun <T> call(request: Request, seconds: Long = 20, read: (Response) -> T): T =
+        client.ask(request, seconds) { if (it.isSuccessful) read(it) else throw refusal(it) }
 
     private fun refusal(r: Response): IOException {
         @Serializable class Inner(val code: String = "")
@@ -151,33 +167,49 @@ class HomeApi(base: OkHttpClient, val address: FrameAddress, private val token: 
         return FrameRefused(r.code, code)
     }
 
-    private class FileBody(private val file: File, private val progress: (Double) -> Unit) : RequestBody() {
-        private val size = file.length()
-        override fun contentType() = "image/jpeg".toMediaType()
-        override fun contentLength() = size
-
-        override fun writeTo(sink: BufferedSink) {
-            file.source().use { from ->
-                var sent = 0L
-                while (true) {
-                    val n = from.read(sink.buffer, 16_384)
-                    if (n < 0) break
-                    sink.flush() // so the number is what left the app, not what waits in memory
-                    sent += n
-                    progress(sent.toDouble() / size)
-                }
-            }
-        }
-    }
-
     companion object {
         private val JSON = "application/json; charset=utf-8".toMediaType()
-        private val format = Json { ignoreUnknownKeys = true; explicitNulls = false; coerceInputValues = true }
 
         /** One for the whole app. Straight to the frame: no proxy, and no following to another address. */
         fun client(): OkHttpClient = OkHttpClient.Builder()
             .proxy(java.net.Proxy.NO_PROXY).followRedirects(false)
             .connectTimeout(4, TimeUnit.SECONDS).writeTimeout(30, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS)
             .build()
+    }
+}
+
+internal val format = Json { ignoreUnknownKeys = true; explicitNulls = false; coerceInputValues = true }
+
+/** [read] runs away from the screen's thread. No [seconds] means that only silence ends the call. */
+internal suspend fun <T> OkHttpClient.ask(request: Request, seconds: Long, read: (Response) -> T): T = suspendCancellableCoroutine { c ->
+    val call = newCall(request)
+    call.timeout().timeout(seconds, TimeUnit.SECONDS)
+    c.invokeOnCancellation { call.cancel() }
+    call.enqueue(object : Callback {
+        override fun onFailure(call: Call, e: IOException) = c.resumeWithException(e)
+
+        override fun onResponse(call: Call, response: Response) {
+            val result = runCatching { response.use(read) }
+            result.fold({ c.resume(it) }, { c.resumeWithException(it) })
+        }
+    })
+}
+
+/** Tells how much of it has been sent, from 0 to 1. */
+internal class ProgressBody(private val type: String, private val size: Long, private val progress: (Double) -> Unit, private val open: () -> Source) : RequestBody() {
+    override fun contentType() = type.toMediaType()
+    override fun contentLength() = size
+
+    override fun writeTo(sink: BufferedSink) {
+        open().use { from ->
+            var sent = 0L
+            while (true) {
+                val n = from.read(sink.buffer, 16_384)
+                if (n < 0) break
+                sink.flush() // so the number is what left the app, not what waits in memory
+                sent += n
+                progress(sent.toDouble() / size)
+            }
+        }
     }
 }

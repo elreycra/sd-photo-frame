@@ -2,8 +2,6 @@ package com.example.photoframe.kit
 
 import java.io.File
 import java.time.Instant
-import java.util.concurrent.TimeUnit
-import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -12,21 +10,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -35,32 +25,14 @@ import org.junit.rules.TemporaryFolder
 class HomeTest {
     @get:Rule val tmp = TemporaryFolder()
     private val http = HomeApi.client()
-    private lateinit var frame: Process
-    private lateinit var address: FrameAddress
+    private val fakes by lazy { Fakes(tmp.root) }
+    private val address get() = fakes.frame
 
-    @Before fun start() {
-        val script = File(System.getProperty("shared"), "../fake-frame/fake_frame.py")
-        frame = ProcessBuilder(
-            "python3", script.path, "--port", "0", "--no-announce", "--code", "123456", "--card", File(tmp.root, "card").path,
-        ).redirectErrorStream(true).start()
-        val out = frame.inputStream.bufferedReader()
-        val first = out.readLine().orEmpty()
-        val port = Regex("""Fake frame ready at http://127\.0\.0\.1:(\d+)""").find(first)?.groupValues?.get(1)
-            ?: error("The fake frame did not start: $first ${if (frame.isAlive) "" else out.readText()}")
-        Thread { out.forEachLine { } }.apply { isDaemon = true }.start()
-        address = FrameAddress("127.0.0.1", port.toInt())
-    }
+    @After fun stop() = fakes.stop()
 
-    @After fun stop() {
-        frame.destroy()
-        frame.waitFor(5, TimeUnit.SECONDS)
-    }
-
-    private fun fake(path: String, body: String? = null): JsonObject {
-        val r = Request.Builder().url("http://127.0.0.1:${address.port}/fake/$path")
-        if (body != null) r.post(body.toRequestBody("application/json".toMediaType()))
-        return OkHttpClient().newCall(r.build()).execute().use { Json.parseToJsonElement(it.body.string()).jsonObject }
-    }
+    private fun fake(path: String, body: String? = null) = fakes.frame(path, body)
+    private fun jpeg(name: String, extra: Int = 1000) = testJpeg(File(tmp.root, name), extra)
+    private fun homeRoute(frame: () -> JoinedFrame?) = HomeRoute(frame)
 
     private fun photosOnFrame() = fake("state")["photos"]!!.jsonArray.size
 
@@ -75,23 +47,6 @@ class HomeTest {
         fail("expected $code")
     } catch (e: FrameRefused) {
         assertEquals(code, e.code)
-    }
-
-    /** A small baseline 4:2:0 JPEG. Extra bytes in a comment make each one different and as large as wanted. */
-    private fun jpeg(name: String, extra: Int = 1000): File {
-        val image = java.awt.image.BufferedImage(1280, 800, java.awt.image.BufferedImage.TYPE_INT_RGB)
-        val out = java.io.ByteArrayOutputStream()
-        javax.imageio.ImageIO.write(image, "jpg", out)
-        val d = out.toByteArray()
-        val notes = java.io.ByteArrayOutputStream()
-        var left = extra
-        while (left > 0) {
-            val n = minOf(left, 60_000)
-            notes.write(byteArrayOf(0xFF.toByte(), 0xFE.toByte(), ((n + 2) shr 8).toByte(), (n + 2).toByte()))
-            notes.write(Random.nextBytes(n))
-            left -= n
-        }
-        return File(tmp.root, name).apply { writeBytes(d.copyOfRange(0, 2) + notes.toByteArray() + d.copyOfRange(2, d.size)) }
     }
 
     @Test fun `join, send, look, delete`() = runBlocking {
@@ -148,7 +103,7 @@ class HomeTest {
         }
         val scope = CoroutineScope(Dispatchers.Default)
         try {
-            val list = WaitingList(QueueStore(File(tmp.root, "waiting")), listOf(HomeRoute { JoinedFrame(id, api) }), work, scope)
+            val list = WaitingList(QueueStore(File(tmp.root, "waiting")), listOf(homeRoute { JoinedFrame(id, api) }), work, scope)
             suspend fun pick(vararg f: File) = f.forEach { from -> list.add(FrameWay.Landscape) { from.copyTo(it) } }
             suspend fun until(what: String, test: (List<QueuedPhoto>) -> Boolean) =
                 withTimeout(15_000) { list.photos.first(test) }.also { println("$what: ${it.map(QueuedPhoto::stage)}") }
@@ -181,6 +136,7 @@ class HomeTest {
             pick(File(tmp.root, "6.jpg"))
             list.sendChosen(false)
             until("refused") { l -> l.last().problem == SendProblem.Refused }
+            fakes.expected = 1 // this one was wrong on purpose
             list.clearDone()
 
             fake("set", """{"forgetPhones":true}""")
@@ -210,12 +166,12 @@ class HomeTest {
     @Test fun `nobody there, or another frame`() = runBlocking {
         val api = join()
         val id = api.status().id
-        assertEquals(Reach.Ready, HomeRoute { JoinedFrame(id, api) }.reach())
-        assertEquals(Reach.NotNow, HomeRoute { JoinedFrame("another", api) }.reach())
-        assertEquals(Reach.JoinAgain, HomeRoute { null }.reach())
-        assertEquals(Reach.JoinAgain, HomeRoute { JoinedFrame(id, HomeApi(http, address, "old token")) }.reach())
+        assertEquals(Reach.Ready, homeRoute { JoinedFrame(id, api) }.reach())
+        assertEquals(Reach.NotNow, homeRoute { JoinedFrame("another", api) }.reach())
+        assertEquals(Reach.None, homeRoute { null }.reach())
+        assertEquals(Reach.JoinAgain, homeRoute { JoinedFrame(id, HomeApi(http, address, "old token")) }.reach())
         fake("set", """{"offline":true}""")
-        assertEquals(Reach.NotNow, HomeRoute { JoinedFrame(id, api) }.reach())
-        assertEquals(Reach.NotNow, HomeRoute { JoinedFrame(id, HomeApi(http, FrameAddress("8.8.8.8"), "t")) }.reach())
+        assertEquals(Reach.NotNow, homeRoute { JoinedFrame(id, api) }.reach())
+        assertEquals(Reach.NotNow, homeRoute { JoinedFrame(id, HomeApi(http, FrameAddress("8.8.8.8"), "t")) }.reach())
     }
 }
