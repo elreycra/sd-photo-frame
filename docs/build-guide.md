@@ -33,6 +33,8 @@ Use the [shopping list](../hardware/shopping-list.md). It has seven lines, with 
 
 **The one mistake to avoid:** get the board **without** soldered pins, "Board only (Standard Ver.)". The versions called KIT-A and KIT-B come with a camera, and their pins do not fit.
 
+**The other one:** the seven screws have to be exactly M2.5 x 12 mm. Longer ones can damage the screen.
+
 While you wait for the parcel, print.
 
 ## 2. Print
@@ -70,7 +72,9 @@ Nothing may be plugged into the wall or the computer now.
 | The wide white ribbon | The wide socket | The socket marked **DISPLAY**. Not the one marked CAMERA |
 | The thin red and black one | The small socket | The white plug marked **USB**, with V, D-, D+ and G next to it |
 
-- The wide sockets have a small latch. Pull it open, slide the cable straight in, and push the latch back. On the screen, the metal contacts face you ([Waveshare's note](https://www.waveshare.com/wiki/10.1-DSI-TOUCH-A)). Do not fold the cable sharply.
+- The wide sockets have a small latch. Pull it open, slide the cable straight in, and push the latch back. On the screen, the metal contacts face you ([Waveshare's note](https://www.waveshare.com/wiki/10.1-DSI-TOUCH-A)).
+- Do not fold or pull the ribbon. Loose bends are fine.
+- We do not know yet which way the contacts face at the board. Look into the socket: its little metal springs are on one side, and the contacts have to touch them. If the screen stays dark, unplug everything and turn this end around. **Remember which way round it worked**, or take a photo. You need it again in part 4.
 - **Look twice: red has to go to V, and black to G.** The wrong way round can damage the screen.
 
 **Switch it on**
@@ -131,7 +135,8 @@ A frame like this is a lovely present for someone who does not like computers. P
 |---|---|
 | The installer shows no line for the board | Another USB cable first, because many only charge. Then another socket on the computer |
 | The installer cannot connect | Hold the small **BOOT** button on the board while you plug in the cable. Let go and try again |
-| The screen stays dark | Unplug. Is the ribbon straight, all the way in and locked at both ends? Is it in the socket marked DISPLAY? Is red on V? |
+| The screen stays dark | Unplug. Is red on V? Is the ribbon in the socket marked DISPLAY, straight, all the way in and locked at both ends? Then turn the end at the board around, as in [part 3](#3-wake-it-up-on-the-table) |
+| The screen shows plain colours and no words | It tests itself. Unplug it, check the ribbon and try again. If it stays like that, please [tell us](https://github.com/elreycra/sd-photo-frame/issues) |
 | The screen flickers or the frame starts again and again | The supply is too weak. Use one with 5 V and 3 A |
 | "This card needs to be prepared" | Cards over 32 GB usually need this once. Save what is on the card first, because it will be erased |
 | The app does not find the frame | Phone and frame have to be on the same Wi-Fi, and not on a guest network |

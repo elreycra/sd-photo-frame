@@ -1,0 +1,64 @@
+{
+  "version": "0.9.1",
+  "board": "waveshare_p4_wifi6_dsi_touch_a_10_1",
+  "settings": {
+    "offset": 69632,
+    "size": 24576
+  },
+  "builds": [
+    {
+      "name": "chip before 3.0",
+      "minRevision": 100,
+      "maxRevision": 199,
+      "parts": [
+        {
+          "file": "old/bootloader.bin",
+          "offset": 8192,
+          "sha256": "6beb3ff7ef772a1b4f401982cceb2fd4ba4ce01b0018c36e7e80ab56aa0118c0"
+        },
+        {
+          "file": "old/partition-table.bin",
+          "offset": 65536,
+          "sha256": "03428504c24699fd3b12843c0aeec4873fce0276a3b144abc8e75c7c82e0675c"
+        },
+        {
+          "file": "old/start-record.bin",
+          "offset": 94208,
+          "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+        },
+        {
+          "file": "old/photoframe.bin",
+          "offset": 131072,
+          "sha256": "59542b6134e29feec1fe649b2a04e03a31888b320547b11932f6dcafc75200fd"
+        }
+      ]
+    },
+    {
+      "name": "chip 3.0 or newer",
+      "minRevision": 300,
+      "maxRevision": 399,
+      "parts": [
+        {
+          "file": "new/bootloader.bin",
+          "offset": 8192,
+          "sha256": "0c1d876097ca909fadd84292f9d48da4f4698015286898411adf381e461e18c3"
+        },
+        {
+          "file": "new/partition-table.bin",
+          "offset": 65536,
+          "sha256": "03428504c24699fd3b12843c0aeec4873fce0276a3b144abc8e75c7c82e0675c"
+        },
+        {
+          "file": "new/start-record.bin",
+          "offset": 94208,
+          "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+        },
+        {
+          "file": "new/photoframe.bin",
+          "offset": 131072,
+          "sha256": "ec33b7b1028378c3d29fd6b1f982c7b39617caa1b6e994c892063143eb2ef4c4"
+        }
+      ]
+    }
+  ]
+}

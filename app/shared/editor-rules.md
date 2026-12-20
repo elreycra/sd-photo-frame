@@ -73,7 +73,7 @@ Each app keeps its copy in **one** file, sizes and colours together, with a test
 
 | Part today | Size | Source |
 |---|---|---|
-| `rail` | 282.58 x 201.36 | The window and an even border of 34, from [looks-waveshare](../../enclosure/looks-waveshare/README.md) |
+| `rail` | 282.58 x 201.36 | The window and an even border of 34, from [looks-waveshare](../../enclosure/older-ideas/looks-waveshare/README.md) |
 | `inner slope` | 264.58 x 183.36 | Starts 9 from the outside, in `looks.py`. Darker, because it faces inwards |
 | `liner` | 242.58 x 161.36 | Starts 20 from the outside, in `looks.py` |
 | `window` | 214.58 x 133.36 | `enclosure/params.py`. It hides 1 mm, about 6 pixels, of the picture per side |

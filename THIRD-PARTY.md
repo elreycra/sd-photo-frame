@@ -4,10 +4,16 @@ This project uses the work of the people below. Thank you. Each part keeps its o
 
 ## In the frame's software
 
+The program in [installer/firmware](installer/firmware) contains all of these.
+
 | What | Used for | Licence |
 |---|---|---|
-| [ESP-IDF](https://github.com/espressif/esp-idf) 6.0.3, by Espressif, with the parts it contains | Runs the board | Apache-2.0, its parts have their own |
+| [ESP-IDF](https://github.com/espressif/esp-idf) 6.0.3, by Espressif | Runs the board | Apache-2.0. The parts inside it have their own, listed in the [firmware's README](firmware/README.md#code-and-fonts-from-others) |
 | [libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo) 3.2.0 | Opens photos | IJG and modified BSD |
+| [esp_hosted](https://components.espressif.com/components/espressif/esp_hosted), [esp_wifi_remote](https://components.espressif.com/components/espressif/esp_wifi_remote), [mdns](https://components.espressif.com/components/espressif/mdns) and what they need, by Espressif | Wi-Fi, and the name photoframe.local | Apache-2.0 |
+| Start-up table from [waveshare/esp_lcd_jd9365](https://components.espressif.com/components/waveshare/esp_lcd_jd9365) 2.0.0, (c) Espressif Systems | Switches the screen on | [Apache-2.0](firmware/third_party/esp_lcd_jd9365/LICENSE) |
+| [Atkinson Hyperlegible Next](https://github.com/google/fonts/tree/main/ofl/atkinsonhyperlegiblenext), by the Braille Institute and others | The letters on the screen, made to be easy to read | [SIL OFL 1.1](firmware/third_party/atkinson-hyperlegible-next/OFL.txt) |
+| [Time zone database](https://www.iana.org/time-zones) 2026f | Knows when the clocks change | Public domain |
 
 This software is based in part on the work of the Independent JPEG Group.
 
