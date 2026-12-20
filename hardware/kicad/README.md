@@ -1,8 +1,10 @@
-# Schematic
+# Circuit diagram of our own board
 
-KiCad 10 project for the custom board, Rev 0.1, 2026-12-20. Open `photoframe.kicad_pro`, or read [schematic.pdf](schematic.pdf).
+**You do not need this to build a frame.** See the [shopping list](../shopping-list.md) for that.
 
-**State: checked on a computer only.** No board exists and no second person has reviewed it. Passing these checks does not prove that it works. There is no board layout yet.
+KiCad 10 project, Rev 0.1, 2026-12-20. Open `photoframe.kicad_pro`, or read [schematic.pdf](schematic.pdf).
+
+**A design on paper, checked on a computer only.** No board exists and no second person has reviewed it. Passing these checks does not prove that it works. There is no board layout yet. What has to be done before ordering is in the [hardware readme](../README.md#what-has-to-be-done-before-anyone-orders-it).
 
 ## Pages
 
@@ -46,17 +48,17 @@ KiCad leaves four of its rules off by default. They are switched on in this proj
 
 ## Rule for layout
 
-**The card slot sits on an edge of the board, with its opening facing out.** The owner must be able to change the card from outside, without tools and without opening the frame. This is a must, ST2 in the [spec](../../docs/spec.md). USB-C also has to be reachable, and neither may face the left or right side of the frame ([interfaces](../../docs/interfaces.md)).
+**The card slot sits on an edge of the board, with its opening facing out.** The owner must be able to change the card from outside, without tools and without opening the frame. This is a must, ST2 in the [spec](../../docs/spec.md). USB-C also has to be reachable, in landscape and in portrait ([interfaces](../../docs/interfaces.md)).
 
 ## Open before layout
 
-1. **Strip below the screen:** 28 mm high. The card slot is 11.95 x 11.40 mm and the card sticks out 4 mm ([Molex drawing](https://datasheet.lcsc.com/datasheet/pdf/541e9f28cb856b9ee4390625509ae3af.pdf?productCode=C585350)), so it fits. Whether the whole board fits is only known after layout.
+1. **Strip below the screen:** 28 mm high in the first frame design. Check it against the final 3D parts. The card slot is 11.95 x 11.40 mm and the card sticks out 4 mm ([Molex drawing](https://datasheet.lcsc.com/datasheet/pdf/541e9f28cb856b9ee4390625509ae3af.pdf?productCode=C585350)), so it fits. Whether the whole board fits is only known after layout.
 2. **Footprints:** choose one for SW201 and SW202. J601 uses the Hirose FH12 footprint. The cheaper AFC01 socket has the same pins, but its side tabs are slightly different.
 3. **Crystal:** the load of this order code is unknown, so 12 pF for C237 and C238 is a starting value.
-4. **Voltage at the screen:** it needs at least 4.75 V. A weak supply or thin cable can drop below that. Measure it on the prototype.
+4. **Voltage at the screen:** it needs at least 4.75 V. A weak supply or thin cable can drop below that. Measure it on the first board.
 5. **Cable contacts:** confirm which way they face with the real cable.
 6. **Chip revision:** this design needs ESP32-P4 revision 3.x.
 
 ## Licences
 
-`lib/photoframe.pretty/ESP32-P4.kicad_mod` comes from [espressif/kicad-libraries](https://github.com/espressif/kicad-libraries), commit d5b68fd, and is unchanged. The other symbols come from the KiCad libraries, except ESP32-P4NRW32X and TPS61169DCK, which were drawn for this project from their datasheets. Both libraries use CC BY-SA 4.0 with an exception for designs made with them. Keep this note with the files.
+The design is under [CERN-OHL-P-2.0](../../LICENSES/CERN-OHL-P-2.0.txt). One footprint and most symbols come from others, see [the list](../README.md#from-others). Keep that list with the files.
