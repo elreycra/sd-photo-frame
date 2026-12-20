@@ -248,3 +248,16 @@ public enum FrameLook {
         return Layout(outside: centred(outside), mat: centred(mat), window: centred(window), picture: centred(picture), scale: k)
     }
 }
+
+extension Geometry {
+    /// Where the finished picture of a recipe ends up on a frame that hangs this way.
+    public static func placeOnFrame(_ photo: PixelSize, _ r: Recipe, hangs: FrameWay, screen: Screen) -> CGRect {
+        place(pictureSize(photo, r, screen: screen, limit: longestSide), on: screen.size(hangs))
+    }
+
+    /// Whether black will show next to or above the picture on the real frame.
+    public static func blackOnFrame(_ photo: PixelSize, _ r: Recipe, hangs: FrameWay, screen: Screen) -> (sides: Bool, aboveAndBelow: Bool) {
+        let p = placeOnFrame(photo, r, hangs: hangs, screen: screen), s = screen.size(hangs)
+        return (p.width < s.w - 1, p.height < s.h - 1)
+    }
+}
