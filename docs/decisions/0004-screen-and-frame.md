@@ -32,20 +32,20 @@ The first choice was the all-in-one Waveshare ESP32-P4-WIFI6-Touch-LCD-10.1. The
 | Outside | 250.2 x 169.0 mm | Screen 239.0 x 147.0 mm |
 | Space at each side and top and bottom | 1.9 and 17 mm | 7.5 and 28 mm |
 | Thickness | 12 mm | 10.8 mm for the screen, plus the board behind it |
-| Price shown | $74.99 to $88.99 for three sizes | Screen $54.99. Board and kits $28.99 to $84.99 |
+| Price shown | $74.99 to $88.99 for three sizes | $83.98 for the plain board and the screen |
 
 The second option has another advantage: the custom board only has to replace the small board. The screen can stay the same.
 
 ## What this costs us
 
 - The stack is thicker, so it sticks out behind most frames. Shop pages list 8x10 frames between 8.7 and 38.1 mm deep inside.
-- One more cable to connect for the builder.
+- One more cable to connect for the builder, and a little soldering: the screen's 5 V cable goes to the board's pin header, and the plain board comes with its pins loose.
 - The mat makes the side borders narrower than the top and bottom ones. The paper mock-up shows whether that looks right.
 - Heat needs a way out of a closed back.
 
 ## Still to confirm before buying
 
-- The exact price of the plain board. Do not buy the `-M` version or KIT-B: their 11 mm pins are on the card side and would make the frame about 8 mm deeper.
+- Price, read on 2026-12-20: plain board $28.99 and screen $54.99, so **$83.98** before shipping. Do not buy the `-M` version or KIT-B: their 11 mm pins are on the card side and would make the frame about 8 mm deeper.
 - That the cables come with the screen. Waveshare's page lists a 12 cm display cable, two ribbon cables of about 200 mm and a power cable of about 150 mm.
 - The chip revision, 1.3 or 3.x.
 

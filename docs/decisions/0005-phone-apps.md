@@ -1,6 +1,6 @@
 # Decision 5: phone apps
 
-**Status:** accepted for real iPhone and Android apps with an editor, 2026-12-20. Flutter and the way of publishing are proposed.
+**Status:** accepted, 2026-12-20. Only the way of publishing is still open.
 
 ## Context
 
@@ -8,17 +8,19 @@ The project owner chose real apps over a web app. The apps also need a simple ed
 
 ## Decision
 
-- One app for iPhone and Android, from one set of code, written in Flutter.
-- The app does everything at home and away, and picks the way by itself. At home it talks to the frame. Away it uses the mailbox.
+- Two separate apps: iPhone in Swift, Android in Kotlin. The planning session had proposed one shared app in Flutter, and the project owner chose two.
+- One set of shared rules, with worked examples that both apps are tested against. This is what keeps the two editors the same.
+- Each app does everything at home and away, and picks the way by itself. At home it talks to the frame. Away it uses the mailbox.
 - The editor applies the changes on the phone and sends a finished picture. The frame does not need to know what was edited.
 
 ## Options
 
-| | Flutter | React Native | Two separate apps |
+| | Two separate apps | Flutter | React Native |
 |---|---|---|---|
-| Work | One app | One app | Twice the work |
-| Editor and preview | Draws everything itself, so both phones show the same | Depends on add-ons | Best possible |
-| Needs a paid build service | No | No, though its common tools push one | No |
+| Work | Every feature is built twice | Once | Once |
+| Feel on each phone | Best | Good | Good |
+| Editor and preview | Must be kept equal by tests | The same by itself | Depends on add-ons |
+| Extra tools to install | None beyond Xcode and Android Studio | Flutter | Several |
 
 ## Publishing and its cost
 
@@ -34,6 +36,7 @@ So the apps can be built and tested for nothing. The fee only matters when other
 
 ## What this costs us
 
+- Twice the app work, and a risk that the two apps drift apart. A change to a shared rule goes through the app logic session.
 - iPhone senders depend on the yearly Apple fee being paid. If it lapses, the app leaves the store.
 - Phones ask for permission before an app may talk to devices on home Wi-Fi. The app has to explain why.
 - Store review can refuse or delay an update.
