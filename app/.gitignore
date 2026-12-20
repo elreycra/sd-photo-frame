@@ -11,3 +11,4 @@ local.properties
 *.iml
 __pycache__/
 /fake-frame/card/
+/fake-frame/*-memory.json

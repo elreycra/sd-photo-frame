@@ -86,7 +86,7 @@ Body: the JPEG, with `Content-Type: image/jpeg` and `Content-Length`. `X-Photo-M
 
 Changing `hangs` turns the picture on the frame right away, without a restart, and `status` shows the new value in its next answer. In portrait the USB-C side always points down, so two choices are enough.
 
-## Not needed in the apps yet
+## Blocking old invites, and erasing the card
 
 - `POST /api/v1/invite/reset` answers `{"token":"…"}` with a new token for the caller. All other phones have to join again.
 - `POST /api/v1/card/format` with `{"confirm":"ERASE"}` answers `202`. `card.state` becomes `waiting_for_button` for 30 seconds, then `erasing` once someone confirms on the frame. A touch counts as well as a button, the name stays as it is.
