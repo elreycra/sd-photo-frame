@@ -1,6 +1,7 @@
 """Tests of the fake frame. Run with: python3 -m unittest, in this folder."""
 import base64
 import contextlib
+import hashlib
 import http.client
 import io
 import json
@@ -12,6 +13,7 @@ import time
 import unittest
 
 import fake_frame
+import qr
 
 # 64x40 pictures, made once with Pillow so that the tests need nothing installed.
 GOOD = base64.b64decode(
@@ -224,9 +226,22 @@ class FakeFrameTest(unittest.TestCase):
         self.assertNotIn("unknown", s)
         self.assertEqual(self.call("GET", "/api/v1/status")[1]["display"], {"width": 1280, "height": 800, "hangs": "portrait"})
         for wrong in [{"hangs": "sideways"}, {"brightness": 0}, {"brightness": True}, {"slideshow": {"seconds": 1}},
-                      {"schedule": {"on": "25:00"}}, {"name": ""}, {"slideshow": 5}, [1]]:
+                      {"schedule": {"on": "25:00"}}, {"timeZone": "Mars/Base 1"}, {"timeZone": 5}, {"name": ""}, {"slideshow": 5}, [1]]:
             self.assertEqual(self.code(put(wrong)), (400, "bad_request"), wrong)
         self.assertEqual(self.call("GET", "/api/v1/settings")[1], s, "a wrong value changes nothing")
+
+    def test_time_zone_is_a_name(self):
+        self.assertEqual(self.call("PUT", "/api/v1/settings", {"timeZone": "Europe/Madrid"})[1]["timeZone"], "Europe/Madrid")
+
+    def test_code_to_scan(self):
+        link = self.call("GET", "/fake/state", token=None)[1]["link"]
+        self.assertEqual(link, "http://photoframe.local/#c=123456")
+        # This exact code was read back with Apple's Core Image and Vision when it was made.
+        rows = ["".join("#" if on else "." for on in row) for row in qr.squares(link)]
+        self.assertEqual(hashlib.sha256("\n".join(rows).encode()).hexdigest(), "f39e25197072caa8aa44f2f98dddf746ee3461230cb8a27e5acad36a90326449")
+        qr.squares("x" * 53)
+        with self.assertRaises(ValueError):
+            qr.squares("x" * 54)
 
     def test_erasing_needs_both_steps(self):
         self.send(GOOD)

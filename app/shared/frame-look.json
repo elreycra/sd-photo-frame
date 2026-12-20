@@ -1,0 +1,10 @@
+{
+ "about": "How the frame around the picture is drawn in the preview. Rules in editor-rules.md, under The drawing of the frame. Sizes in millimetres, landscape.",
+ "state": "Placeholder. The owner will choose the look of the printed frame. See docs/decisions/0006-printed-kit.md",
+ "layers": [
+  {"name": "frame", "size": [284.0, 233.0], "corner": 0, "light": "#2E2824", "dark": "#15120F"},
+  {"name": "mat", "size": [241.3, 190.3], "corner": 0, "light": "#F8F5EE", "dark": "#F8F5EE"}
+ ],
+ "window": {"size": [214.58, 133.36], "corner": 0},
+ "picture": [216.58, 135.36]
+}

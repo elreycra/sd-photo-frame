@@ -5,24 +5,6 @@
   800
  ],
  "limit": 2560,
- "look": {
-  "outside": [
-   284.0,
-   233.0
-  ],
-  "mat": [
-   241.3,
-   190.3
-  ],
-  "window": [
-   214.58,
-   133.36
-  ],
-  "picture": [
-   216.58,
-   135.36
-  ]
- },
  "geometry": [
   {
    "name": "4:3 photo fills a landscape frame",

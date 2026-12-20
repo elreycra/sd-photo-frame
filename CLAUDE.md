@@ -11,7 +11,10 @@ One planning session owns `docs/`. Each part has its own session and stays in it
 | Circuit board | `hardware/` | `hardware/...` |
 | Firmware | `firmware/` | `firmware/...` |
 | 3D parts | `enclosure/` | `enclosure/...` |
-| App and mailbox | `app/`, `mailbox/` | `app/...` |
+| App logic, shared rules, fake frame | `app/`, except the two below | `app/phone-apps` |
+| iPhone app | `app/ios/` | its own branch |
+| Android app | `app/android/` | its own branch |
+| Mailbox | `mailbox/` | Not started, waits for the owner's yes |
 
 - Do not edit another part's folder. Ask the planning session.
 - To change an interface, edit `docs/interfaces.md` in its own commit and explain why.
@@ -19,6 +22,7 @@ One planning session owns `docs/`. Each part has its own session and stays in it
 
 ## Limits that always apply
 
+- This is a kit that people build for fun. Users buy every part themselves, the whole frame is 3D printed, and it must be easy to build and good to use. See decision 6.
 - The project owner pays nothing to run this. Do not add a service that bills them. The only open exception is the app store fees in decision 5, and nobody pays those without the owner saying so.
 - Never delete or change an owner's photos unless they asked.
 - No passwords, keys or tokens in the repo or on the SD card.

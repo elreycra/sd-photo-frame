@@ -10,16 +10,11 @@ mistake in one of them shows up. Run it again after changing a rule:
 import json
 import math
 import pathlib
+import re
 import sys
 
 SCREEN = (1280, 800)
 LIMIT = 2560
-LOOK = {
-    "outside": [284.0, 233.0],
-    "mat": [241.3, 190.3],
-    "window": [214.58, 133.36],
-    "picture": [216.58, 135.36],
-}
 
 
 def rnd(x):
@@ -122,7 +117,30 @@ def recipe(shape, way, box, turns=0, tilt=0.0):
     return {"turns": turns, "tilt": tilt, "shape": shape, "way": way, "box": box}
 
 
+def check_look():
+    """frame-look.json must be something both apps can draw."""
+    look = json.loads(pathlib.Path(__file__).with_name("frame-look.json").read_text())
+    outer = None
+    for part in [*look["layers"], {"name": "window", **look["window"]}]:
+        w, h = part["size"]
+        if not w > h > 0 or not 0 <= part["corner"] <= h / 2:
+            sys.exit(f"frame-look.json: {part['name']} has an impossible size")
+        if outer and (w > outer[0] or h > outer[1]):
+            sys.exit(f"frame-look.json: {part['name']} is larger than what is around it")
+        outer = (w, h)
+        if part["name"] != "window":
+            for shade in ("light", "dark"):
+                if not re.fullmatch(r"#[0-9A-F]{6}", part[shade]):
+                    sys.exit(f"frame-look.json: {part['name']} needs a {shade} colour like #2E2824")
+    pw, ph = look["picture"]
+    if outer[0] > pw or outer[1] > ph:
+        sys.exit("frame-look.json: the window is larger than the picture")
+    if abs(pw / ph - SCREEN[0] / SCREEN[1]) > 0.001:
+        sys.exit("frame-look.json: the picture does not have the shape of the screen")
+
+
 def main():
+    check_look()
     wide, tall, square, big = (4032, 3024), (3024, 4032), (2000, 2000), (8064, 6048)
     whole = [0.5, 0.5, 1.0, 1.0]
     cases = [
@@ -167,7 +185,7 @@ def main():
                for s in [(2560, 1600), (1600, 2560), (2560, 1920), (1920, 2560), (999, 777), (1, 1), (2560, 256), (8, 5)]
                for sc in [(1280, 800), (800, 1280)]]
     text = json.dumps({"about": "Made by make_vectors.py from editor-rules.md. Do not edit by hand.",
-                       "screen": list(SCREEN), "limit": LIMIT, "look": LOOK, "geometry": geometry,
+                       "screen": list(SCREEN), "limit": LIMIT, "geometry": geometry,
                        "suggestions": suggestions, "colours": colours, "placing": placing}, indent=1) + "\n"
     path = pathlib.Path(__file__).with_name("vectors.json")
     if "--check" in sys.argv:

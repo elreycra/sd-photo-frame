@@ -1,0 +1,392 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "b60dc664-edb3-5e41-9e65-b7427d71a678")
+	(paper "A4")
+	(title_block
+		(title "Photo frame main board")
+		(date "2026-12-20")
+		(rev "0.1")
+		(company "Open photo frame, circuit board")
+		(comment 1 "Drawn and checked on a computer only. Never built.")
+		(comment 2 "Start with hardware/README.md and hardware/pinmap.md.")
+	)
+	(lib_symbols)
+	(text "22 pin cable to the screen\nTwo data lanes, control bus\n5 V for the screen"
+		(exclude_from_sim no)
+		(at 114.76 121.84 0)
+		(effects
+			(font
+				(size 1.8 1.8)
+			)
+			(justify left top)
+		)
+		(uuid "0a51fa6f-e2a7-5a7e-837c-bcadfbc9b757")
+	)
+	(text "NOT FITTED. For a cheaper panel\n40 pin connector, backlight driver\nDelete this page if not chosen"
+		(exclude_from_sim no)
+		(at 206.2 121.84 0)
+		(effects
+			(font
+				(size 1.8 1.8)
+			)
+			(justify left top)
+		)
+		(uuid "2c32aaa5-ba5a-52ac-aded-c9a32ca89959")
+	)
+	(text "USB-C in, protection\n3.3 V supply, up to 3 A\nTest points"
+		(exclude_from_sim no)
+		(at 23.32 68.5 0)
+		(effects
+			(font
+				(size 1.8 1.8)
+			)
+			(justify left top)
+		)
+		(uuid "5880d823-e897-5243-a43e-18afa9fad240")
+	)
+	(text "Photo frame main board"
+		(exclude_from_sim no)
+		(at 20.32 17.78 0)
+		(effects
+			(font
+				(size 4 4)
+				(bold yes)
+				(color 30 60 140 1)
+			)
+			(justify left top)
+		)
+		(uuid "66cba513-1df3-5a28-869b-cf7fbf19b15f")
+	)
+	(text "Sources\nEspressif hardware design guidelines and reference schematic, chip revision v3.0 and later\nESP32-P4 datasheet v0.7\nWaveshare ESP32-P4-WIFI6 schematic\nWaveshare ESP32-P4-WIFI6-Touch-LCD-X schematic, Rev1.3\nFX 10.1 WXGA panel datasheet rev A\nTI TPS563201, TLV62569, TPS61169 datasheets"
+		(exclude_from_sim no)
+		(at 20.32 165.1 0)
+		(effects
+			(font
+				(size 1.5 1.5)
+			)
+			(justify left top)
+		)
+		(uuid "6d20e9b7-72d2-5070-b909-6ff2a86ffcfe")
+	)
+	(text "ESP32-P4 with all supplies\nCore supply, flash, crystal\nButtons, light, boot mode"
+		(exclude_from_sim no)
+		(at 114.76 68.5 0)
+		(effects
+			(font
+				(size 1.8 1.8)
+			)
+			(justify left top)
+		)
+		(uuid "7a499b17-c94b-5486-84db-d3dc18190fa5")
+	)
+	(text "ESP32-C6-MINI-1 on SDIO\nThe P4 can flash it"
+		(exclude_from_sim no)
+		(at 206.2 68.5 0)
+		(effects
+			(font
+				(size 1.8 1.8)
+			)
+			(justify left top)
+		)
+		(uuid "a0ac3876-d90b-5097-92e0-ead6afe0ff73")
+	)
+	(text "ESP32-P4 (chip revision v3.x) with an ESP32-C6 module for Wi-Fi, a microSD slot and a socket for a 10.1 inch 800 x 1280 screen.\nOne USB-C port for power and flashing. Nets with the same label on different sheets are connected.\n\nStatus: drawn and checked with KiCad only. No board has been made and no second person has reviewed it."
+		(exclude_from_sim no)
+		(at 20.32 27.94 0)
+		(effects
+			(font
+				(size 1.6 1.6)
+			)
+			(justify left top)
+		)
+		(uuid "d295785a-07ac-58d6-af1c-c6b11047a0a2")
+	)
+	(text "microSD, slot 0\nSwitched card power\n3.3 V and 1.8 V signalling"
+		(exclude_from_sim no)
+		(at 23.32 121.84 0)
+		(effects
+			(font
+				(size 1.8 1.8)
+			)
+			(justify left top)
+		)
+		(uuid "ed0efa8c-b944-5764-8f54-560770cce39c")
+	)
+	(sheet
+		(at 20.32 116.84)
+		(size 76.2 38.1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "33479cee-adf4-5b49-b010-315d6a4fbcf5")
+		(property "Sheetname" "SD card"
+			(at 20.32 116.14 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.8 1.8)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "card.kicad_sch"
+			(at 20.32 155.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "photoframe"
+				(path "/b60dc664-edb3-5e41-9e65-b7427d71a678"
+					(page "5")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 111.76 63.5)
+		(size 76.2 38.1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "380da6a1-a5fe-573b-9160-6059a51689c4")
+		(property "Sheetname" "ESP32-P4, flash, clock"
+			(at 111.76 62.8 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.8 1.8)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "mcu.kicad_sch"
+			(at 111.76 102.2 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "photoframe"
+				(path "/b60dc664-edb3-5e41-9e65-b7427d71a678"
+					(page "3")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 111.76 116.84)
+		(size 76.2 38.1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "8b1eab20-1e75-53e6-853b-8c0b1c1b163d")
+		(property "Sheetname" "Screen on a 22 pin cable"
+			(at 111.76 116.14 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.8 1.8)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "screen.kicad_sch"
+			(at 111.76 155.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "photoframe"
+				(path "/b60dc664-edb3-5e41-9e65-b7427d71a678"
+					(page "6")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 203.2 63.5)
+		(size 76.2 38.1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "8f6c0cec-0a79-5d66-a190-17c5be86171d")
+		(property "Sheetname" "Wi-Fi module, ESP32-C6"
+			(at 203.2 62.8 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.8 1.8)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "wifi.kicad_sch"
+			(at 203.2 102.2 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "photoframe"
+				(path "/b60dc664-edb3-5e41-9e65-b7427d71a678"
+					(page "4")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 203.2 116.84)
+		(size 76.2 38.1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "c27a4bb1-c558-5030-80a6-4bd7dc8f2f90")
+		(property "Sheetname" "Bare panel option, not fitted"
+			(at 203.2 116.14 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.8 1.8)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "barepanel.kicad_sch"
+			(at 203.2 155.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "photoframe"
+				(path "/b60dc664-edb3-5e41-9e65-b7427d71a678"
+					(page "7")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 20.32 63.5)
+		(size 76.2 38.1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "fd81a7da-a503-5bf7-816a-d913960678cd")
+		(property "Sheetname" "Power and USB"
+			(at 20.32 62.8 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.8 1.8)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "power.kicad_sch"
+			(at 20.32 102.2 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "photoframe"
+				(path "/b60dc664-edb3-5e41-9e65-b7427d71a678"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+)
