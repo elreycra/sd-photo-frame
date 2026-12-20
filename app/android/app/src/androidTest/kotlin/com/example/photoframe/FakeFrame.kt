@@ -44,7 +44,7 @@ object FakeFrame {
     }
 
     /** The frame looks into its mailbox now. Answers how many photos it found. */
-    fun collect() = JSONObject(call("check", "{}").decodeToString()).getInt("collected")
+    fun collect() = JSONObject(call("check", "").decodeToString()).getInt("collected")
     val inMailbox: Int get() = JSONObject(call("state", at = mailbox).decodeToString()).getInt("waiting")
 
     private fun lines(state: JSONObject) = state.getJSONArray("log").let { a -> List(a.length(), a::getString) }

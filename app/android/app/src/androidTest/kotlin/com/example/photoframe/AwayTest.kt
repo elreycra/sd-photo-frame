@@ -71,7 +71,7 @@ class AwayTest : Person() {
 
     private fun send(vararg photos: File) {
         pick(*photos)
-        tap("Send")
+        tap(if (photos.size == 1) "Send" else "Send ${photos.size} photos")
     }
 
     /** The owner, from nothing to a photo sent from away and one sent at home again. */

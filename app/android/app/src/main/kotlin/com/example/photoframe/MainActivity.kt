@@ -19,6 +19,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // After being closed by Android, or from the list of recent apps, the old intent comes once more.
         if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) take(intent)
+        // A link holds a key, so the activity does not keep it.
+        if (intent.action != Intent.ACTION_MAIN) intent = Intent(Intent.ACTION_MAIN)
         setContent { PhotoFrameTheme { App(app) } }
     }
 
@@ -29,8 +31,6 @@ class MainActivity : ComponentActivity() {
 
     private fun take(new: Intent) {
         val link = new.data
-        // The link holds a key, so the activity does not keep it.
-        intent = Intent(Intent.ACTION_MAIN)
         when (new.action) {
             Intent.ACTION_VIEW -> if (link != null) app.opened(link.toString())
             Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE -> {
