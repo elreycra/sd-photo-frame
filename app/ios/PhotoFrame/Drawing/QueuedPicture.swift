@@ -39,7 +39,7 @@ struct QueuedPicture: View {
 
     var body: some View {
         GeometryReader { geo in
-            let l = FrameLook.layout(in: CGRect(origin: .zero, size: geo.size), way: photo.recipe.way)
+            let l = FrameLook.current.layout(in: CGRect(origin: .zero, size: geo.size), way: photo.recipe.way)
             let scale = l.picture.width * displayScale / CGFloat(screen.size(photo.recipe.way).width)
             FrameView(way: photo.recipe.way) { area in
                 PlacedPicture(shown: shown?.recipe == photo.recipe ? shown : nil, screen: screen, area: area)

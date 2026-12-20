@@ -1,11 +1,9 @@
 import SwiftUI
 
-/// Colours of app/shared/app-design.md. The accent colour is in the asset catalog.
+/// Colours of app/shared/app-design.md. The accent colour is in the asset catalog, and the
+/// colours of the frame are in `FrameLook`.
 extension Color {
     static let wall = Color(light: 0xE9E4DB, dark: 0x2B2927)
-    static let moulding = Color(light: 0x2E2824, dark: 0x15120F)
-    static let mouldingEdge = Color(light: 0x4A423C, dark: 0x5A514A)
-    static let mat = Color(light: 0xF8F5EE, dark: 0xF8F5EE)
     /// Text and icons on top of the accent colour.
     static let onAccent = Color(light: 0xFFFFFF, dark: 0x10302E)
 

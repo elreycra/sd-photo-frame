@@ -15,14 +15,31 @@ struct Vectors: Decodable {
     struct Sample: Decodable { var `in`: [Int]; var out: [Int] }
     struct Colour: Decodable { var light: Light; var matrix: [[Double]]; var samples: [Sample] }
     struct Placing: Decodable { var size: [Int]; var screen: [Int]; var placed: [Double] }
-    var screen: [Int], limit: Int, look: [String: [Double]]
+    var screen: [Int], limit: Int
     var geometry: [Crop], suggestions: [Suggestion], colours: [Colour], placing: [Placing]
 
-    static let shared: Vectors = {
-        var url = URL(fileURLWithPath: #filePath)
-        for _ in 0..<5 { url.deleteLastPathComponent() } // up to app/
-        return try! JSONDecoder().decode(Vectors.self, from: Data(contentsOf: url.appending(path: "shared/vectors.json")))
-    }()
+    static let shared = sharedFile(Vectors.self, "vectors.json")
+}
+
+/// The frame's look, as app/shared has it.
+struct SharedLook: Decodable {
+    struct Layer: Decodable { var name: String, size: [Double], corner: Double, light: String, dark: String }
+    struct Window: Decodable { var size: [Double], corner: Double }
+    var layers: [Layer], window: Window, picture: [Double]
+}
+
+/// What may be in a scanned code.
+struct SharedLinks: Decodable {
+    struct Good: Decodable { var link: String, host: String, port: Int, code: String }
+    struct Bad: Decodable { var link: String, why: String }
+    var good: [Good], bad: [Bad]
+}
+
+/// A file of app/shared, which both apps are tested against.
+func sharedFile<T: Decodable>(_ type: T.Type, _ name: String) -> T {
+    var url = URL(fileURLWithPath: #filePath)
+    for _ in 0..<5 { url.deleteLastPathComponent() } // up to app/
+    return try! JSONDecoder().decode(T.self, from: Data(contentsOf: url.appending(path: "shared/" + name)))
 }
 
 extension Box {

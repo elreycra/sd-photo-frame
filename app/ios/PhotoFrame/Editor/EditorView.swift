@@ -89,14 +89,14 @@ private struct Wall: View {
         GeometryReader { geo in
             let t = Geometry.turned(model.photo, model.live.turns)
             let small = min(130, min(geo.size.width, geo.size.height) * 0.36), gap: CGFloat = 8
-            let w = CGFloat(t.width), h = CGFloat(t.height)
+            let w = CGFloat(t.width), h = CGFloat(t.height), frame = FrameLook.current.outside(model.live.way)
             let below = min(geo.size.width / w, (geo.size.height - small - gap) / h)
             let beside = min((geo.size.width - small - gap) / w, geo.size.height / h)
             let layout = below >= beside ? AnyLayout(VStackLayout(alignment: .trailing, spacing: gap)) : AnyLayout(HStackLayout(alignment: .bottom, spacing: gap))
             layout {
                 CropBoxView(model: model)
                 FramePreview(model: model)
-                    .frame(width: small, height: small * (below >= beside && model.live.way == .landscape ? 0.83 : 1))
+                    .frame(width: small, height: small * (below >= beside ? min(1, frame.height / frame.width) : 1))
                     .allowsHitTesting(false)
             }
         }
@@ -124,7 +124,7 @@ struct FramePreview: View {
     }
 
     private func wish(_ size: CGSize) -> PreviewDrawer.Wish {
-        let l = FrameLook.layout(in: CGRect(origin: .zero, size: size), way: model.live.way)
+        let l = FrameLook.current.layout(in: CGRect(origin: .zero, size: size), way: model.live.way)
         let pixels = model.screen.size(model.live.way).width
         return .init(recipe: model.live, scale: min(1, l.picture.width * displayScale / CGFloat(pixels)))
     }
@@ -157,7 +157,7 @@ private struct FrameGestures: ViewModifier {
 
     func body(content: Content) -> some View {
         GeometryReader { geo in
-            let area = FrameLook.layout(in: CGRect(origin: .zero, size: geo.size), way: model.live.way).picture
+            let area = FrameLook.current.layout(in: CGRect(origin: .zero, size: geo.size), way: model.live.way).picture
             content
                 .contentShape(.rect)
                 .gesture(

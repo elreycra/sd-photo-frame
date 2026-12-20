@@ -223,32 +223,6 @@ public enum Geometry {
     static func gcd(_ a: Int, _ b: Int) -> Int { b == 0 ? a : gcd(b, a % b) }
 }
 
-/// The sizes of the drawn frame in millimetres, landscape. Sources in editor-rules.md.
-public enum FrameLook {
-    public static let outside = CGSize(width: 284, height: 233)
-    public static let mat = CGSize(width: 241.3, height: 190.3)
-    public static let window = CGSize(width: 214.58, height: 133.36)
-    public static let picture = CGSize(width: 216.58, height: 135.36)
-
-    public struct Layout: Equatable, Sendable {
-        public var outside, mat, window, picture: CGRect
-        /// Points per millimetre.
-        public var scale: CGFloat
-    }
-
-    /// Draws the frame as large as it fits, in the middle of `area`.
-    public static func layout(in area: CGRect, way: FrameWay) -> Layout {
-        func hang(_ s: CGSize) -> CGSize { way == .landscape ? s : CGSize(width: s.height, height: s.width) }
-        let o = hang(outside)
-        let k = min(area.width / o.width, area.height / o.height)
-        func centred(_ s: CGSize) -> CGRect {
-            let h = hang(s)
-            return CGRect(x: area.midX - h.width * k / 2, y: area.midY - h.height * k / 2, width: h.width * k, height: h.height * k)
-        }
-        return Layout(outside: centred(outside), mat: centred(mat), window: centred(window), picture: centred(picture), scale: k)
-    }
-}
-
 extension Geometry {
     /// Where the finished picture of a recipe ends up on a frame that hangs this way.
     public static func placeOnFrame(_ photo: PixelSize, _ r: Recipe, hangs: FrameWay, screen: Screen) -> CGRect {
