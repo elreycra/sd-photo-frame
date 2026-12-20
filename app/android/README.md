@@ -29,7 +29,7 @@ You need a Mac, Windows or Linux computer, about 10 GB of free space, and a cabl
 
 **For the family:** give them the same file. They do not need a computer.
 
-**A new version later:** build again on the **same computer** and install over the old one. Android only accepts an update with the same signature, and that comes from a key which Android's tools made on your computer (`.android/debug.keystore` in your home folder). Keep a copy of it. With another computer you have to remove the app first. Then it forgets the frame and the photos that were still waiting. The photos on your phone and on the frame stay.
+**A new version later:** build again on the **same computer** and install over the old one. Android only accepts an update with the same signature. **The key for it is your own, and you do not have to do anything for it:** Android's tools make one by themselves the first time you build, in `.android/debug.keystore` in your home folder. It is not part of this project. Keep a copy of it, and never put it into a public place. With another computer you have to remove the app first. Then it forgets the frame and the photos that were still waiting. The photos on your phone and on the frame stay.
 
 ## Use it
 
