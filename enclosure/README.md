@@ -4,6 +4,8 @@
 
 A picture frame for your own photos, printed at home and held together by seven screws. It stands in landscape or portrait on a leg that clicks, and it can hang on a wall. No soldering, glue or drilling.
 
+**Please wait before you print the nine big parts.** The wide cable needs about 2 mm more room behind the screen, so the frame will probably get a little deeper. The [reason is in the notes](NOTES.md#cables). The small fit test will not change.
+
 **Nobody has printed it yet.** Everything was checked on a computer only, so print the [small fit test](#1-print-the-fit-test) first. All pictures here are computer drawings, not photos.
 
 ![All parts, pulled apart](classic/pictures/exploded.jpg)
@@ -84,7 +86,7 @@ Plan about an hour. Install the software on the board before you start, because 
 
    ![Tray goes into the bottom rail](classic/pictures/step-2.jpg)
 
-3. Lay both long rails face down, a few millimetres too far apart. Lay the screen in, face down, with its two sockets on the right. Then push the rails together.
+3. You have already tested the parts on the table. Now lay both long rails face down, a few millimetres too far apart. Lay the screen in, face down, with its two sockets on the right. Then push the rails together.
 
    ![Screen goes between the long rails](classic/pictures/step-3.jpg)
 
@@ -92,7 +94,14 @@ Plan about an hour. Install the software on the board before you start, because 
 
    ![Side rails slide in](classic/pictures/step-4.jpg)
 
-5. Hold the board in your hand and plug in both cables. **Red goes to V and black to G**, see [the note on cables](NOTES.md#cables). Fold the wide cable flat and tape it to the screen. Slide the lower edge of the board into the tray at a slant, under the lip, then fold it flat.
+5. **The power is off and the USB-C plug is out.** Hold the board in your hand and plug in both cables.
+
+   - **Two-wire cable:** red goes to V and black to G, see [the note on cables](NOTES.md#cables)
+   - **Wide cable, at the screen:** pull the latch of the socket forward, put the cable in with its metal contacts facing you, then push the latch back
+   - **Wide cable, at the board:** use the socket marked DISPLAY, not the one marked CAMERA
+   - **Do not fold the wide cable and do not pull it tight.** Let it turn in loose bends
+
+   Slide the lower edge of the board into the tray at a slant, under the lip, then lay it down. The board in the pictures is blue, yours may have another colour. The picture still shows the wide cable folded flat. Do not copy that, a new picture follows.
 
    ![Board goes into the tray at a slant](classic/pictures/step-5.jpg)
 

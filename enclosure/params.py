@@ -36,7 +36,7 @@ POST_CORNER_X = (111.83, -106.27)   # SOURCE
 POST_CORNER_Y = 66.5                # SOURCE
 POST_MIDDLE_X = (41.78, -16.22)     # SOURCE
 POST_MIDDLE_Y = 24.5                # SOURCE
-SCREEN_RIBBON = (71.03, 19.3)       # DERIVED ribbon socket. The cable leaves it towards -x
+SCREEN_RIBBON = (71.03, 19.3)       # DERIVED ribbon socket. It stands upright, the cable leaves it towards the back
 SCREEN_POWER = (71.03, -24.7)       # DERIVED two-wire 5 V socket
 
 # --- Main board: Waveshare ESP32-P4-WIFI6, WITHOUT pin headers -------------------------

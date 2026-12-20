@@ -22,12 +22,32 @@ The frame uses the two cables that come with the screen.
 
 | Cable | Length | Needs | Spare |
 |---|---|---|---|
-| Ribbon, 22 pins | About 200 mm | 174 mm | 26 mm |
+| Ribbon, 22 pins | About 200 mm | 163 mm in loose bends, in a deeper frame | 37 mm |
 | Power, 2-pin to 4-pin | About 150 mm | 104 mm | 46 mm |
 
 - **Red must go to V and black to G.** The wrong way round could damage the screen. Check it before you switch on
-- The ribbon folds once, flat on the metal back of the screen. Which side its contacts face after the fold is not checked
-- The smallest bend of the USB-C cable is 19 mm, standing and on a wall
+- **Do not fold the ribbon and do not pull it tight.** Waveshare says so in the [safety notes of the screen](https://www.waveshare.com/wiki/10.1-DSI-TOUCH-A)
+- Which side its contacts have to face at the board is not checked
+
+### Not solved yet: the way of the ribbon
+
+Our first plan folded the ribbon flat. That was wrong. It also ran through a screw post of the screen, because only its length had been checked.
+
+Both sockets stand upright, so the ribbon needs a loose bend at each end and two loose loops in between. A loop with a bend radius of 2.5 mm is 5.3 mm high. With 0.1 mm of air on both sides, the least it needs is:
+
+| Place | Room now | Needs | Missing |
+|---|---|---|---|
+| Between the screen and the ring of the disc | 3.8 mm | 5.5 mm | **1.7 mm** |
+| Under the two ribbon sockets of the board | 3.6 mm | 5.5 mm | **1.9 mm** |
+| Above the ribbon socket of the screen, with 3 mm of straight cable | 5.0 mm | 5.8 mm | 0.8 mm |
+
+A trial frame that is 2.5 mm deeper (29.5 mm instead of 27 mm) has room for it, with 0.6 mm to spare at the tightest place. The ribbon was compared there with our parts and with Waveshare's models of screen and board, on a computer only. That frame needs screws of 12 mm instead of 10 mm.
+
+Waveshare's model also shows a raised plate on the back of the screen, 2.6 mm high, and a ridge near its lower edge, 1.7 mm high. The trial counts both.
+
+### USB-C cable
+
+The smallest bend is 19 mm, standing and on a wall.
 
 ## Standing
 
