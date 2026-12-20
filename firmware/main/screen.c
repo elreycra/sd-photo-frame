@@ -1,8 +1,9 @@
 /* Builds with ESP-IDF v6.0.3. NOT RUN ON A BOARD YET.
  *
- * Three things hang on the screen's cables: the panel itself (picture over DSI),
- * a small chip that switches the power and the light, and the GT911 touch chip.
- * The last two share one I2C bus. Numbers and sources are in the board file. */
+ * Three things hang on the screen's ribbon cable: the panel itself (picture over
+ * DSI), a small chip that switches the power and the light, and the GT911 touch
+ * chip. The last two share one I2C bus. The red and black cable only brings the
+ * power. Numbers and sources are in the board file. */
 #include "screen.h"
 
 #include "board.h"
@@ -46,7 +47,7 @@ static esp_err_t power_on(void)
     };
     ESP_RETURN_ON_ERROR(i2c_new_master_bus(&config, &bus), TAG, "I2C");
     ESP_RETURN_ON_ERROR(i2c_master_bus_add_device(bus, &device, &control), TAG, "I2C");
-    ESP_RETURN_ON_ERROR(set(PF_LCD_CONTROL_POWER, 0x11), TAG, "the screen does not answer, is its 6 wire cable in?");
+    ESP_RETURN_ON_ERROR(set(PF_LCD_CONTROL_POWER, 0x11), TAG, "the screen does not answer. Check the ribbon cable and the red and black power cable");
     ESP_RETURN_ON_ERROR(set(PF_LCD_CONTROL_POWER, 0x17), TAG, "power");
     ESP_RETURN_ON_ERROR(set(PF_LCD_CONTROL_BRIGHTNESS, 0), TAG, "light");
     vTaskDelay(pdMS_TO_TICKS(100));

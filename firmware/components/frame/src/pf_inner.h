@@ -21,7 +21,7 @@ typedef enum { MAILBOX_OFF, MAILBOX_OK, MAILBOX_UNREACHABLE, MAILBOX_WRONG_PASSW
 enum {
     NEWS_PHONE = 1, NEWS_CARD_FULL = 2, NEWS_ASK_ERASE = 4, NEWS_ERASED = 8, NEWS_ERASE_FAILED = 16,
     NEWS_NETWORKS = 32, NEWS_WIFI = 64, NEWS_UPDATE = 128, NEWS_UPDATE_FAILED = 256, NEWS_OPTIONS = 512,
-    NEWS_UPDATED = 1024,
+    NEWS_UPDATED = 1024, NEWS_PAIR_SHUT = 2048,
 };
 
 #define ARRIVED_MAX 16
@@ -42,7 +42,9 @@ struct pf_frame {
     pf_phones phones;
 
     char code[7];
-    int wrong_codes;
+    int wrong_codes;       /* with this code */
+    int wrong_rounds;      /* codes in a row that were changed because of wrong tries */
+    bool pair_shut;        /* too many of them: somebody has to touch the frame first */
     bool code_on_screen;
     uint32_t code_seen;    /* when it was last on the screen */
     char phone[65];        /* the last one that joined */

@@ -19,7 +19,12 @@
 #endif
 
 #define HEAD_MS 5000          /* for the request line and headers */
-#define QUIET_SECONDS 20      /* a connection may say nothing for this long */
+#define QUIET_SECONDS 20      /* a phone that has joined may say nothing for this long */
+/* Everything from somebody who has not joined has to be here after this time.
+ * Otherwise four connections that send a byte now and then would keep all the
+ * workers busy for ever. */
+#define STRANGER_MS 10000
+#define CLOSING_MS 1000
 #define DRAIN_MAX 64000000u   /* what is read and thrown away so that the answer arrives */
 #define WAITING 8             /* connections that wait for a worker */
 /* As much as the mailbox thread has: PUT /api/v1/mailbox makes an encrypted call from here. */
@@ -34,8 +39,11 @@ static void set_timeout(int fd, int seconds)
     setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &t, sizeof t);
 }
 
+static bool too_slow(const pf_request *r) { return !r->trusted && pf_ms() - r->begun > STRANGER_MS; }
+
 static long receive(pf_request *r, void *buf, size_t n)
 {
+    if (too_slow(r)) return -1;
     if (r->cfg->receive) return r->cfg->receive(r->cfg->ctx, r, buf, n);
     ssize_t got;
     do got = recv(r->fd, buf, n, 0);
@@ -233,7 +241,13 @@ static void drain(pf_request *r)
     char bin[1024];
     if (r->left > DRAIN_MAX) r->broken = true;
     if (r->wants_continue) return;  /* it waits for our word and will not send */
-    while (r->left && pf_request_read(r, bin, sizeof bin) > 0) { }
+    while (r->left && !too_slow(r) && pf_request_read(r, bin, sizeof bin) > 0) { }
+}
+
+void pf_request_trust(pf_request *r)
+{
+    r->trusted = true;
+    set_timeout(r->fd, QUIET_SECONDS);
 }
 
 bool pf_answer_begin(pf_request *r, int status, const char *type, uint32_t n)
@@ -283,9 +297,9 @@ void pf_http_one(const pf_http_config *cfg, int fd, pf_request *r)
     memset(r, 0, offsetof(pf_request, head));
     r->cfg = cfg;
     r->fd = fd;
+    r->begun = pf_ms();
     set_timeout(fd, HEAD_MS / 1000);
     int status = read_head(r);
-    set_timeout(fd, QUIET_SECONDS);
     if (status > 0) {
         static const char text[] = "{\"error\":{\"code\":\"bad_request\",\"message\":\"the request cannot be read\"}}";
         r->left = 0;
@@ -298,8 +312,9 @@ void pf_http_one(const pf_http_config *cfg, int fd, pf_request *r)
         /* Let the other side close first, so that nothing on its way is lost. */
         char bin[256];
         shutdown(fd, SHUT_WR);
-        set_timeout(fd, 1);
-        for (int i = 0; i < 64 && recv(fd, bin, sizeof bin, 0) > 0; i++) { }
+        set_timeout(fd, CLOSING_MS / 1000);
+        uint32_t start = pf_ms();
+        while (pf_ms() - start < CLOSING_MS && recv(fd, bin, sizeof bin, 0) > 0) { }
     }
     close(fd);
 }

@@ -47,6 +47,9 @@ typedef struct {
 void pf_phones_load(const pf_store *store, pf_phones *p);
 pf_err pf_phones_save(const pf_store *store, const pf_phones *p);
 pf_err pf_phones_add(pf_phones *p, const char *token);
+/* Compares secrets. Takes the same time wherever they differ, so that nobody can
+ * find one out letter by letter with a watch. */
+bool pf_same(const void *a, const void *b, size_t n);
 bool pf_phones_know(const pf_phones *p, const char *token);
 
 /* 32 random bytes as base64url */

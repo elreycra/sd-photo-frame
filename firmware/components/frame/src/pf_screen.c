@@ -184,6 +184,10 @@ static void open_screen(pf_frame *f, pf_screen screen, bool flow)
     if (screen == PF_UI_PAIR) {
         pthread_mutex_lock(&f->lock);
         if (!f->code_seen || pf_ms() - f->code_seen > 120000) pf_new_code(f);
+        if (flow) {
+            f->wrong_rounds = 0;
+            f->pair_shut = false;
+        }
         pthread_mutex_unlock(&f->lock);
     }
     f->dirty = true;
@@ -492,6 +496,10 @@ static void handle_news(pf_frame *f)
         open_screen(f, PF_UI_PAIRED, true);
         f->opened = pf_ms();
         f->dirty = true;
+    }
+    if (todo & NEWS_PAIR_SHUT) {
+        if (ui->screen == PF_UI_PAIR) leave(f);
+        f->pair_put_off = true;
     }
     if (todo & NEWS_ERASED) {
         open_screen(f, PF_UI_ERASED, true);

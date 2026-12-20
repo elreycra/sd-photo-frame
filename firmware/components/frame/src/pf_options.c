@@ -223,12 +223,20 @@ pf_err pf_phones_add(pf_phones *p, const char *token)
     return PF_OK;
 }
 
+bool pf_same(const void *a, const void *b, size_t n)
+{
+    const volatile uint8_t *x = a, *y = b;
+    uint8_t differs = 0;
+    for (size_t i = 0; i < n; i++) differs |= x[i] ^ y[i];
+    return !differs;
+}
+
 bool pf_phones_know(const pf_phones *p, const char *token)
 {
     uint8_t hash[PF_SHA256_SIZE];
     bool known = false;
     if (!token[0] || hash_of(token, hash)) return false;
-    for (int i = 0; i < p->count; i++) known |= !memcmp(p->hash[i], hash, sizeof hash);
+    for (int i = 0; i < p->count; i++) known |= pf_same(p->hash[i], hash, sizeof hash);
     return known;
 }
 

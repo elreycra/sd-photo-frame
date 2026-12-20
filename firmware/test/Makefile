@@ -6,7 +6,7 @@
 #   make -C firmware/test frame    the whole frame, with the app's tests
 #   make -C firmware/test fat-all  many more power cuts, a minute or more
 #
-# Needs a C compiler, libjpeg-turbo and OpenSSL 3. Node is optional. The power
+# Needs a C compiler, libjpeg-turbo, OpenSSL 3 and Python 3. Node is optional. The power
 # cuts on the frame's own code for the card and for settings, and the card next
 # to Wi-Fi, also need ESP-IDF, see ../README.md.
 
@@ -61,11 +61,11 @@ FRAME := ../components/frame
 FRAME_SRC := $(wildcard $(FRAME)/src/*.c) $(CORE_SRC) frame/png.c
 FRAME_HEADERS := $(HEADERS) $(wildcard $(FRAME)/include/*.h $(FRAME)/src/*.h frame/*.h)
 
-.PHONY: all quick vectors large fat fat-all nvs sdmmc frame screens clean
+.PHONY: all quick screen-table vectors large fat fat-all nvs sdmmc frame screens clean
 all: quick large fat nvs sdmmc frame
 	@echo "All tests passed$(SKIPPED). Tested on a computer only, not on a frame."
 
-quick: vectors $(BUILD)/tests
+quick: screen-table vectors $(BUILD)/tests
 	$(BUILD)/tests
 
 # The shared test vectors still match the script that makes them.
@@ -83,6 +83,10 @@ fat: $(BUILD)/fat_tests
 	$(BUILD)/fat_tests
 fat-all: $(BUILD)/fat_tests
 	$(BUILD)/fat_tests all
+# The panel's start-up commands against Waveshare's own driver.
+screen-table:
+	python3 ../tools/make_screen_table.py --check
+
 nvs: $(BUILD)/nvs_tests
 	$(BUILD)/nvs_tests
 sdmmc: $(BUILD)/sdmmc_tests
